@@ -45,6 +45,14 @@ fs.mkdirSync(out, { recursive: true });
       await page.waitForFunction(key => document.querySelector('#live2d-widget').dataset.vnBranchNode === key, key);
       await finishLines();
       assert.equal(await options.locator('[data-vn-choice-next]').count(), count, key);
+      // A button can grow to fit wrapped text without reporting overflow.
+      // Check the actual text line across both levels of authored choices.
+      const wrapped = await options.locator('button').evaluateAll(buttons => buttons.filter(button => {
+        const text = document.createRange();
+        text.selectNodeContents(button);
+        return text.getBoundingClientRect().height > parseFloat(getComputedStyle(button).lineHeight) + 1;
+      }).map(button => button.textContent));
+      assert.deepEqual(wrapped, [], key + ' fits each home reply on one line');
       assert.equal(await widget.getAttribute('data-dialogue-state'), count ? 'choice' : 'ready', key);
     }
     async function setAffinity(value) {

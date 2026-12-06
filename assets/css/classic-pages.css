@@ -334,8 +334,52 @@ body.home-page #live2d-widget.is-docked {
   & .pg-lens-deck {
     z-index: 2;
     place-self: end start;
-    margin: 0 0 49px 2px;
+    margin: 0 0 4px 3px;
   }
+  & .pg-lens-deck .pg-lens-controls:not([hidden]) {
+    inset: auto auto 100% 0;
+    grid-template-columns: 1fr;
+    width: 100%;
+    min-width: 0;
+  }
+  & .pg-lens-dial + .pg-lens-dial {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--vn-binding);
+  }
+  /* The home dock is too narrow for a side column of Japanese replies.
+     Reserve the same three rows for framing when the menu is folded. */
+  & .vn-scene-frame {
+    container-type: size;
+    --reply-row: clamp(24px, 11.5cqh, 34px);
+    --reply-band: calc(3 * var(--reply-row) + 7px);
+    grid-template: "replies" minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  & .vn-actor-area { inset: 0 0 var(--reply-band); }
+  & .vn-scene-frame::before {
+    align-self: end;
+    height: calc(var(--reply-band) + 12px);
+    background: linear-gradient(transparent, #07091475);
+    opacity: var(--vn-reply-reveal);
+  }
+  & .vn-scene-frame > .vn-scene-choices:not(:empty) {
+    place-self: end;
+    width: calc(100% - 58px);
+    max-height: calc(var(--reply-band) - 4px);
+    margin: 0 4px 4px 0;
+    padding: 0;
+    background: linear-gradient(115deg, var(--reply-wash), var(--reply-dark));
+    border-color: var(--vn-binding);
+    border-inline-start: 2px solid var(--vn-foil);
+  }
+  & .vn-scene-choices .vn-choice-heading { display: none; }
+  & .vn-scene-choices > button {
+    min-height: var(--reply-row);
+    padding: 2px 4px 2px 20px;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+  & .vn-scene-choices > button::before { width: 16px; }
+  & .vn-scene-choices > button::after { inset-inline-start: 8px; }
   & .companion-conversation {
     height: calc(124px + var(--vn-reading-extension, 0px));
     margin-top: 4px;
@@ -393,6 +437,7 @@ body.home-page #live2d-widget.is-docked {
 }
 @media (pointer: coarse) {
   body.home-page #live2d-widget.is-docked {
+    & .vn-scene-frame { --reply-row: clamp(28px, 12.5cqh, 36px); }
     & .companion-conversation { height: calc(124px + var(--vn-reading-extension, 0px)); }
     & :is(.vn-home-radio, .vn-arcade-entry, .vn-weather-strip) { min-height: 44px; }
   }

@@ -886,7 +886,9 @@
     var centerX = display.width / 2;
     // Bottom menus need extra headroom for Marisa's hat. At the side, reserve
     // 17.5% of the shot height for a turning cheek on the reply side.
-    var limit = below ? guide.clientHeight * camera.verticalFit : cheekRoom / .175;
+    // In the shallow home dock keep a closer portrait above the three short rows.
+    var verticalFit = camera.verticalFit + (standalone ? 0 : .17);
+    var limit = below ? guide.clientHeight * verticalFit : cheekRoom / .175;
     var shotHeight = Math.min(light.offsetHeight, limit);
     var modelHeight = Math.max(1, currentModel.height / currentModel.scale.y);
     var scale = shotHeight / (modelHeight * camera.crop);
