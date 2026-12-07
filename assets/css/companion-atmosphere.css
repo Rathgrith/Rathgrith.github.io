@@ -1,0 +1,128 @@
+/* Airborne sparks and dust share the camera lifecycle. */
+#live2d-widget .vn-motes {
+  --mote-ink: #83d9ff;
+  --mote-core: #e3faff;
+  --mote-life-scale: 1;
+  --mote-end: clamp(56px, 13cqi, 118px);
+  --mote-side: clamp(14px, 4cqi, 37px);
+  display: none;
+  pointer-events: none;
+  overflow: clip;
+  opacity: var(--vn-light-strength, .75);
+}
+#live2d-widget .vn-motes-far {
+  position: absolute;
+  z-index: 0;
+}
+/* Only the lower corners of the actor's composition receive foreground light. */
+#live2d-widget .vn-motes-near {
+  grid-area: 1 / 1 / -1 / -1;
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  height: 28%;
+  min-width: 0;
+  --mote-end: clamp(17px, 6cqi, 48px);
+  --mote-side: clamp(5px, 1.3cqi, 12px);
+}
+#live2d-widget .vn-mote {
+  --sway: var(--mote-side);
+  --peak: .69;
+  position: absolute;
+  left: var(--origin-x);
+  top: var(--origin-y);
+  color: var(--mote-ink);
+  animation: vn-workshop-spark calc(var(--mote-life) * var(--mote-life-scale))
+    linear calc(var(--mote-age) * var(--mote-life-scale)) infinite;
+}
+#live2d-widget .vn-mote:nth-child(even) { --sway: calc(-1 * var(--mote-side)); }
+#live2d-widget .vn-mote-spark {
+  width: 5px;
+  height: 5px;
+}
+#live2d-widget .vn-mote-spark::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  background: linear-gradient(135deg, var(--mote-core), currentColor 70%);
+  clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 39%);
+}
+#live2d-widget .vn-motes-near .vn-mote-spark { --peak: .42; }
+#live2d-widget[data-vn-character="alice"] .vn-mote:nth-child(3n + 2) {
+  --mote-ink: #bd9cff;
+  --mote-core: #e9daff;
+}
+#live2d-widget[data-vn-character="marisa"] .vn-motes {
+  --mote-ink: #ffb047;
+  --mote-core: #fff0b7;
+  --mote-life-scale: .78;
+}
+#live2d-widget[data-vn-character="marisa"] .vn-mote {
+  animation-name: vn-hearth-ember;
+}
+#live2d-widget[data-vn-character="marisa"] .vn-mote:nth-child(even) {
+  --mote-ink: #ff8c43;
+}
+#live2d-widget[data-vn-character="marisa"] .vn-mote-spark::before {
+  inset: 0 24%;
+  clip-path: polygon(55% 0, 88% 37%, 64% 72%, 25% 100%, 12% 61%, 27% 23%);
+}
+#live2d-widget[data-vn-character="patchouli"] .vn-motes {
+  --mote-ink: #c6b1ed;
+  --mote-core: #f2eaff;
+  --mote-life-scale: 1.7;
+}
+#live2d-widget[data-vn-character="patchouli"] .vn-mote {
+  animation-name: vn-library-dust;
+}
+#live2d-widget[data-vn-character="patchouli"] .vn-mote-spark::before {
+  inset: 17% 23%;
+  clip-path: polygon(50% 0, 85% 45%, 50% 100%, 15% 55%);
+}
+/* The lens softens just the moving sparks; the guide and HUD stay sharp. */
+#live2d-widget .vn-motes-near { --mote-blur: .8px; }
+#live2d-widget .vn-motes-far { --mote-blur: .5px; }
+#live2d-widget[data-lens-focus-mode="manual"][data-lens-focus-plane="near"] .vn-motes-near,
+#live2d-widget[data-lens-focus-mode="manual"][data-lens-focus-plane="far"] .vn-motes-far { --mote-blur: 0px; }
+#live2d-widget[data-lens-focus-mode="manual"][data-lens-focus-plane="near"] .vn-motes-far,
+#live2d-widget[data-lens-focus-mode="manual"][data-lens-focus-plane="far"] .vn-motes-near { --mote-blur: 1.6px; }
+#live2d-widget .vn-mote-spark {
+  filter: blur(calc(var(--mote-blur) * var(--vn-iris-ratio) * var(--vn-light-strength, .75)));
+}
+/* Alice's sparks drift sideways and catch a second flash. The hearth sheds
+   hotter, faster sparks whose cores flare and contract as they rise. */
+@keyframes vn-workshop-spark {
+  0% { opacity: 0; transform: translate(0, 0) rotate(-12deg) scale(.43); }
+  13% { opacity: var(--peak); }
+  29% { opacity: calc(var(--peak) * .62); }
+  46% { opacity: var(--peak); transform: translate(var(--sway), calc(var(--mote-end) * -.49)) rotate(16deg) scale(1.09); }
+  66% { opacity: calc(var(--peak) * .47); }
+  78% { opacity: calc(var(--peak) * .92); }
+  100% { opacity: 0; transform: translate(calc(var(--sway) * .34), calc(-1 * var(--mote-end))) rotate(-8deg) scale(.58); }
+}
+@keyframes vn-hearth-ember {
+  0% { opacity: 0; transform: translate(0, 0) rotate(-19deg) scale(.48); }
+  13% { opacity: var(--peak); transform: translate(calc(var(--sway) * .23), calc(var(--mote-end) * -.19)) rotate(12deg) scale(1.13); }
+  32% { opacity: calc(var(--peak) * .61); }
+  48% { opacity: var(--peak); transform: translate(calc(var(--sway) * .62), calc(var(--mote-end) * -.61)) rotate(-22deg) scale(.92); }
+  64% { opacity: calc(var(--peak) * .51); }
+  73% { opacity: calc(var(--peak) * .83); }
+  100% { opacity: 0; transform: translate(calc(var(--sway) * .27), calc(-1.15 * var(--mote-end))) rotate(29deg) scale(.28); }
+}
+@keyframes vn-library-dust {
+  0% { opacity: 0; transform: translate(0, calc(var(--mote-end) * -.38)) rotate(-14deg) scale(.75); }
+  21% { opacity: calc(var(--peak) * .86); }
+  53% { opacity: var(--peak); transform: translate(calc(var(--sway) * .64), calc(var(--mote-end) * .10)) rotate(9deg) scale(1); }
+  81% { opacity: calc(var(--peak) * .7); }
+  100% { opacity: 0; transform: translate(calc(var(--sway) * .27), calc(var(--mote-end) * .53)) rotate(25deg) scale(.74); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #live2d-widget [data-companion-stage][data-camera-active] > .vn-motes-far,
+  #live2d-widget .vn-scene-frame:has(> [data-companion-stage][data-camera-active]) > .vn-motes-near {
+    display: block;
+  }
+}
+@container vn-scene (max-width: 480px) {
+  #live2d-widget .vn-motes-far .vn-mote:nth-child(n + 4),
+  #live2d-widget .vn-motes-near .vn-mote:nth-child(n + 2) { display: none; }
+}

@@ -1,0 +1,12 @@
+{% include classic/control-icons.html %}
+    <script>
+      window.__siteLive2DConfig = window.__siteLive2DConfig || {
+        defaultCharacter: {{ classic_character | jsonify }},
+        playgroundPath: {{ "/playground/" | relative_url | jsonify }},
+        homePath: {{ "/" | relative_url | jsonify }},
+        sourceRepository: {{ site.classic.model_repository | jsonify }},
+        characters: {{ site.data.characters | jsonify }}
+      };
+    </script>
+    <template id="prayer-loader-template">{% include prayer-loader.html place="companion" %}</template>
+    <div hidden data-companion-weather-source>{% include weather-widget.html %}</div>

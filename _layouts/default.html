@@ -1,0 +1,73 @@
+{% include frontend-context.html %}
+<!doctype html>
+<html lang="en" class="no-js classic-root" data-theme="dark" data-live2d-character="{{ classic_character }}">
+  <head>
+    {% include head.html %}
+    {% include head/custom.html %}
+  </head>
+
+  {% assign body_classes = page.body_class | default: "" | append: " classic-site" %}
+  {% if classic_home_loading %}
+    {% assign body_classes = body_classes | append: " home-loading" %}
+  {% endif %}
+  <body{% if body_classes != "" %} class="{{ body_classes | strip }}"{% endif %}{% if page.disable_live2d %} data-disable-live2d="true"{% endif %}{% if page.disable_mouse_firework %} data-disable-mouse-firework="true"{% endif %}>
+
+    {% include browser-upgrade.html %}
+    {% if classic_home_loading %}
+      <div class="home-loading-screen" id="home-loading-screen" role="status" lang="ja" aria-label="少女祈祷中…">
+        {% include prayer-loader.html place="home" %}
+      </div>
+    {% endif %}
+    <a class="classic-skip-link" href="#page-content">Skip to content</a>
+    <div class="classic-frame">
+    {% include masthead.html %}
+
+    {% assign content_first = page.content_first | default: layout.content_first %}
+    <main id="main" class="classic-main{% if content_first %} classic-main--content-first{% endif %}{% if page.author_profile %} classic-home-grid{% elsif page.section_index %} classic-indexed-grid{% endif %}" tabindex="-1">
+      {% unless content_first %}{% include sidebar.html %}{% endunless %}
+      <div class="classic-mobile-page-index" data-mobile-page-index></div>
+
+      <article id="page-content" tabindex="-1" class="page{% if page.classic_unframed or layout.classic_unframed %} classic-page-unframed{% else %} classic-document{% endif %}" itemscope itemtype="http://schema.org/CreativeWork">
+        {% if page.title %}<meta itemprop="headline" content="{{ page.title | markdownify | strip_html | strip_newlines | escape_once }}">{% endif %}
+        <div class="page__inner-wrap">
+          <section class="page__content" itemprop="text">
+            {% assign tables = content | split: '<table>' %}
+            {{ tables.first }}
+            {% for body in tables offset: 1 %}
+              <div class="document-table" tabindex="0" role="region" aria-label="{{ page.title | default: 'Document' | escape }} table {{ forloop.index }}">
+                <table>{{ body | replace_first: '</table>', '</table></div>' }}
+            {% endfor %}
+          </section>
+        </div>
+      </article>
+      {% if content_first %}{% include sidebar.html %}{% endif %}
+      {% if page.section_index %}
+      <aside class="classic-index-rail classic-pinned-rail">
+        <nav class="classic-year-navigation" aria-label="On this page">
+          {% for section in page.section_index %}
+          <a class="classic-button" href="#{{ section.id | escape }}">{{ section.title | escape }}</a>
+          {% endfor %}
+        </nav>
+        <div class="classic-companion-dock" data-companion-dock></div>
+      </aside>
+      {% endif %}
+      <div class="classic-mobile-footer">
+        <div class="classic-companion-mobile-dock" data-companion-mobile-dock></div>
+      </div>
+    </main>
+
+    <footer>
+      {% unless site.classic.runtime == false %}{% include site-runtime-footer.html %}{% endunless %}
+      {% include classic-credits.html %}
+    </footer>
+    </div>
+    <button class="classic-reading-playground" data-reading-playground type="button" aria-expanded="false" aria-controls="live2d-widget" hidden>
+      <img src="{{ '/assets/images/classic/icons/16/playground.svg' | relative_url }}" alt="" width="16" height="16">Playground
+    </button>
+    {% if site.classic.visitor_map_key and site.classic.visitor_map_key != empty %}{% include classic/visitor-map.html %}{% endif %}
+    {% include classic/media-preview.html %}
+    {% include companion-runtime.html %}
+    {% include scripts.html %}
+  </body>
+
+</html>

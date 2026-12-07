@@ -1,0 +1,4 @@
+{% include asset-scripts.html assets=site.data.frontend.shared_scripts %}
+{% unless page.layout == 'playground' %}{% include asset-scripts.html assets=site.data.frontend.site_scripts %}{% endunless %}
+{% include asset-scripts.html assets=site.data.frontend.companion_scripts %}
+{% unless page.layout == 'playground' %}{% include asset-scripts.html assets=site.data.frontend.navigation_scripts %}{% endunless %}

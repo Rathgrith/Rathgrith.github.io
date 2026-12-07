@@ -1,0 +1,14 @@
+<dialog id="media-preview" class="media-preview" aria-labelledby="media-preview-title">
+  <header class="media-preview__titlebar">
+    <h2 id="media-preview-title">Preview</h2>
+    <button type="button" class="media-preview__close" data-preview-close autofocus aria-label="Close preview"><svg width="16" height="16" aria-hidden="true"><use href="#classic-icon-window-close"></use></svg></button>
+  </header>
+  <div class="media-preview__content" data-preview-content></div>
+  <footer class="media-preview__footer">
+    <span class="media-preview__status" data-preview-status role="status" aria-live="polite"></span>
+    <div class="media-preview__actions">
+      <a data-preview-original target="_blank" rel="noopener noreferrer">Open original ↗</a>
+      <a data-preview-download download>Download</a>
+    </div>
+  </footer>
+</dialog>
