@@ -16,8 +16,8 @@ const meshes = {
     page.on("pageerror", e => errors.push(e.message));
     // Use the site's normal performance hook. Capture the real rig only in the test.
     for (const [file, patch] of [
-      ["companion-lighting", "const original = CompanionLighting.create; CompanionLighting.create = (app, widget) => { window.testApp = app; return original(app, widget); };"],
-      ["companion-dialogue", "const originalMount = SiteCompanion.mount; SiteCompanion.mount = (widget, hooks) => { window.testHooks = hooks; return originalMount(widget, hooks); };"],
+      ["companion/lighting", "const original = CompanionLighting.create; CompanionLighting.create = (app, widget) => { window.testApp = app; return original(app, widget); };"],
+      ["companion/dialogue", "const originalMount = SiteCompanion.mount; SiteCompanion.mount = (widget, hooks) => { window.testHooks = hooks; return originalMount(widget, hooks); };"],
     ]) {
       await page.route("**/" + file + ".js*", async route => {
         const response = await route.fetch();
@@ -127,7 +127,8 @@ const meshes = {
       await perform("sigh","3");
       await check(id, "sigh", "narrow floating");
       await page.setViewportSize({width:1440, height:900});
-      await page.locator("[data-companion-reset-position]").click();
+      // Restoring the maximized window returns it to its dock.
+      await page.locator("[data-companion-maximize]").click();
     }
     await page.emulateMedia({reducedMotion: "reduce"});
     await perform("blush", "2");

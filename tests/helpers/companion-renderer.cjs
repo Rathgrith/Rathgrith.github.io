@@ -22,7 +22,7 @@ module.exports = async function captureRenderer(page) {
       });
     };
   });
-  await page.route("**/companion-lighting.js*", async route => {
+  await page.route("**/companion/lighting.js*", async route => {
     const response = await route.fetch();
     await route.fulfill({ response, body: (await response.text()) + `
       const originalLighting = CompanionLighting.create;

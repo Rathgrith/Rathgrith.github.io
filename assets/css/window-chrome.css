@@ -1,0 +1,804 @@
+/* Win98 window chrome: the masthead is the window's title bar (with working
+   minimize / maximize buttons) and the footer is a taskbar under the window.
+   Colours come from the active character: a night-tinted button face and an
+   accent title gradient, dark on the left and bright on the right. */
+html {
+  --w98-face: color-mix(in srgb, var(--classic-accent) 9%, color-mix(in srgb, var(--classic-night) 35%, #26272d));
+  --w98-light: color-mix(in srgb, var(--classic-accent) 38%, #5d5f68);
+  --w98-dark: #040507;
+  --w98-shadow: color-mix(in srgb, var(--classic-night) 45%, #121317);
+  --w98-title-a: color-mix(in srgb, var(--classic-accent) 26%, var(--classic-night));
+  --w98-title-b: color-mix(in srgb, var(--classic-accent) 64%, var(--classic-night));
+  --w98-inactive-a: color-mix(in srgb, var(--classic-night) 40%, #34363d);
+  --w98-inactive-b: color-mix(in srgb, var(--classic-night) 25%, #54565e);
+  --w98-raised: inset 1px 1px var(--w98-light), inset -1px -1px var(--w98-dark),
+    inset -2px -2px var(--w98-shadow);
+  --w98-sunken: inset 1px 1px var(--w98-dark), inset -1px -1px var(--w98-light),
+    inset 2px 2px var(--w98-shadow);
+}
+
+/* Title bar. */
+.classic-masthead {
+  min-height: 44px;
+  padding: 3px 4px 3px 10px;
+  position: relative;
+  /* Its own layer (for the inactive cross-fade) must sit above the tab bar, so
+     the options menu that opens from it is not covered. */
+  z-index: 3;
+  isolation: isolate;
+  background: linear-gradient(90deg, var(--w98-title-a), var(--w98-title-b));
+  box-shadow: 0 1px var(--classic-edge-dark);
+}
+/* Inactive title bar (Start menu open, tab in the background, minimized): Win98
+   greys the caption. A second gradient cross-fades over the active one. */
+.classic-masthead::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--w98-inactive-a), var(--w98-inactive-b));
+  opacity: 0;
+  pointer-events: none;
+}
+html.is-window-inactive .classic-masthead::before { opacity: 1; }
+html.is-window-inactive :is(.classic-site-name, .classic-window-label) { color: color-mix(in srgb, var(--text) 62%, transparent); text-shadow: none; }
+.classic-site-name,
+.classic-site-name:visited {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+.classic-window-label {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+  color: #ffffffd0;
+  font-size: 15px;
+  text-shadow: 1px 1px 0 #0005;
+}
+.classic-window-label::before { content: "- "; }
+.classic-themes {
+  border-color: #0004;
+  background: #0002;
+}
+
+.classic-caption-buttons {
+  display: flex;
+  gap: 2px;
+}
+/* Win98 caption buttons: a light face with black pixel glyphs, drawn 1:1 so
+   they stay crisp, and the classic four-edge raised bevel. */
+.classic-caption-button {
+  --cap-face: color-mix(in srgb, var(--classic-accent) 16%, #c8cad1);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--cap-face);
+  box-shadow: inset 1px 1px #fff, inset -1px -1px #000,
+    inset -2px -2px color-mix(in srgb, var(--cap-face) 55%, #000);
+  color: #000;
+}
+/* Win98 sets Close apart from the other two. */
+.classic-caption-button:last-child { margin-left: 3px; }
+.classic-caption-button svg {
+  width: 10px;
+  height: 9px;
+  fill: currentColor;
+}
+.classic-caption-button:not([aria-disabled="true"]):active {
+  box-shadow: inset 1px 1px #000, inset -1px -1px #fff,
+    inset 2px 2px color-mix(in srgb, var(--cap-face) 55%, #000);
+}
+.classic-caption-button:not([aria-disabled="true"]):active svg { transform: translate(1px, 1px); }
+/* A disabled glyph is grey with a white emboss, as Win98 draws it. */
+.classic-caption-button[aria-disabled="true"] {
+  color: color-mix(in srgb, var(--cap-face) 45%, #000);
+  cursor: default;
+}
+.classic-caption-button[aria-disabled="true"] svg { filter: drop-shadow(1px 1px 0 #fff); }
+.classic-caption-button .classic-caption-restore,
+.is-window-maximized .classic-caption-button .classic-caption-max { display: none; }
+.is-window-maximized .classic-caption-button .classic-caption-restore { display: block; }
+.no-js .classic-caption-buttons { display: none; }
+@media (max-width: 599px) {
+  .classic-caption-buttons { display: none; }
+}
+
+/* Maximized: the window fills the screen; the taskbar spans its foot. */
+html.is-window-maximized body { padding: 0; }
+html.is-window-maximized .classic-frame { max-width: none; }
+html.is-window-maximized .classic-taskbar { max-width: none; margin-top: 0; }
+
+/* Minimized: only the desktop and the taskbar remain. */
+html.is-window-minimized :is(.classic-frame, .classic-reading-playground) { display: none; }
+html.is-window-minimized .classic-taskbar {
+  position: fixed;
+  /* Like Win98, the taskbar stays above every window on the desktop. */
+  z-index: calc(var(--layer-companion) + 1);
+  inset: auto 24px 16px;
+  width: auto;
+  margin: 0;
+}
+/* From 600px wide and 500px tall the taskbar is pinned edge to edge along the
+   bottom in every state, so minimizing or restoring never changes its length
+   (the page keeps a stable scrollbar gutter). The page leaves room for it.
+   Landscape phones keep it at the end of the page. */
+@media (min-width: 600px) and (min-height: 500px) {
+  body.classic-site:not(.playground-page) { padding-bottom: 64px; }
+  .classic-site:not(.playground-page) .classic-taskbar,
+  html.is-window-minimized .classic-site:not(.playground-page) .classic-taskbar {
+    position: fixed;
+    z-index: calc(var(--layer-companion) + 1);
+    inset: auto 0 0 0;
+    width: auto;
+    max-width: none;
+    min-height: 44px;
+    margin: 0;
+    box-shadow: inset 0 1px var(--w98-light), 0 -1px #000a;
+  }
+  .classic-reading-playground:not([hidden]) { bottom: calc(54px + env(safe-area-inset-bottom)); }
+}
+
+/* Taskbar. */
+.classic-taskbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 1760px;
+  min-height: 40px;
+  margin: 10px auto 0;
+  padding: 4px;
+  background: var(--w98-face);
+  box-shadow: inset 0 1px var(--w98-light), 0 0 0 1px #0009, 0 18px 40px -16px #000c;
+  color: var(--text);
+  font: 15px/1.2 "W95FA", Arial, sans-serif;
+}
+.classic-taskbar :focus-visible { outline: 1px dotted var(--text); outline-offset: -4px; }
+
+.classic-start { position: static; flex: none; }
+.classic-start__button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 2px 10px 2px 6px;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+.classic-start__button::-webkit-details-marker { display: none; }
+.classic-start[open] > .classic-start__button {
+  box-shadow: var(--w98-sunken);
+  background: repeating-conic-gradient(var(--w98-face) 0 25%, color-mix(in srgb, var(--w98-face) 82%, #fff) 0 50%) 0 0 / 2px 2px;
+}
+.classic-start__logo {
+  display: none;
+  width: 20px;
+  height: 20px;
+  image-rendering: pixelated;
+}
+html[data-live2d-character="alice"] [data-start-character="alice"],
+html[data-live2d-character="marisa"] [data-start-character="marisa"],
+html[data-live2d-character="patchouli"] [data-start-character="patchouli"] { display: block; }
+
+/* Start menu: a raised panel above the button, with a vertical name banner. */
+.classic-start__menu {
+  position: absolute;
+  z-index: var(--layer-menu);
+  bottom: calc(100% + 1px);
+  left: 4px;
+  display: flex;
+  width: min(400px, calc(100vw - 24px));
+  max-height: min(72vh, 600px);
+  padding: 3px;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised), 0 10px 30px -8px #000c;
+}
+.classic-start__banner {
+  display: flex;
+  align-items: flex-end;
+  flex: 0 0 28px;
+  background: linear-gradient(0deg, var(--w98-title-a), var(--w98-title-b));
+}
+.classic-start__banner span {
+  padding: 10px 0;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  color: #fff;
+  font: 700 19px/28px "W95FA", Arial, sans-serif;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  text-shadow: 1px 1px 0 #0006;
+}
+.classic-start__content {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 2px 0 4px 2px;
+}
+.classic-start__links { display: grid; }
+.classic-start__links a,
+.classic-start__links a:visited {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 2px 10px;
+  color: var(--text);
+  text-decoration: none;
+}
+.classic-start__links a:is(:hover, :focus-visible) {
+  background: var(--w98-title-a);
+  color: #fff;
+  outline: 0;
+}
+.classic-start__links img { width: 16px; height: 16px; image-rendering: pixelated; }
+.classic-start__about {
+  margin-top: 4px;
+  padding: 8px 10px 0;
+  /* Win98's etched separator. */
+  border-top: 1px solid var(--w98-dark);
+  box-shadow: inset 0 1px var(--w98-light);
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.classic-start__about p { margin: 0 0 8px; }
+
+/* The window's task button; the active one is pressed and dithered. */
+.classic-taskbar__task {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 1 230px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 0;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.classic-taskbar__task[aria-pressed="true"] {
+  box-shadow: var(--w98-sunken);
+  background: repeating-conic-gradient(var(--w98-face) 0 25%, color-mix(in srgb, var(--w98-face) 85%, #fff) 0 50%) 0 0 / 2px 2px;
+  font-weight: 700;
+}
+.classic-taskbar__task img { flex: none; image-rendering: pixelated; }
+.classic-taskbar__task span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.no-js .classic-taskbar__task { display: none; }
+
+/* Notification tray: site runtime and a clock in a sunken well. */
+.classic-taskbar__tray {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 32px;
+  margin-left: auto;
+  padding: 2px 10px;
+  box-shadow: var(--w98-sunken);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.site-runtime { min-width: 0; }
+.site-runtime__inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.site-runtime__label {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0;
+}
+.site-runtime__label::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: url("../images/icons/32/calendar-2.png") center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.site-runtime__elapsed {
+  color: var(--classic-accent);
+  font-variant-numeric: tabular-nums;
+}
+.site-runtime__since { color: var(--text-muted); }
+.classic-taskbar__clock {
+  padding-left: 10px;
+  border-left: 1px solid var(--w98-dark);
+  box-shadow: inset 1px 0 var(--w98-light);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 899px) {
+  .site-runtime__since { display: none; }
+}
+@media (max-width: 599px) {
+  .classic-taskbar { margin-top: 8px; }
+  .classic-taskbar__task { display: none; }
+  .classic-start__button { padding-inline: 6px 8px; }
+  html.is-window-minimized .classic-taskbar { inset: auto 8px 8px; }
+}
+/* The embedded Playground is a Win98 child window docked in the page: a grey
+   caption that takes the accent gradient while it holds focus, and small
+   caption buttons whose text stays available to assistive technology. */
+.classic-site:not(.playground-page) #live2d-widget .companion-titlebar {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 3px 3px 3px 8px;
+  border-bottom: 0;
+  background: linear-gradient(90deg, var(--w98-inactive-a), var(--w98-inactive-b));
+  cursor: default;
+}
+/* Docked for good: no resize grip. */
+.classic-site:not(.playground-page) #live2d-widget .playground-sizebar { display: none; }
+.classic-site:not(.playground-page) #live2d-widget:focus-within .companion-titlebar {
+  background: linear-gradient(90deg, var(--w98-title-a), var(--w98-title-b));
+}
+.classic-site:not(.playground-page) #live2d-widget .companion-title {
+  min-height: 0;
+  padding: 0;
+  color: color-mix(in srgb, var(--text) 70%, transparent);
+  font: 700 13px/1.2 "W95FA", Arial, sans-serif;
+}
+.classic-site:not(.playground-page) #live2d-widget:focus-within .companion-title {
+  color: #fff;
+  text-shadow: 1px 1px 0 #0006;
+}
+.classic-site:not(.playground-page) #live2d-widget .companion-controls {
+  display: flex;
+  gap: 2px;
+}
+.classic-site:not(.playground-page) #live2d-widget .companion-controls > :is(button, a) {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  min-width: 0;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+  color: var(--text);
+  cursor: default;
+}
+.classic-site:not(.playground-page) #live2d-widget .companion-controls > [data-companion-close] { margin-left: 3px; }
+.classic-site:not(.playground-page) #live2d-widget .companion-controls > :is(button, a) > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.classic-site:not(.playground-page) #live2d-widget .companion-controls svg { width: 14px; height: 14px; }
+.classic-site:not(.playground-page) #live2d-widget .companion-controls > :is(button, a):active:not(:disabled) {
+  box-shadow: var(--w98-sunken);
+}
+.classic-site:not(.playground-page) #live2d-widget .companion-controls > :is(button, a):active:not(:disabled) svg {
+  transform: translate(1px, 1px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .classic-site:not(.playground-page) #live2d-widget .companion-title { transition: color var(--motion-ui) ease; }
+}
+
+/* Desktop icons: only on the empty desktop of a minimized window. A column of
+   32px pixel icons with labels; the selected one gets Win98's accent label and
+   a tinted icon. */
+.classic-desktop { display: none; }
+html.is-window-minimized .classic-desktop {
+  position: fixed;
+  z-index: 1;
+  inset: 20px auto 76px 20px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fill, 84px);
+  grid-auto-columns: 84px;
+  gap: 6px 10px;
+}
+.classic-desktop__icon,
+.classic-desktop__icon:visited {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 2px;
+  color: #fff;
+  font: 14px/1.25 "W95FA", Arial, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  outline: 0;
+}
+.classic-desktop__icon img {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 1px 0 #0009);
+}
+.classic-desktop__icon span {
+  padding: 1px 3px;
+  text-shadow: 1px 1px 0 #000;
+  overflow-wrap: anywhere;
+}
+.classic-desktop__icon[aria-selected="true"] img {
+  filter: drop-shadow(1px 1px 0 #0009) sepia(1) hue-rotate(180deg) saturate(1.6) brightness(.85);
+}
+.classic-desktop__icon[aria-selected="true"] span {
+  background: var(--w98-title-a);
+  text-shadow: none;
+}
+.classic-desktop__icon:focus-visible span { outline: 1px dotted #fff; outline-offset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  html.is-window-minimized .classic-desktop { animation: classic-window-arrive 200ms ease-out 120ms backwards; }
+}
+
+/* Win98's zoom outline: a window frame with a caption strip, drawn while the
+   window minimizes, restores or changes size (window-chrome.js animates its box). */
+.classic-zoom-outline {
+  position: fixed;
+  z-index: var(--layer-modal);
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--classic-accent) 55%, #fff);
+  background: linear-gradient(90deg, var(--w98-title-a), var(--w98-title-b)) top / 100% 18px no-repeat;
+  box-shadow: 0 0 0 1px #000a, inset 0 0 0 1px #0008;
+  pointer-events: none;
+  will-change: left, top, width, height;
+}
+/* Opacity, not visibility: the active portrait link sets its own visibility. */
+html.is-window-restoring .classic-frame { opacity: 0; }
+
+/* Pressed buttons sink and their face shifts one pixel, like Win98 hardware. */
+.classic-start__button:active,
+.classic-taskbar__task:active { box-shadow: var(--w98-sunken); }
+.classic-start__button:active > *,
+.classic-taskbar__task:active > * { transform: translate(1px, 1px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .classic-masthead::before { transition: opacity var(--motion-ui) ease; }
+  .classic-site-name, .classic-window-label { transition: color var(--motion-ui) ease; }
+  /* The Start menu slides up out of the taskbar. */
+  .classic-start[open] .classic-start__menu {
+    animation: classic-start-open 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .classic-frame.is-window-arriving { animation: classic-window-arrive 140ms ease-out; }
+}
+@keyframes classic-window-arrive {
+  from { opacity: 0; }
+}
+@keyframes classic-start-open {
+  from { clip-path: inset(100% 0 0 0); transform: translateY(6px); }
+  to { clip-path: inset(0); transform: none; }
+}
+@media print {
+  .classic-taskbar, .classic-caption-buttons { display: none; }
+}
+
+/* The dedicated Playground page on a desktop-sized screen: the app becomes one
+   window standing on the desktop above a taskbar. Phones and short screens
+   (under 700px tall) keep the full-screen app with no taskbar. */
+.playground-page .classic-taskbar,
+.playground-page .classic-desktop { display: none; }
+.playground-page .site-runtime { display: none; }
+/* Without a taskbar there is nowhere to restore from, so no Minimize either. */
+.playground-page #live2d-widget [data-window-minimize] { display: none; }
+@media (min-width: 840px) and (min-height: 700px) {
+  .playground-page #live2d-widget.classic-companion {
+    padding: 14px 16px 58px;
+  }
+  .playground-page #live2d-widget .playground-surface {
+    padding: 3px;
+    background: var(--classic-chrome);
+    box-shadow: var(--w98-raised), 0 0 0 1px #000a, 0 26px 60px -18px #000d,
+      0 0 90px -30px color-mix(in srgb, var(--classic-accent) 40%, transparent);
+  }
+  .playground-page #live2d-widget .companion-titlebar {
+    min-height: 34px;
+    margin: 0 0 8px;
+    padding: 2px 3px 2px 10px;
+    border: 0;
+    background: linear-gradient(90deg, var(--w98-title-a), var(--w98-title-b));
+  }
+  html.is-window-inactive .playground-page #live2d-widget .companion-titlebar {
+    background: linear-gradient(90deg, var(--w98-inactive-a), var(--w98-inactive-b));
+  }
+  /* Same caption button as the site window; the companion toolbar rules carry
+     an id, so the face is restated at that weight. */
+  .playground-page #live2d-widget .companion-controls > .classic-caption-button {
+    --cap-face: color-mix(in srgb, var(--classic-accent) 16%, #c8cad1);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    min-width: 0;
+    height: 22px;
+    min-height: 0;
+    margin-left: 6px;
+    padding: 0;
+    border: 0;
+    background: var(--cap-face);
+    box-shadow: inset 1px 1px #fff, inset -1px -1px #000,
+      inset -2px -2px color-mix(in srgb, var(--cap-face) 55%, #000);
+    color: #000;
+  }
+  .playground-page #live2d-widget .companion-controls > .classic-caption-button:active {
+    box-shadow: inset 1px 1px #000, inset -1px -1px #fff,
+      inset 2px 2px color-mix(in srgb, var(--cap-face) 55%, #000);
+  }
+  .playground-page .classic-taskbar {
+    position: fixed;
+    inset: auto 0 0 0;
+    min-height: 44px;
+    box-shadow: inset 0 1px var(--w98-light), 0 -1px #000a;
+    z-index: calc(var(--layer-companion) + 1);
+    display: flex;
+    width: auto;
+    max-width: none;
+    margin: 0;
+  }
+  html.is-window-minimized .playground-page .classic-desktop { display: grid; }
+  html.is-window-minimized .playground-page #live2d-widget .playground-surface { visibility: hidden; }
+}
+
+/* ---------------------------------------------------------------------------
+   Desktop layout (≥1000px). The page is a Win98 desktop: a column of icons on
+   the left, the window to their right, the taskbar along the bottom. The
+   window's top edge (title bar and tabs) and its status bar are pinned, and the
+   document scrolls between them with the page's own (Win98-styled) scrollbar,
+   which sits on the window's right edge. Narrow desktop bands above and below
+   the window hide content scrolling past its edges. window-chrome.js measures
+   --desk-top / --desk-bottom; the defaults hold until it runs (or without JS).
+   --------------------------------------------------------------------------- */
+/* The status bar belongs to the desktop layout; below 1000px there is none. */
+.classic-statusbar { display: none; }
+html {
+  --desk-gap: 12px;
+  --desk-icons: 88px;
+  --desk-taskbar: 44px;
+  --desk-left: calc(var(--desk-gap) * 2 + var(--desk-icons));
+  --desk-top: calc(var(--desk-gap) + 106px);
+  --desk-bottom: calc(var(--desk-taskbar) + var(--desk-gap) + 30px);
+  --window-edge-lit: color-mix(in srgb, var(--classic-accent) 32%, var(--classic-chrome));
+}
+@media (min-width: 1000px) {
+  html.classic-root:not(.playground-root) {
+    scroll-padding-top: calc(var(--desk-top) + 8px);
+    scroll-padding-bottom: var(--desk-bottom);
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  html.is-window-maximized {
+    --desk-gap: 0px;
+    --desk-left: 0px;
+  }
+  body.classic-site:not(.playground-page) {
+    padding: var(--desk-top) 0 var(--desk-bottom) var(--desk-left);
+  }
+  .classic-site:not(.playground-page) .classic-frame {
+    max-width: none;
+    margin: 0;
+    padding-block: 0;
+    border-block-width: 0;
+    box-shadow: none;
+  }
+  /* The pinned top and bottom of the window share its raised Win98 edge. */
+  .classic-window-top,
+  .classic-site:not(.playground-page) .classic-statusbar {
+    position: fixed;
+    z-index: 60;
+    left: var(--desk-left);
+    right: 0;
+    border: 2px solid;
+    border-color: var(--window-edge-lit) var(--classic-edge-dark) var(--classic-edge-dark) var(--window-edge-lit);
+    background: var(--classic-chrome);
+  }
+  .classic-window-top {
+    top: var(--desk-gap);
+    padding: 3px 3px 0;
+    border-bottom: 0;
+  }
+  .classic-site:not(.playground-page) .classic-statusbar {
+    bottom: calc(var(--desk-taskbar) + var(--desk-gap));
+    display: flex;
+    gap: 3px;
+    padding: 3px 3px 3px;
+    border-top: 0;
+    color: var(--text-muted);
+    font: 13px/1.4 "W95FA", Arial, sans-serif;
+    box-shadow: 0 -1px var(--classic-edge-mid);
+  }
+  .classic-statusbar > span {
+    padding: 1px 8px;
+    box-shadow: var(--w98-sunken);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .classic-statusbar > span:first-child { flex: 0 0 120px; }
+  .classic-statusbar > span:last-child { flex: 1; }
+  /* Desktop bands over the gaps above and below the window. */
+  html.classic-root:not(.playground-root)::before,
+  html.classic-root:not(.playground-root)::after {
+    content: "";
+    position: fixed;
+    z-index: 59;
+    left: 0;
+    right: 0;
+    height: var(--desk-gap);
+    background: var(--classic-backdrop);
+    background-attachment: fixed;
+    pointer-events: none;
+  }
+  html.classic-root:not(.playground-root)::before { top: 0; }
+  html.classic-root:not(.playground-root)::after { bottom: var(--desk-taskbar); }
+  /* Icons stand in a column down the left of the desktop. */
+  .classic-site:not(.playground-page) .classic-desktop,
+  html.is-window-minimized .classic-site:not(.playground-page) .classic-desktop {
+    position: fixed;
+    z-index: 1;
+    inset: var(--desk-gap) auto calc(var(--desk-taskbar) + var(--desk-gap)) var(--desk-gap);
+    display: flex;
+    flex-flow: column wrap;
+    align-content: flex-start;
+    gap: 4px 10px;
+    width: var(--desk-icons);
+    animation: none;
+  }
+  .classic-site:not(.playground-page) .classic-desktop__icon { width: var(--desk-icons); }
+  html.is-window-maximized .classic-site:not(.playground-page) .classic-desktop { display: none; }
+  /* Sticky rails sit just under the pinned window top. */
+  .classic-pinned-rail {
+    top: calc(var(--desk-top) + 10px);
+    max-height: calc(100dvh - var(--desk-top) - var(--desk-bottom) - 20px);
+  }
+  /* Win98 scrollbar on the window's right edge: dithered track, raised thumb,
+     arrow buttons. */
+  html.classic-root:not(.playground-root)::-webkit-scrollbar { width: 16px; }
+  html.classic-root:not(.playground-root)::-webkit-scrollbar-track {
+    background: repeating-conic-gradient(var(--w98-face) 0 25%, color-mix(in srgb, var(--w98-face) 70%, #fff) 0 50%) 0 0 / 2px 2px;
+  }
+  html.classic-root:not(.playground-root)::-webkit-scrollbar-thumb,
+  html.classic-root:not(.playground-root)::-webkit-scrollbar-button {
+    background-color: var(--w98-face);
+    box-shadow: var(--w98-raised);
+  }
+  html.classic-root:not(.playground-root)::-webkit-scrollbar-button:single-button {
+    display: block;
+    height: 16px;
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+  html.classic-root:not(.playground-root)::-webkit-scrollbar-button:vertical:decrement {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath fill='%23e7e7eb' d='M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1z'/%3E%3C/svg%3E");
+  }
+  html.classic-root:not(.playground-root)::-webkit-scrollbar-button:vertical:increment {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath fill='%23e7e7eb' d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z'/%3E%3C/svg%3E");
+  }
+  html.classic-root:not(.playground-root)::-webkit-scrollbar-button:active { box-shadow: var(--w98-sunken); }
+}
+
+/* The status bar is a tall-screen nicety; laptops keep that height for the
+   page, and the bar folds down to the window's bottom edge. */
+@media (min-width: 1000px) and (max-height: 959px) {
+  .classic-site:not(.playground-page) .classic-statusbar { padding: 0; }
+  .classic-site:not(.playground-page) .classic-statusbar > span { display: none; }
+}
+@media (min-width: 1000px) and (max-height: 930px) {
+  html { --desk-gap: 8px; }
+}
+/* Short desktops give more height back: a tighter desktop margin, a slimmer
+   tab bar and rail insets. */
+@media (min-width: 1000px) and (max-height: 820px) {
+  html { --desk-gap: 4px; }
+  .classic-window-top .classic-toolbar { padding-top: 6px; }
+  .classic-pinned-rail {
+    top: calc(var(--desk-top) + 4px);
+    max-height: calc(100dvh - var(--desk-top) - var(--desk-bottom) - 8px);
+  }
+}
+
+/* The active character's portrait drawn in ASCII on the desktop, in the accent
+   (scripts/draw-ascii-portraits.py). It lies on the wallpaper, under windows
+   and icons, so it shows around the window and fully once it is minimized. */
+.classic-ascii-portraits { display: none; }
+@media (min-width: 1000px) {
+  .classic-ascii-portraits {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    display: grid;
+    place-items: center end;
+    padding-right: 4vw;
+    pointer-events: none;
+    user-select: none;
+  }
+}
+/* Below 1000px the portrait only appears on the bare desktop of a minimized window. */
+@media (max-width: 999px) {
+  html.is-window-minimized .classic-ascii-portraits {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+}
+.classic-ascii-portrait {
+  display: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  /* A cell twice as tall as it is wide keeps the face in proportion. */
+  font: 11px/1.2 "Courier New", ui-monospace, monospace;
+  letter-spacing: 0;
+  color: color-mix(in srgb, var(--classic-accent) 80%, #fff);
+  opacity: .6;
+  text-shadow: 0 0 6px color-mix(in srgb, var(--classic-accent) 60%, transparent);
+  white-space: pre;
+}
+html[data-live2d-character="alice"] [data-ascii-character="alice"],
+html[data-live2d-character="marisa"] [data-ascii-character="marisa"],
+html[data-live2d-character="patchouli"] [data-ascii-character="patchouli"] { display: block; }
+@media (max-width: 999px) {
+  .classic-ascii-portrait { font-size: min(9px, 1.5vw); }
+}
+@media print {
+  .classic-ascii-portraits { display: none !important; }
+}
+
+/* Quick Launch: the character palettes sit in the taskbar beside Start,
+   between Win98's etched separators. The chosen one stays pressed in. */
+.classic-taskbar .classic-themes {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex: none;
+  margin: 0 2px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  box-shadow: inset 1px 0 var(--w98-dark), inset 2px 0 var(--w98-light),
+    inset -2px 0 var(--w98-dark), inset -1px 0 var(--w98-light);
+}
+.classic-taskbar .classic-theme-button {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.classic-taskbar .classic-theme-button img { width: 24px; height: 24px; }
+.classic-taskbar .classic-theme-button:hover {
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+}
+.classic-taskbar .classic-theme-button[aria-pressed="true"] {
+  background: repeating-conic-gradient(var(--w98-face) 0 25%, color-mix(in srgb, var(--w98-face) 82%, #fff) 0 50%) 0 0 / 2px 2px;
+  box-shadow: var(--w98-sunken);
+}
+.classic-taskbar .classic-theme-button[aria-pressed="true"]::after { display: none; }
+.classic-taskbar .classic-theme-button:active img { transform: translate(1px, 1px); }
+/* A phone's taskbar keeps Start, Quick Launch and the clock. */
+@media (max-width: 519px) {
+  .classic-taskbar .site-runtime { display: none; }
+  .classic-taskbar__clock { padding-left: 0; border-left: 0; box-shadow: none; }
+}

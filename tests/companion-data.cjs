@@ -1,8 +1,8 @@
 const assert = require("node:assert/strict");
-require("../assets/js/data/companion-dialogues.js");
-require("../assets/js/data/companion-readings.js");
+require("../assets/js/companion/data/dialogues.js");
+require("../assets/js/companion/data/readings.js");
 const d = globalThis.CompanionStories;
-const effectTypes = require('../assets/js/core/companion-reactions.js').types;
+const effectTypes = require('../assets/js/companion/reactions.js').types;
 const effects = {};
 const corpus = new Set();
 function checkActing(line) {
@@ -98,7 +98,7 @@ console.log(
     " original Japanese lines; all 4 affinity tiers, branches, day/night and 7 holiday groups"
 );
 
-require("../assets/js/data/companion-remarks.js");
+require("../assets/js/companion/data/remarks.js");
 let remarks = 0;
 const people = new Set();
 for (const [speaker, entries] of Object.entries(globalThis.CompanionRemarks)) {
@@ -122,7 +122,7 @@ console.log(
 );
 
 const loader = require("node:fs").readFileSync(
-  require("node:path").join(__dirname, "../assets/js/core/live2d-loader.js"),
+  require("node:path").join(__dirname, "../assets/js/companion/live2d-loader.js"),
   "utf8"
 );
 const originals = require("node:vm").runInNewContext(
@@ -136,7 +136,7 @@ for (const [id, entries] of Object.entries(originals)) {
   assert.equal(entries.length, 6);
   entries.forEach(checkActing);
 }
-require("../assets/js/data/companion-branches.js");
+require("../assets/js/companion/data/branches.js");
 let branchLines = 0;
 function checkBranchLines(value) {
   if (!value || typeof value !== 'object') return;

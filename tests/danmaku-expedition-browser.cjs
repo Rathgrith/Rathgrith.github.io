@@ -13,7 +13,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
       const page = await browser.newPage({viewport: {width, height}});
       const errors = [];
       page.on("pageerror", e => errors.push(e.message));
-      await page.route("**/danmaku-engine.js*", async route => {
+      await page.route("**/danmaku/engine.js*", async route => {
         const response = await route.fetch();
         await route.fulfill({response, body: await response.text() +
           "\nconst expeditionCreate = DanmakuEngine.create; DanmakuEngine.create = (p, e, seed, sound) => window.expeditionGame = expeditionCreate(p, e, 773, sound);"});

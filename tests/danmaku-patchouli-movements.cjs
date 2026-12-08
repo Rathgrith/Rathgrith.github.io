@@ -126,7 +126,7 @@ for (const part of [1, 2]) {
 // Play the recording from the declaration, including all other live card
 // volleys. Find the gap between every real pair of crescent tips. A pilot
 // crosses the missing radial line and turns back at 100 px/s.
-const engine = require("../assets/js/games/danmaku-engine.js");
+const engine = require("../assets/js/danmaku/engine.js");
 for (const rank of [1, 25]) {
   const phrase = engine.score.getTrack("patchouli").phrases[3];
   const game = engine.create("alice", "patchouli", 1977), s = game.state;

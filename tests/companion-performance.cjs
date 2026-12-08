@@ -41,7 +41,7 @@ const hands = {
     });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.route("**/companion-dialogue.js*", async (route) => {
+    await page.route("**/companion/dialogue.js*", async (route) => {
       const response = await route.fetch();
       await route.fulfill({
         response,
@@ -55,7 +55,7 @@ const hands = {
         };`,
       });
     });
-    await page.route("**/companion-lighting.js*", async (route) => {
+    await page.route("**/companion/lighting.js*", async (route) => {
       const response = await route.fetch();
       await route.fulfill({
         response,

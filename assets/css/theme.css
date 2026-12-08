@@ -1,0 +1,91 @@
+/* Theme tokens are the only source of the three palettes. */
+html {
+  color-scheme: dark;
+  --classic-font:
+    "W95FA", "Hiragino Kaku Gothic ProN", "Microsoft YaHei", Arial, sans-serif;
+  --classic-corner-art: url("../images/corners/alice.png");
+  --classic-accent: #a9cce9;
+  /* One ink scale for the whole site. Each character sets a night hue
+     (--classic-night) that tints every surface; the accent adds its glow. */
+  --classic-night: #0b1122;
+  --classic-desktop: color-mix(in srgb, var(--classic-night) 70%, #06070a);
+  --classic-document: color-mix(in srgb, var(--classic-accent) 4%, color-mix(in srgb, var(--classic-night) 45%, #17181d));
+  --classic-chrome: color-mix(in srgb, var(--classic-accent) 9%, color-mix(in srgb, var(--classic-night) 40%, #1d1e24));
+  --classic-soft: color-mix(in srgb, var(--classic-accent) 17%, var(--classic-document));
+  --classic-title: color-mix(in srgb, var(--classic-accent) 26%, var(--classic-document));
+  --classic-title-end: var(--classic-soft);
+  --classic-link: var(--classic-accent);
+  --classic-edge-light: color-mix(in srgb, var(--classic-accent) 45%, var(--classic-document));
+  --classic-edge-mid: color-mix(in srgb, var(--classic-accent) 20%, var(--classic-document));
+  --classic-edge-dark: var(--classic-desktop);
+  --text: #e7e7eb;
+  --text-muted: #b6b7c0;
+  --classic-display: color-mix(in srgb, var(--classic-accent) 58%, var(--text));
+  --border: var(--classic-edge-mid);
+  --link: var(--classic-link);
+  --link-hover: #f4f6fa;
+  --classic-silver: var(--classic-chrome);
+  /* Shared surfaces inherit the active character, including theme changes. */
+  --classic-panel: color-mix(in srgb, var(--classic-chrome) 46%, var(--classic-document));
+  --classic-panel-hover: color-mix(in srgb, var(--classic-soft) 48%, var(--classic-document));
+  --classic-accent-wash: color-mix(in srgb, var(--classic-accent) 7%, var(--classic-document));
+  --classic-rule: color-mix(in srgb, var(--classic-accent) 27%, var(--classic-document));
+  --classic-highlight: color-mix(in srgb, var(--classic-accent) 6%, transparent);
+  /* Page backdrop: the desktop behind the window. The window glows softly into
+     it, the edges fall off, and a faint 8px Win98 twill (--classic-weave, used
+     as a mask so it takes the accent) gives it a woven texture. */
+  --classic-dither: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' fill-opacity='.025' d='M0 0h1v1H0zM2 2h1v1H2z'/%3E%3C/svg%3E");
+  --classic-backdrop:
+    radial-gradient(ellipse 60% 52% at 50% 36%, color-mix(in srgb, var(--classic-accent) 14%, transparent), transparent 72%),
+    radial-gradient(ellipse 130% 105% at 50% 45%, transparent 48%, #000a),
+    var(--classic-dither),
+    var(--classic-desktop);
+  --classic-weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'%3E%3Cpath d='M0 7h1v1H0zM1 6h1v1H1zM2 5h1v1H2zM3 4h1v1H3zM4 3h1v1H4zM5 2h1v1H5zM6 1h1v1H6zM7 0h1v1H7zM4 7h1v1H4zM5 6h1v1H5zM6 5h1v1H6zM7 4h1v1H7zM0 3h1v1H0zM1 2h1v1H1zM2 1h1v1H2zM3 0h1v1H3z'/%3E%3C/svg%3E") 0 0 / 8px 8px;
+  --classic-bevel-raised:
+    inset -1px -1px var(--classic-edge-mid),
+    inset 1px 1px var(--classic-edge-mid);
+  /* Global stacking order; components only use local layers internally. */
+  --layer-menu: 100;
+  --layer-companion: 200;
+  --layer-preview: 300;
+  --layer-modal: 400;
+  --layer-loading: 500;
+  /* Shared motion rhythm; component rules never animate layout dimensions. */
+  --motion-fast: 120ms;
+  --motion-ui: 180ms;
+  --motion-panel: 240ms;
+  --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  font-size: 16px;
+  background: var(--classic-desktop);
+}
+html[data-live2d-character="marisa"] {
+  --classic-corner-art: url("../images/corners/marisa.png");
+  --classic-accent: #e4c78c;
+  --classic-night: #17110a;
+}
+html[data-live2d-character="patchouli"] {
+  --classic-corner-art: url("../images/corners/patchouli.png");
+  --classic-accent: #cdb5e9;
+  --classic-night: #140c1f;
+}
+
+/* The backdrop lives on two fixed layers behind every page, Playground included:
+   the lit desktop, then the accent twill. Scrolling never repaints them. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+body::before { background: var(--classic-backdrop); }
+body::after {
+  background: var(--classic-accent);
+  -webkit-mask: var(--classic-weave);
+  mask: var(--classic-weave);
+  opacity: .05;
+}
+@media print {
+  body::before, body::after { display: none; }
+}

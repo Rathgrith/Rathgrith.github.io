@@ -3,8 +3,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
-const calendar = require("../assets/js/components/weather-calendar.js");
-const rows = require("../assets/js/data/kyureki-years.js");
+const calendar = require("../assets/js/weather/calendar.js");
+const rows = require("../assets/js/weather/kyureki-years.js");
 const DAY = 86400000;
 process.env.TZ = "Europe/London";
 const atCivil = (date) => {
@@ -104,11 +104,11 @@ assert.throws(() => calendar.format(new Date(NaN)), RangeError);
 // Browser UMD exports work offline without Intl (Chinese or otherwise), and a
 // missing optional data script cannot break the Gregorian/Gensokyo display.
 const dataCode = fs.readFileSync(
-  path.join(root, "assets/js/data/kyureki-years.js"),
+  path.join(root, "assets/js/weather/kyureki-years.js"),
   "utf8"
 );
 const code = fs.readFileSync(
-  path.join(root, "assets/js/components/weather-calendar.js"),
+  path.join(root, "assets/js/weather/calendar.js"),
   "utf8"
 );
 const browser = vm.createContext({ Date, Intl: undefined });

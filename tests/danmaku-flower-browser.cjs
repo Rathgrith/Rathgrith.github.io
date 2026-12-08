@@ -2,7 +2,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
-const out = process.env.QA_OUTPUT || "/private/tmp/dbu-danmaku/flower-browser";
+const out = process.env.QA_OUTPUT || require("node:path").join(require("node:os").tmpdir(), "dbu-danmaku/flower-browser");
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
@@ -37,7 +37,7 @@ fs.mkdirSync(out, { recursive: true });
             true
           );
       });
-      await p.route("**/danmaku-flower.js*", async (r) => {
+      await p.route("**/danmaku/flower.js*", async (r) => {
         const res = await r.fetch();
         await r.fulfill({
           response: res,

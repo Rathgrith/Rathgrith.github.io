@@ -1,6 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict");
-const { parse, indexAt } = require("../assets/js/core/companion-radio-lyrics.js");
+const { parse, indexAt } = require("../assets/js/companion/radio-lyrics.js");
 
 // These are invented test labels, not song lyrics.
 assert.deepEqual(parse("[ar:Example]\n[ti:Example]\n[00:01]\nuntimed text"), { lines: [], offset: 0 });

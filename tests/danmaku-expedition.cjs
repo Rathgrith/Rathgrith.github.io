@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
-const run = require("../assets/js/games/danmaku-run.js");
-const engine = require("../assets/js/games/danmaku-engine.js");
+const run = require("../assets/js/danmaku/run.js");
+const engine = require("../assets/js/danmaku/engine.js");
 
 const game = engine.create("alice", "alice", 773);
 const state = game.state;

@@ -70,7 +70,7 @@ async function checkEncodedFilenames(browser) {
   });
   await fixture.goto(prefix + "index");
   await fixture.addScriptTag({
-    path: path.join(__dirname, "../assets/js/pages/gallery-page.js"),
+    path: path.join(__dirname, "../assets/js/site/gallery.js"),
   });
   await fixture.locator('[data-gallery-filename="plain.jpg"]').click();
   await fixture.waitForFunction(

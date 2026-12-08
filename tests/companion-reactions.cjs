@@ -9,7 +9,7 @@ fs.mkdirSync(out,{recursive:true});
  try {
   const page=await browser.newPage({viewport:{width:728,height:960},deviceScaleFactor:2});
   await page.setContent('<style>body{margin:16px;background:#141b2a;color:#cdd8ec;font:12px monospace}main{display:grid;grid-template-columns:repeat(7,96px);gap:3px}figure{margin:0;background:#232d40;padding:8px 16px}canvas{display:block;width:64px;height:64px;image-rendering:pixelated}figcaption{font-size:9px;white-space:nowrap;margin-top:8px}h1{font-size:14px}</style><h1>Companion FX · 24fps · entrance → settle → dissolve</h1><main></main>');
-  await page.addScriptTag({path:path.join(__dirname,'../assets/js/core/companion-reactions.js')});
+  await page.addScriptTag({path:path.join(__dirname,'../assets/js/companion/reactions.js')});
   const result=await page.evaluate(()=>{
    const types=CompanionReactions.types;
    const times=[0.08,0.2,0.42,0.75,1.25,1.85,2.3];

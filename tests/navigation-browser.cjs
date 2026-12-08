@@ -36,20 +36,20 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
     });
     // Optional source overrides let contributors iterate without rebuilding Jekyll.
     if (process.env.QA_SOURCE) {
-      await page.route("**/assets/css/classic-motion.css*", (route) =>
-        route.fulfill({ path: path.join(__dirname, "../assets/css/classic-motion.css"), contentType: "text/css" })
+      await page.route("**/assets/css/motion.css*", (route) =>
+        route.fulfill({ path: path.join(__dirname, "../assets/css/motion.css"), contentType: "text/css" })
       );
       for (const filename of [
-        "page-transition.js",
-        "classic-navigation.js",
-        "site-options.js",
-        "hover-photo-preview.js",
+        "site/page-transition.js",
+        "site/navigation.js",
+        "site/options.js",
+        "site/photo-hover-preview.js",
       ]) {
-        await page.route(`**/assets/js/core/${filename}*`, (route) =>
+        await page.route(`**/assets/js/${filename}*`, (route) =>
           route.fulfill({
             contentType: "application/javascript",
             body: fs.readFileSync(
-              path.join(__dirname, "../assets/js/core", filename),
+              path.join(__dirname, "../assets/js", filename),
               "utf8"
             ),
           })

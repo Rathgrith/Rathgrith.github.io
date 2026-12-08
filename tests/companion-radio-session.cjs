@@ -52,7 +52,7 @@ function tone() {
   return bytes;
 }
 const media = tone();
-const scripts = ["radio-lyrics", "radio-audio", "radio-signal", "bgm"];
+const scripts = ["radio-lyrics", "radio-audio", "radio-signal", "radio"];
 
 async function fixture(browser, { rejectContext = false } = {}) {
   const context = await browser.newContext({
@@ -85,11 +85,11 @@ async function fixture(browser, { rejectContext = false } = {}) {
     requests: [],
     errors: [],
   };
-  await context.route("**/assets/js/core/companion-*.js*", (route) => {
+  await context.route("**/assets/js/companion/*.js*", (route) => {
     const filename = path.basename(new URL(route.request().url()).pathname);
     return route.fulfill({
       contentType: "application/javascript",
-      body: fs.readFileSync(path.join(root, "assets/js/core", filename)),
+      body: fs.readFileSync(path.join(root, "assets/js/companion", filename)),
     });
   });
   await context.route("**/assets/music/radio/session-*.mp3*", async (route) => {
@@ -144,7 +144,7 @@ async function fixture(browser, { rejectContext = false } = {}) {
         scripts
           .map(
             (name) =>
-              `<script src="/assets/js/core/companion-${name}.js"></script>`
+              `<script src="/assets/js/companion/${name}.js"></script>`
           )
           .join("") +
         `<script>

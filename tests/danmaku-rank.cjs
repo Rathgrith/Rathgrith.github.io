@@ -1,8 +1,8 @@
 /* Real emissions at the same card/music position, varying only the HUD rank. */
 const assert = require("node:assert/strict");
-const engine = require("../assets/js/games/danmaku-engine.js");
-const patterns = require("../assets/js/games/danmaku-patterns.js");
-const flower = require("../assets/js/games/danmaku-flower.js");
+const engine = require("../assets/js/danmaku/engine.js");
+const patterns = require("../assets/js/danmaku/patterns.js");
+const flower = require("../assets/js/danmaku/flower.js");
 const dt = 1 / 60;
 const mean = (values) => values.reduce((sum, n) => sum + n, 0) / values.length;
 const interval = (times) => mean(times.slice(1).map((t, i) => t - times[i]));

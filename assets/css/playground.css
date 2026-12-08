@@ -1,0 +1,1541 @@
+/* A dedicated galgame stage. Embedded Playground windows use classic-companion. */
+html.playground-root {
+  height: 100%;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+body.playground-page {
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text);
+  font: 12px/1.6 var(--classic-font);
+}
+.playground-page a {
+  color: var(--classic-link);
+}
+.playground-page a:hover {
+  color: var(--link-hover);
+}
+.playground-page ::selection {
+  color: var(--classic-desktop);
+  background: var(--classic-accent);
+}
+.playground-host {
+  width: 100%;
+  height: 100%;
+}
+.playground-page #live2d-widget.classic-companion {
+  max-width: none;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  padding: max(6px, env(safe-area-inset-top))
+    max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+    max(6px, env(safe-area-inset-left));
+}
+.playground-page #live2d-widget .companion-titlebar {
+  cursor: default;
+  touch-action: auto;
+  min-height: 36px;
+  margin-bottom: 8px;
+  padding-inline: 10px;
+  letter-spacing: 0.5px;
+}
+.playground-page #live2d-widget .companion-controls > :is(a, button) {
+  min-height: 32px;
+  font-family: var(--vn-font);
+}
+.playground-page #live2d-widget [data-vn-reset-position] {
+  display: none;
+}
+.playground-page #live2d-widget [data-companion-content] {
+  container-type: size;
+  max-height: none;
+}
+.playground-page #live2d-widget .vn-main-view {
+  position: relative;
+}
+.playground-page #live2d-widget .companion-stage {
+  border-color: var(--vn-rule);
+}
+.playground-page #live2d-widget .vn-panel {
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  box-shadow:
+    inset 0 0 0 3px var(--vn-panel),
+    inset 0 0 0 4px var(--vn-rule),
+    6px 6px 0 #0008;
+}
+.playground-page #live2d-widget .vn-panel > header {
+  font-size: 14px;
+}
+.playground-page #live2d-widget .vn-topic-list button,
+.playground-page #live2d-widget .vn-friends-list button {
+  min-height: 42px;
+}
+
+/* The conversation sheets share the active character's paper and ink. */
+.playground-page #live2d-widget .vn-dialog-panel {
+  --panel-icon: url("../images/icons/16/notepad_file-1.png");
+}
+.playground-page #live2d-widget [data-vn-panel="friends"] {
+  --panel-icon: url("../images/icons/16/address_book_card_copy-1.png");
+}
+.playground-page #live2d-widget [data-vn-panel="history"] {
+  --panel-icon: url("../images/icons/16/notepad-0.png");
+}
+.playground-page #live2d-widget .vn-dialog-panel > header {
+  justify-content: flex-start;
+  gap: 10px;
+  color: var(--vn-ink);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--vn-light) 19%, var(--vn-panel)), var(--vn-panel));
+  font: 18px/1.4 var(--vn-font);
+}
+.playground-page #live2d-widget .vn-dialog-panel > header::before {
+  content: "";
+  width: 20px; height: 20px;
+  background: var(--panel-icon) center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.playground-page #live2d-widget [data-vn-panel="settings"] > header::before {
+  background:
+    linear-gradient(var(--vn-light) 0 0) 4px 2px / 4px 7px,
+    linear-gradient(var(--vn-light) 0 0) 12px 11px / 4px 7px,
+    linear-gradient(var(--vn-light) 0 0) center 4px / 18px 2px,
+    linear-gradient(var(--vn-light) 0 0) center 13px / 18px 2px;
+  background-repeat: no-repeat;
+}
+.playground-page #live2d-widget .vn-dialog-panel > header button { margin-left: auto; }
+.playground-page #live2d-widget :is(.vn-topic-list, .vn-friends-list) button {
+  padding-inline: 12px;
+  font: 15px/1.5 var(--vn-font);
+}
+.playground-page #live2d-widget .vn-topic-list [data-vn-topic-start^="branch:"] {
+  display: flex; align-items: center; gap: 8px;
+  box-shadow: inset 3px 0 var(--vn-light);
+  background-color: color-mix(in srgb, var(--vn-light) 12%, var(--vn-panel));
+}
+.playground-page #live2d-widget .vn-topic-list [data-vn-topic-start^="branch:"]::after {
+  content: ""; flex: 0 0 5px; height: 5px;
+  margin-left: auto;
+  border: solid var(--vn-light); border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+@container vn-menu (min-width: 226px) {
+  .playground-page #live2d-widget .vn-topic-list { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .playground-page #live2d-widget .vn-topic-list button { grid-column: span 3; }
+  .playground-page #live2d-widget .vn-topic-list [data-vn-topic-start^="branch:"] { grid-column: 1 / -1; }
+}
+@container vn-menu (min-width: 460px) {
+  .playground-page #live2d-widget .vn-topic-list [data-vn-topic-start^="branch:"] { grid-column: span 2; }
+}
+.playground-page #live2d-widget .vn-history { max-height: min(470px, 59dvh); }
+.playground-page #live2d-widget .vn-history li {
+  margin-bottom: 4px;
+  padding: 8px 12px;
+}
+.playground-page #live2d-widget .vn-history li p {
+  color: var(--vn-ink);
+  font: 15px/1.65 var(--vn-font);
+  line-break: strict;
+}
+.playground-page #live2d-widget .vn-history .vn-history-reply { margin-left: 24px; }
+.playground-page #live2d-widget .vn-setting-group label {
+  font-size: 14px;
+  gap: 8px;
+}
+.playground-page #live2d-widget .vn-setting-group output { font-size: 13px; }
+.playground-page #live2d-widget .vn-setting-group {
+  background: color-mix(in srgb, var(--vn-rule) 5%, var(--vn-panel));
+}
+.playground-page #live2d-widget .vn-setting-group .vn-voice-credits {
+  margin-top: 5px;
+  padding-top: 4px;
+}
+
+/* All layouts share one cast, stage, reading desk and set of tools. */
+.playground-page #live2d-widget.classic-companion {
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  --pg-hairline: color-mix(in srgb, var(--vn-light) 27%, var(--vn-panel));
+  --pg-black: var(--classic-desktop);
+  --pg-room-tint: var(--classic-accent);
+  /* The page backdrop (theme.css) shows through. */
+  background: transparent;
+}
+.playground-page #live2d-widget .playground-surface {
+  width: min(100%, calc(147dvh / var(--playground-scale, 1) + 260px));
+  align-self: center;
+  margin-inline: auto;
+}
+.playground-page #live2d-widget .companion-titlebar {
+  min-height: 44px;
+  margin: 0 0 10px;
+  padding: 3px clamp(6px, 1.1vw, 16px);
+  border: 0;
+  border-block: 1px solid var(--pg-hairline);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--classic-title) 48%, var(--pg-black)), transparent 75%);
+}
+.playground-page #live2d-widget .companion-title {
+  gap: 10px;
+  margin: 0;
+  color: #fff;
+  font: 400 28px/1.15 var(--vn-font);
+  letter-spacing: .015em;
+  text-shadow: 1px 1px 0 #0005;
+}
+.playground-page #live2d-widget .companion-title::before {
+  flex-basis: 31px;
+  height: 31px;
+  background: var(--vn-light);
+  mask: var(--vn-ornament) center / contain no-repeat;
+}
+.playground-page #live2d-widget .companion-controls > :is(a, button) {
+  padding-inline: 9px;
+  border: 1px solid;
+  border-color: var(--classic-edge-light) var(--classic-edge-dark) var(--classic-edge-dark) var(--classic-edge-light);
+  color: var(--text);
+  background: var(--classic-chrome);
+  box-shadow: inset -1px -1px var(--classic-edge-mid);
+  font-size: 14px;
+}
+.playground-page #live2d-widget .companion-controls > :is(a, button):is(:hover, :focus-visible) {
+  color: var(--classic-accent);
+  background: var(--classic-soft);
+}
+.playground-page #live2d-widget .companion-controls > :is(a, button):active {
+  border-color: var(--classic-edge-dark) var(--classic-edge-light) var(--classic-edge-light) var(--classic-edge-dark);
+  box-shadow: inset 1px 1px var(--classic-edge-dark);
+}
+.playground-page #live2d-widget .vn-main-view {
+  --pg-gap: clamp(8px, 1.1cqw, 16px);
+  --pg-scene-min: clamp(222px, min(88cqw, 52cqh), 520px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(var(--pg-scene-min), 1fr) auto auto;
+  grid-template-areas: "roster" "scene" "desk" "tools";
+  gap: var(--pg-gap);
+  align-content: stretch;
+  padding: 1px 2px 6px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vn-rule) var(--vn-panel);
+}
+.playground-page #live2d-widget .pg-roster { grid-area: roster; min-width: 0; }
+.playground-page #live2d-widget .pg-section-title,
+.playground-page #live2d-widget .pg-radio summary {
+  margin: 0;
+  color: var(--vn-ink);
+  font: 15px/1.5 var(--vn-font);
+  letter-spacing: .03em;
+}
+.playground-page #live2d-widget .pg-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+.playground-page #live2d-widget .pg-section-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--vn-rule), var(--pg-hairline));
+}
+.playground-page #live2d-widget .pg-roster .vn-cast {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 0;
+}
+.playground-page #live2d-widget .pg-roster .vn-cast button {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 5px 8px;
+  font: 14px/1.35 var(--vn-font);
+  text-align: start;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--vn-ink);
+  background: var(--pg-black);
+  border: 1px solid var(--pg-hairline);
+}
+.playground-page #live2d-widget .pg-roster .vn-cast button[aria-pressed="true"] {
+  border-color: var(--pg-room-tint);
+  color: var(--pg-room-tint);
+  box-shadow: inset 3px 0 var(--pg-room-tint);
+}
+.playground-page #live2d-widget .pg-roster .vn-cast button:is(:hover, :focus-visible) {
+  border-color: var(--pg-room-tint);
+}
+.playground-page #live2d-widget .pg-roster .vn-cast button > span {
+  text-shadow: 0 1px 3px #000;
+}
+.playground-page #live2d-widget .pg-roster img {
+  flex: 0 0 auto;
+  width: 34px; height: 34px;
+  padding: 2px;
+  background: radial-gradient(ellipse at 50% 62%, color-mix(in srgb, var(--pg-room-tint) 22%, var(--pg-black)), transparent 75%);
+  filter: drop-shadow(0 2px 1px #0009);
+  image-rendering: pixelated;
+}
+.playground-page #live2d-widget .pg-roster strong { display: block; font-weight: 600; }
+.playground-page #live2d-widget .pg-roster small { display: none; }
+.playground-page #live2d-widget .vn-main-view > .vn-scene-frame {
+  grid-area: scene;
+  position: relative;
+  inset: auto;
+  contain: size;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  border: 1px solid var(--vn-binding);
+}
+.playground-page #live2d-widget .vn-scene-frame > .companion-stage {
+  border: 0;
+}
+.playground-page #live2d-widget .pg-dialogue-desk {
+  grid-area: desk;
+  min-width: 0; min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  height: calc(var(--pg-desk-height, 156px) + var(--vn-reading-extension, 0px));
+  gap: 3px;
+}
+@media (max-width: 540px) {
+  /* Four lines and the command row fit without taking space from the actor. */
+  .playground-page #live2d-widget .pg-dialogue-desk { --pg-desk-height: 154px; }
+}
+@media (max-width: 540px) and (pointer: coarse) {
+  .playground-page #live2d-widget .pg-dialogue-desk { --pg-desk-height: 164px; }
+}
+@media (max-width: 384px) and (pointer: coarse) {
+  .playground-page #live2d-widget .pg-dialogue-desk { --pg-desk-height: 174px; }
+}
+.playground-page #live2d-widget .pg-dialogue-desk > :is(.companion-conversation, .companion-footer) {
+  grid-area: auto;
+  min-width: 0;
+  margin: 0;
+}
+.playground-page #live2d-widget .pg-tools {
+  grid-area: tools;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pg-gap);
+  min-width: 0; min-height: min-content;
+}
+.playground-page #live2d-widget .pg-radio { min-width: 0; margin: 0; }
+.playground-page #live2d-widget .pg-radio summary {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 3px 9px;
+  gap: 7px;
+  border: 1px solid var(--pg-hairline);
+  color: var(--vn-ink);
+  background: linear-gradient(110deg, var(--classic-chrome), var(--pg-black));
+  cursor: pointer;
+  list-style: none;
+}
+.playground-page #live2d-widget .pg-radio summary::-webkit-details-marker { display: none; }
+.playground-page #live2d-widget .pg-radio summary::after {
+  content: ""; margin-left: auto; width: 7px; height: 7px;
+  border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.playground-page #live2d-widget .pg-radio[open] summary::after { transform: rotate(225deg); }
+.playground-page #live2d-widget .pg-radio-icon {
+  flex: none;
+  width: 22px; height: 20px;
+  color: var(--classic-accent);
+}
+.playground-page #live2d-widget .pg-radio[open] summary {
+  border-bottom-color: transparent;
+  background: linear-gradient(95deg, color-mix(in srgb, var(--vn-rule) 21%, var(--vn-panel)), var(--pg-black));
+}
+.playground-page #live2d-widget .pg-radio summary:hover { color: var(--vn-light); }
+.playground-page #live2d-widget .pg-launchers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.playground-page #live2d-widget .pg-launchers > button {
+  grid-area: auto;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  gap: 3px 8px;
+  width: 100%; min-width: 0;
+  min-height: 58px;
+  margin: 0; padding: 7px 9px;
+  font: 14px/1.35 var(--vn-font);
+  text-align: start;
+  border: 1px solid var(--pg-hairline);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--tool-ink) 13%, var(--pg-black)), var(--pg-black) 86%);
+  color: var(--vn-ink);
+}
+.playground-page #live2d-widget .pg-launchers { --tool-ink: var(--vn-light); }
+.playground-page #live2d-widget .pg-launchers > button:is(:hover, :focus-visible) {
+  border-color: var(--tool-ink);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--tool-ink) 22%, var(--pg-black)), var(--vn-panel));
+}
+.playground-page #live2d-widget .pg-launchers .pg-app-icon {
+  grid-area: 1 / 1 / span 2 / 2;
+  width: 24px; height: 24px; margin: 0;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--tool-ink) 42%, var(--pg-black));
+  background: color-mix(in srgb, var(--tool-ink) 10%, var(--pg-black));
+  color: var(--tool-ink);
+  image-rendering: pixelated;
+}
+.playground-page #live2d-widget .pg-launchers .pg-app-title { grid-area: 1 / 2; margin: 0; font-weight: 600; }
+.playground-page #live2d-widget .pg-launchers .pg-app-detail {
+  grid-area: 2 / 2; width: auto; margin: 0; justify-self: start; text-align: start;
+  overflow: hidden; text-overflow: ellipsis;
+  font: 12px/1.4 var(--vn-font); white-space: nowrap; color: var(--vn-muted);
+}
+.playground-page #live2d-widget .pg-tools :focus-visible {
+  outline: 2px dotted var(--classic-accent); outline-offset: -3px;
+}
+
+.playground-page #live2d-widget[data-playground-layout="wide"] .vn-main-view {
+  --pg-desktop-desk: 148px;
+  grid-template-columns: minmax(0, 1fr) clamp(258px, 24cqw, 360px);
+  grid-template-rows: auto minmax(0, 1fr) var(--pg-desktop-desk);
+  grid-template-areas: "scene roster" "scene tools" "desk tools";
+  align-content: stretch;
+  padding-inline: 4px;
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-dialogue-desk {
+  height: 100%;
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-roster .vn-cast {
+  grid-template-columns: minmax(0, 1fr);
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-roster .vn-cast button {
+  gap: 12px;
+  min-height: 60px;
+  padding: 7px 12px;
+  font-size: 16px;
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-roster small {
+  display: block; margin-top: 3px;
+  font: 12px/1.3 var(--vn-font);
+  color: var(--vn-muted);
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-tools {
+  min-height: 0;
+  overflow: auto;
+}
+/* The launcher shortcuts meet the command band even on a taller side rail. */
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open] + .pg-launchers {
+  margin-block-start: auto;
+}
+/* Stack full-width app buttons in a side rail. In the toolbar or shorter
+   rails, the same buttons use their default two-column arrangement. */
+@container (635px < height < 710px) or (805px < height < 945px) {
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open] + .pg-launchers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open] + .pg-launchers > button {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    min-height: 54px;
+    padding: 7px 12px;
+    gap: 4px 10px;
+    font-size: 16px;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open] + .pg-launchers > button::after {
+    content: "▸"; grid-area: 1 / 3 / span 2; color: var(--vn-muted);
+  }
+}
+
+/* When the open receiver fits above the conversation, use the whole bottom
+   edge for the reading desk. Short desktops retain the taller tool rail. */
+@container (min-height: 710px) {
+  .playground-page #live2d-widget[data-playground-layout="wide"] .vn-main-view {
+    grid-template-areas: "scene roster" "scene tools" "desk desk";
+    grid-template-rows: auto minmax(min-content, 1fr) var(--pg-desktop-desk);
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-tools {
+    gap: 8px;
+  }
+}
+
+@container (710px <= height <= 805px) {
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-roster .vn-cast button {
+    min-height: 46px;
+    padding-block: 3px;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-roster small { margin-top: 0; }
+}
+
+/* Make the actual station display and its transport easier to read on a
+   taller desk. Keep the short desktop rail compact enough to reach its apps. */
+@container (min-height: 850px) {
+  .playground-page #live2d-widget[data-playground-layout="wide"] .vn-main-view:has(.pg-radio[open]) .vn-cast button {
+    min-height: 64px;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-tools {
+    gap: var(--pg-gap);
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio .vn-bgm {
+    padding: 12px;
+    font-size: 14px;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio .vn-bgm-track {
+    min-height: 34px;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio .vn-bgm-lyrics {
+    height: 58px;
+    font-size: 13px;
+    line-height: 17px;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio [data-bgm-lyric] {
+    -webkit-line-clamp: 3;
+    max-height: 51px;
+  }
+}
+@container (max-height: 570px) {
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-roster .vn-cast button {
+    min-height: 40px;
+    padding-block: 4px;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-roster small { display: none; }
+}
+/* Fit the title and controls to the same width as a full-width room shot.
+   Container units follow the workspace's own zoom, including in fullscreen. */
+.playground-page #live2d-widget[data-playground-layout="wide"] .playground-surface {
+  container: pg-workspace / size;
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .playground-surface:has(.pg-radio:not([open])) {
+  /* Reserve the title, horizontal cast, reading desk and gaps. */
+  --pg-camera-span: max(700px, calc((100cqh - 330px) * 2.26));
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .playground-surface:has(.vn-main-view:not([hidden])) > :is(.companion-titlebar, [data-companion-content]) {
+  width: min(100%, var(--pg-camera-span, 100%));
+  align-self: center;
+}
+
+/* At very large heights the controls would occupy only half a side rail.
+   The 54px title and 945px content area make room for two panels below the shot. */
+@container pg-workspace (min-height: 999px) {
+  .playground-page #live2d-widget .playground-surface > :is(.companion-titlebar, [data-companion-content]) {
+    /* Allow for the receiver and an on-air announcement in the reading row. */
+    --pg-camera-span: calc((100cqh - 350px) * 2.24);
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .vn-main-view:has(.pg-radio[open]) {
+    grid-template-columns: minmax(0, 1fr) minmax(466px, 39%);
+    grid-template-rows: auto minmax(0, 1fr) minmax(var(--pg-desktop-desk), auto);
+    grid-template-areas: "roster apps" "scene scene" "desk receiver";
+  }
+  /* The station may show an on-air announcement. Its height must not
+     resize the adjacent reading band or move the command row. */
+  .playground-page #live2d-widget[data-playground-layout="wide"] .vn-main-view:has(.pg-radio[open]) .pg-dialogue-desk {
+    contain: size;
+    height: var(--pg-desktop-desk);
+    align-self: end;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-tools:has(.pg-radio[open]) {
+    display: contents;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open] { grid-area: receiver; }
+  /* Put the receiver's display beside its keys so the desk can share a short row. */
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open] .vn-bgm {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(192px, .85fr);
+    align-items: center;
+    gap: 2px 9px;
+    padding: 5px 7px;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio .vn-bgm-deck {
+    grid-row: 1 / span 3;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio .vn-bgm-lyrics {
+    height: 36px;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio .vn-bgm-onair {
+    grid-column: 1 / -1;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio [data-bgm-lyric] {
+    -webkit-line-clamp: 2;
+  }
+
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open] + .pg-launchers {
+    grid-area: apps; align-self: end;
+  }
+  .playground-page #live2d-widget[data-playground-layout="wide"] .pg-roster .vn-cast {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* A closed receiver is a single command. Put it with the other commands
+   beside the cast and give the vacated column back to the stage. */
+.playground-page #live2d-widget[data-playground-layout="wide"] .vn-main-view:has(.pg-radio:not([open])) {
+  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) var(--pg-desktop-desk);
+  grid-template-areas: "roster tools" "scene scene" "desk desk";
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .vn-main-view:has(.pg-radio:not([open])) .vn-cast {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-tools:has(.pg-radio:not([open])) {
+  flex-direction: row;
+  align-self: end;
+  align-items: stretch;
+  gap: 7px;
+  overflow: visible;
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio:not([open]) summary {
+  height: 100%;
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio:not([open]) + .pg-launchers {
+  flex: 1;
+}
+/* Give the shortened desk room for all six commands on one line. */
+@container (max-width: 980px) {
+  .playground-page #live2d-widget[data-playground-layout="wide"] .vn-main-view:has(.pg-radio:not([open])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    & .pg-section-title {
+      position: absolute;
+      width: 1px; height: 1px; margin: 0;
+      overflow: hidden; clip-path: inset(50%);
+    }
+
+    & .vn-cast button {
+      flex-direction: column; justify-content: center;
+      min-height: 46px; padding: 2px 0; gap: 0; font-size: 12px;
+    }
+    & .vn-cast img { width: 22px; height: 22px; }
+    & :is(.vn-cast small, .pg-app-detail) { display: none; }
+    & .pg-radio summary { padding-inline: 5px; gap: 5px; font-size: 14px; }
+    & .pg-launchers > button {
+      min-height: 46px; padding: 3px 5px;
+      grid-template-columns: 20px auto;
+      align-items: center; justify-content: center; gap: 4px;
+    }
+    & .pg-launchers .pg-app-icon { width: 20px; height: 20px; padding: 1px; }
+  }
+}
+.playground-page #live2d-widget[data-playground-layout="landscape"] .vn-main-view {
+  grid-template-columns: minmax(0, 1.15fr) minmax(284px, 1fr);
+  grid-template-rows: auto auto auto;
+  grid-template-areas: "scene roster" "scene desk" "scene tools";
+  align-content: start;
+}
+.playground-page #live2d-widget[data-playground-layout="landscape"] .vn-main-view > .vn-scene-frame {
+  position: sticky; top: 0;
+  height: calc(100cqh - 8px);
+}
+.playground-page #live2d-widget[data-playground-layout="landscape"] .pg-dialogue-desk { --pg-desk-height: 160px; }
+@media (pointer: coarse) {
+  .playground-page #live2d-widget[data-playground-layout="landscape"] .pg-dialogue-desk { --pg-desk-height: 170px; }
+}
+.playground-page #live2d-widget:not([data-playground-layout="wide"]) .pg-section-title {
+  position: absolute;
+  width: 1px; height: 1px; margin: 0;
+  clip-path: inset(50%); overflow: hidden;
+}
+@media (max-width: 440px), (max-height: 589px) {
+  .playground-page #live2d-widget.classic-companion {
+    padding: max(4px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right))
+      max(4px, env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
+  }
+  .playground-page #live2d-widget .companion-titlebar { min-height: 38px; margin-bottom: 6px; }
+  .playground-page #live2d-widget .companion-title { font-size: 23px; gap: 6px; }
+  .playground-page #live2d-widget .companion-title::before { flex-basis: 24px; height: 24px; }
+  .playground-page #live2d-widget .pg-roster .vn-cast button { padding: 4px; gap: 4px; justify-content: center; min-height: 40px; font-size: 13px; }
+  .playground-page #live2d-widget .pg-roster img { width: 24px; height: 24px; }
+  .playground-page #live2d-widget .vn-main-view { --pg-gap: 7px; }
+}
+
+@media (max-width: 540px) and (max-height: 740px) {
+  /* Keep the first row of dialogue commands in view without shrinking the reply area. */
+  .playground-page #live2d-widget .vn-main-view {
+    --pg-scene-min: clamp(222px, 34cqh, 252px);
+  }
+}
+@media (max-width: 360px) {
+  .playground-page #live2d-widget .companion-title { font-size: 20px; gap: 4px; }
+  .playground-page #live2d-widget .pg-roster .vn-cast button { gap: 2px; padding-inline: 2px; }
+  .playground-page #live2d-widget .pg-roster img { width: 20px; height: 20px; }
+  .playground-page #live2d-widget .companion-title::before { flex-basis: 20px; height: 20px; }
+  .playground-page #live2d-widget .companion-controls > :is(a, button) { padding-inline: 5px; }
+  .playground-page #live2d-widget .pg-launchers .pg-app-detail {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Dedicated arcade layout: the playfield and its instrument rail share a frame. */
+.playground-page #live2d-widget .vn-danmaku-view {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--vn-panel) 93%, transparent),
+      color-mix(in srgb, var(--vn-panel) 97%, transparent)
+    ),
+    var(--vn-scene) center / cover;
+}
+.playground-page #live2d-widget .danmaku-lobby {
+  width: min(100%, 820px);
+  margin-inline: auto;
+  padding: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vn-rule) transparent;
+}
+.playground-page #live2d-widget .danmaku-lobby h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+.playground-page #live2d-widget .danmaku-lobby h3::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, var(--vn-rule), transparent);
+}
+/* Mode, player and challenger have different jobs in the lobby. */
+.playground-page #live2d-widget .danmaku-game-modes {
+  gap: 0;
+  padding: 3px;
+  border: 1px solid var(--vn-rule);
+  background: var(--vn-panel);
+}
+.playground-page #live2d-widget .danmaku-game-modes button {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  text-align: start;
+  box-shadow: none;
+}
+.playground-page #live2d-widget .danmaku-game-modes button[aria-pressed="true"] {
+  border-color: var(--vn-light);
+  background: color-mix(in srgb, var(--vn-light) 17%, var(--vn-panel));
+  box-shadow: inset 3px 0 var(--vn-light);
+}
+.playground-page #live2d-widget .danmaku-game-modes strong { font-size: 16px; }
+.playground-page #live2d-widget .danmaku-lobby [data-danmaku-player] {
+  --pilot-ink: var(--vn-light);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--pilot-ink) 9%, var(--vn-panel)), var(--vn-panel) 65%);
+}
+.playground-page #live2d-widget .danmaku-pilots { gap: 8px; }
+.playground-page #live2d-widget .danmaku-pilots button {
+  position: relative;
+  min-height: 100px;
+  gap: 4px;
+  padding: 8px 6px;
+}
+.playground-page #live2d-widget .danmaku-pilots button[aria-pressed="true"] {
+  color: var(--pilot-ink);
+  border-color: var(--pilot-ink);
+  background: color-mix(in srgb, var(--pilot-ink) 18%, var(--vn-panel));
+  box-shadow: inset 0 -3px var(--pilot-ink);
+}
+.playground-page #live2d-widget .danmaku-pilots button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: 8px; right: 8px;
+  width: 7px; height: 4px;
+  border: solid var(--pilot-ink); border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+.playground-page #live2d-widget .danmaku-opponents { gap: 6px; }
+.playground-page #live2d-widget .danmaku-opponents button {
+  min-height: 66px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--pg-room-tint);
+  background: var(--pg-black);
+}
+.playground-page #live2d-widget .danmaku-opponents strong { font-size: 16px; }
+.playground-page #live2d-widget .danmaku-record {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+}
+.playground-page #live2d-widget .danmaku-mode {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.playground-page #live2d-widget .danmaku-lobby button:is(:hover, :focus-visible) {
+  border-color: var(--pilot-ink, var(--vn-light));
+}
+@media (min-width: 640px) {
+  .playground-page #live2d-widget .danmaku-pilots button {
+    display: grid;
+    text-align: start;
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr;
+    column-gap: 14px;
+    padding: 10px 12px;
+  }
+  .playground-page #live2d-widget .danmaku-pilots img {
+    grid-row: 1 / 3;
+    align-self: center;
+    width: 64px; height: 80px;
+  }
+  .playground-page #live2d-widget .danmaku-pilots strong {
+    align-self: end;
+    font-size: 18px;
+  }
+  .playground-page #live2d-widget .danmaku-pilots small { align-self: start; }
+  .playground-page #live2d-widget .danmaku-opponents button {
+    grid-template-columns: 48px minmax(0, 1fr) auto 12px;
+    gap: 12px;
+  }
+  .playground-page #live2d-widget .danmaku-opponents img {
+    grid-row: 1;
+    width: 48px; height: 48px;
+  }
+  .playground-page #live2d-widget .danmaku-record {
+    grid-column: 3;
+    border-left: 1px solid var(--vn-rule);
+    padding-left: 12px;
+  }
+  .playground-page #live2d-widget .danmaku-opponents button > span:last-child {
+    grid-area: 1 / 4;
+    color: var(--pilot-ink);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .playground-page #live2d-widget .danmaku-pilots button[aria-pressed="true"] img {
+    animation: pg-pilot-select 190ms steps(3, end);
+  }
+  @keyframes pg-pilot-select {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+}
+.playground-page #live2d-widget .danmaku-header {
+  min-height: 36px;
+  padding: 4px 10px 7px;
+}
+.playground-page #live2d-widget .danmaku-header strong {
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+.playground-page #live2d-widget .danmaku-audio {
+  padding: 5px 10px;
+  width: min(100%, 820px);
+  align-self: center;
+  grid-template-columns: auto auto 22px minmax(60px, 1fr);
+}
+.playground-page #live2d-widget .danmaku-battle {
+  gap: 0;
+}
+.playground-page #live2d-widget .danmaku-arena {
+  align-self: center;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 2 / 3;
+}
+.playground-page #live2d-widget .danmaku-controls button {
+  min-height: 38px;
+}
+.playground-page
+  #live2d-widget
+  .vn-danmaku-view[data-mode="flower"]
+  .danmaku-arena {
+  flex: 0 1 auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 348 / 412;
+  margin-block: auto;
+}
+.playground-page #live2d-widget .danmaku-overlay {
+  gap: 10px;
+}
+.playground-page #live2d-widget .danmaku-overlay::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(calc(100% - 20px), 372px);
+  height: 252px;
+  max-height: calc(100% - 18px);
+  border: 3px double var(--vn-rule);
+  background: var(--vn-panel);
+  box-shadow: 4px 4px 0 #0005;
+  pointer-events: none;
+}
+.playground-page #live2d-widget .danmaku-overlay > * {
+  position: relative;
+  width: min(calc(100% - 16px), 340px);
+}
+.playground-page #live2d-widget .danmaku-overlay p {
+  text-wrap: balance;
+  word-break: keep-all;
+}
+.playground-page #live2d-widget .danmaku-overlay h3 {
+  font-size: 18px;
+  letter-spacing: 1px;
+}
+.playground-page #live2d-widget .danmaku-overlay button {
+  min-height: 38px;
+}
+@media (min-width: 520px) {
+  .playground-page
+    #live2d-widget
+    .vn-danmaku-view[data-mode="flower"]
+    .danmaku-arena {
+    aspect-ratio: 496 / 412;
+  }
+}
+/* Portrait tablets keep both fields wide instead of losing half the stage to a rail. */
+@media (min-width: 520px) and (max-width: 1023px) and (min-height: 501px) {
+  .playground-page #live2d-widget .danmaku-battle {
+    padding: 8px;
+  }
+  .playground-page #live2d-widget .danmaku-hud,
+  .playground-page
+    #live2d-widget
+    .vn-danmaku-view[data-mode="flower"]
+    .flower-hud {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 4px 8px 8px;
+    gap: 4px 10px;
+  }
+  .playground-page #live2d-widget :is(.danmaku-hud, .flower-hud) > div {
+    text-align: left;
+  }
+  .playground-page #live2d-widget .danmaku-controls {
+    padding-top: 8px;
+  }
+}
+@media (min-width: 1024px) {
+  .playground-page #live2d-widget .danmaku-battle {
+    --field-ratio: 0.666667;
+    --battle-space: calc(100dvh / var(--playground-scale, 1) - 138px);
+    --battle-width: calc(var(--battle-space) * var(--field-ratio) + 244px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 228px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 12px 16px;
+    width: min(100%, var(--battle-width));
+    max-height: min(
+      var(--battle-space),
+      calc((100vw / var(--playground-scale, 1) - 272px) / var(--field-ratio))
+    );
+    margin: 10px auto 0;
+  }
+  .playground-page
+    #live2d-widget
+    .vn-danmaku-view[data-mode="flower"]
+    .danmaku-battle {
+    --field-ratio: 1.203884;
+  }
+  .playground-page #live2d-widget .danmaku-arena,
+  .playground-page
+    #live2d-widget
+    .vn-danmaku-view[data-mode="flower"]
+    .danmaku-arena {
+    grid-area: 1 / 1 / 4 / 2;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    margin: 0;
+    box-shadow:
+      0 0 0 3px var(--vn-panel),
+      0 0 0 4px #0006;
+  }
+  .playground-page #live2d-widget .danmaku-hud,
+  .playground-page
+    #live2d-widget
+    .vn-danmaku-view[data-mode="flower"]
+    .flower-hud {
+    grid-area: 1 / 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px 12px;
+    gap: 12px 10px;
+    border: 1px solid var(--vn-rule);
+    background: linear-gradient(135deg, #ffffff06, transparent 65%);
+    box-shadow: inset 0 3px var(--arcade-accent);
+  }
+  .playground-page #live2d-widget .danmaku-hud {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .playground-page #live2d-widget :is(.danmaku-hud, .flower-hud) > div {
+    text-align: left;
+  }
+  .playground-page
+    #live2d-widget
+    :is(.danmaku-hud, .flower-hud)
+    :is(strong, span) {
+    color: var(--arcade-accent);
+  }
+  .playground-page #live2d-widget .danmaku-hud > div:nth-child(-n + 2) {
+    padding-bottom: 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--vn-rule) 35%, transparent);
+  }
+  .playground-page
+    #live2d-widget
+    .danmaku-hud
+    > div:nth-child(-n + 2)
+    :is(strong, span) {
+    display: block;
+    font-size: 20px;
+    line-height: 1.5;
+    letter-spacing: 1px;
+  }
+  .playground-page #live2d-widget .flower-hud :is(strong, span) {
+    display: block;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .playground-page #live2d-widget .danmaku-pattern {
+    grid-area: 2 / 2;
+    align-self: start;
+    padding: 12px 4px;
+    border-top: 1px solid var(--vn-rule);
+    text-align: left;
+    line-height: 1.8;
+  }
+  .playground-page #live2d-widget .vn-danmaku-view .danmaku-controls {
+    grid-area: 3 / 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0;
+  }
+  .playground-page #live2d-widget .danmaku-controls button {
+    min-height: 40px;
+  }
+}
+@media (min-width: 1024px) and (max-height: 700px) {
+  .playground-page #live2d-widget .danmaku-hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px;
+    gap: 8px;
+  }
+  .playground-page
+    #live2d-widget
+    .danmaku-hud
+    > div:nth-child(-n + 2)
+    :is(strong, span) {
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+  .playground-page
+    #live2d-widget
+    .vn-danmaku-view[data-mode="flower"]
+    .flower-hud {
+    padding: 10px;
+    gap: 8px;
+  }
+}
+@media (pointer: coarse) {
+  .playground-page #live2d-widget .companion-controls > :is(a, button) {
+    min-height: 36px;
+  }
+  .playground-page #live2d-widget :is(.companion-footer, .vn-choices) button {
+    min-height: 40px;
+  }
+  .playground-page #live2d-widget .danmaku-controls button {
+    min-height: 40px;
+  }
+}
+@media (max-width: 519px) {
+  .playground-page #live2d-widget .danmaku-lobby {
+    padding: 10px;
+  }
+  .playground-page #live2d-widget .danmaku-lobby h3 {
+    margin-top: 15px;
+  }
+  .playground-page #live2d-widget .danmaku-pilots {
+    gap: 5px;
+  }
+  .playground-page #live2d-widget .danmaku-pilots button {
+    min-height: 102px;
+    padding: 8px 2px;
+  }
+  .playground-page #live2d-widget .danmaku-opponents button {
+    padding: 9px;
+  }
+  .playground-page #live2d-widget .danmaku-hud,
+  .playground-page
+    #live2d-widget
+    .vn-danmaku-view[data-mode="flower"]
+    .flower-hud {
+    padding-inline: 5px;
+  }
+  .playground-page #live2d-widget .danmaku-header,
+  .playground-page #live2d-widget .danmaku-audio {
+    padding-inline: 5px;
+  }
+}
+/* On short screens the audio shares the title row; the freed height belongs to play. */
+@media (min-width: 520px) and (max-height: 500px) {
+  .playground-page #live2d-widget .vn-danmaku-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 40%);
+    grid-template-rows: 36px minmax(0, 1fr);
+  }
+  .playground-page #live2d-widget .danmaku-header {
+    grid-area: 1 / 1;
+    min-height: 0;
+    padding: 2px 7px;
+  }
+  .playground-page #live2d-widget .danmaku-audio {
+    grid-area: 1 / 2;
+    width: 100%;
+    height: 36px;
+    padding: 2px 7px;
+  }
+  .playground-page #live2d-widget .danmaku-lobby {
+    grid-area: 2 / 1 / 3 / 3;
+    padding: 10px;
+  }
+  .playground-page #live2d-widget .danmaku-lobby h3 {
+    margin-top: 12px;
+  }
+  .playground-page #live2d-widget .danmaku-pilots button {
+    min-height: 84px;
+    padding: 5px;
+    gap: 2px;
+  }
+  .playground-page #live2d-widget .danmaku-battle {
+    --field-ratio: 0.666667;
+    --battle-space: calc(100dvh / var(--playground-scale, 1) - 100px);
+    grid-area: 2 / 1 / 3 / 3;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 208px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    width: min(100%, calc(var(--battle-space) * var(--field-ratio) + 216px));
+    max-height: none;
+    margin: 6px auto 0;
+  }
+  .playground-page
+    #live2d-widget
+    .vn-danmaku-view[data-mode="flower"]
+    .danmaku-battle {
+    --field-ratio: 1.28;
+  }
+  .playground-page #live2d-widget .danmaku-arena,
+  .playground-page
+    #live2d-widget
+    .vn-danmaku-view[data-mode="flower"]
+    .danmaku-arena {
+    grid-area: 1 / 1 / 4 / 2;
+    height: 100%;
+    width: 100%;
+    aspect-ratio: auto;
+    margin: 0;
+  }
+  .playground-page #live2d-widget .danmaku-hud,
+  .playground-page
+    #live2d-widget
+    .vn-danmaku-view[data-mode="flower"]
+    .flower-hud {
+    display: grid;
+    grid-area: 1 / 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px 6px;
+    padding: 5px;
+    border: 0;
+    box-shadow: none;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .playground-page #live2d-widget :is(.danmaku-hud, .flower-hud) > div {
+    text-align: left;
+  }
+  .playground-page #live2d-widget .danmaku-hud > div:nth-child(-n + 2) {
+    padding: 0;
+    border: 0;
+  }
+  .playground-page
+    #live2d-widget
+    :is(.danmaku-hud, .flower-hud)
+    :is(strong, span),
+  .playground-page
+    #live2d-widget
+    .danmaku-hud
+    > div:nth-child(-n + 2)
+    :is(strong, span) {
+    display: inline;
+    font-size: 11px;
+    line-height: inherit;
+    letter-spacing: 0;
+  }
+  .playground-page #live2d-widget .vn-danmaku-view .danmaku-pattern {
+    display: block;
+    grid-area: 2 / 2;
+    padding: 5px;
+    align-self: start;
+    font-size: 11px;
+  }
+  .playground-page #live2d-widget .vn-danmaku-view .danmaku-controls {
+    grid-area: 3 / 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-self: end;
+    gap: 4px;
+    padding: 0;
+  }
+  .playground-page #live2d-widget .danmaku-controls button {
+    min-height: 36px;
+  }
+  .playground-page #live2d-widget .danmaku-overlay {
+    padding: 10px;
+    gap: 6px;
+  }
+  .playground-page #live2d-widget .danmaku-overlay::before {
+    height: 224px;
+  }
+  .playground-page #live2d-widget .danmaku-overlay button {
+    min-height: 32px;
+  }
+}
+
+/* The dialogue desk keeps the speaker, scrollable script and commands in view. */
+.playground-page #live2d-widget[data-playground-layout] .companion-conversation {
+  --pg-script-size: clamp(16px, 3.4cqi, 19px);
+  padding: 6px 7px 4px;
+  margin: 0;
+}
+.playground-page #live2d-widget .pg-dialogue-desk .companion-conversation {
+  height: auto;
+  min-height: 0;
+}
+.playground-page #live2d-widget .vn-nameplate {
+  gap: 6px;
+  margin: 0 2px 1px;
+}
+.playground-page #live2d-widget .vn-nameplate strong {
+  gap: 6px;
+  padding-inline: 6px 17px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.playground-page #live2d-widget .vn-nameplate strong img {
+  width: 24px; height: 24px;
+}
+.playground-page #live2d-widget .vn-nameplate .vn-voice-toggle {
+  min-height: 24px;
+  padding-inline: 6px;
+  font-size: 12px;
+}
+.playground-page #live2d-widget[data-playground-layout] .vn-dialogue-body {
+  gap: 6px;
+  padding: 2px clamp(5px, 2cqi, 18px);
+  scroll-padding-block: 5px;
+}
+.playground-page #live2d-widget .pg-dialogue-desk .vn-dialogue-body #live2d-dialogue {
+  display: flex;
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.playground-page #live2d-widget #live2d-dialogue .vn-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: safe center;
+  align-items: start;
+  flex: 1;
+  min-height: 0;
+  padding: 1px 4px 5px;
+}
+.playground-page #live2d-widget .live2d-dialogue__text {
+  grid-area: 1 / 1;
+  line-break: strict;
+  overflow-wrap: anywhere;
+  max-width: 48em;
+  font: 400 var(--pg-script-size) / 1.58 var(--vn-font);
+  letter-spacing: .01em;
+}
+.playground-page #live2d-widget .vn-next-mark {
+  inset: auto 2px 0 auto;
+}
+@container vn-dialogue (max-width: 420px) {
+  .playground-page #live2d-widget .vn-nameplate strong { min-height: 22px; font-size: 13px; }
+  .playground-page #live2d-widget .vn-nameplate strong img { width: 20px; height: 20px; }
+  .playground-page #live2d-widget .live2d-dialogue__text { font-size: 16px; line-height: 1.45; }
+}
+@container vn-dialogue (max-width: 335px) {
+  .playground-page #live2d-widget .live2d-dialogue__text { font-size: 15px; }
+}
+
+.playground-page #live2d-widget .companion-conversation.has-more-dialogue::after {
+  right: 3px;
+  bottom: 1px;
+  font-size: 8px;
+}
+.playground-page #live2d-widget .vn-scene-frame {
+  --vn-reply-side: min(34%, clamp(176px, 30%, 320px));
+}
+.playground-page #live2d-widget .vn-scene-frame > .vn-scene-choices {
+  --reply-width: min(34cqi, clamp(176px, 30cqi, 320px));
+}
+.playground-page #live2d-widget .vn-scene-choices button {
+  min-height: 45px;
+  padding: 7px 10px 7px 30px;
+  font: 400 clamp(14px, 2cqi, 16px) / 1.5 var(--vn-font);
+}
+.playground-page #live2d-widget .vn-scene-choices button::before {
+  inset-inline-start: 5px;
+  width: 19px;
+}
+@media (max-width: 540px), (max-height: 589px) {
+  /* Reserve a safe region for the actor without resizing the painted scene.
+     A tall menu gets at most 42% of a normal stage and can scroll within it. */
+  .playground-page #live2d-widget:is([data-playground-layout="compact"], [data-playground-layout="landscape"]) .vn-scene-frame {
+    --vn-camera-min: 110px;
+    --vn-command-cap-floor: 58px;
+    /* On rotation the first mobile frame precedes the wrapped menu measurement. */
+    --vn-command-wanted: var(--vn-menu-height, var(--vn-command-cap-floor));
+    --vn-command-space: min(var(--vn-command-wanted), max(var(--vn-command-cap-floor), 42%));
+    grid-template: "actor" minmax(var(--vn-camera-min), 1fr) "replies" calc(var(--vn-command-space) * var(--vn-reply-reveal)) / minmax(0, 1fr);
+  }
+  .playground-page #live2d-widget:is([data-playground-layout="compact"], [data-playground-layout="landscape"]) .vn-actor-area {
+    inset: 0 0 max(var(--vn-command-cap-floor), 42%);
+  }
+  /* While the command row is revealing, its temporarily clipped content
+     belongs to the scrolling workspace. The final row expands to fit it. */
+  .playground-page #live2d-widget[data-scrollable-workspace]:is([data-playground-layout="compact"], [data-playground-layout="landscape"]) .vn-scene-frame > .vn-scene-choices {
+    overflow: clip;
+  }
+  /* If the workspace already scrolls, only the menu extends below the scene. */
+  .playground-page #live2d-widget[data-extended-replies]:is([data-playground-layout="compact"], [data-playground-layout="landscape"]) .vn-scene-frame {
+    --vn-command-limit: max(var(--vn-command-cap-floor), calc(var(--vn-reply-camera-height) * .42));
+    grid-template-rows: max(var(--vn-camera-min), calc(var(--vn-reply-camera-height) - min(var(--vn-command-wanted), var(--vn-command-limit)))) minmax(0, 1fr);
+  }
+  .playground-page #live2d-widget:is([data-playground-layout="compact"], [data-playground-layout="landscape"]) .vn-scene-frame > .vn-scene-choices:not(:empty) {
+    display: grid;
+    border-width: 1px 0 0;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 4px;
+    margin: 0;
+    width: 100%;
+    height: max-content;
+    max-height: 100%;
+    align-self: end;
+    border: 1px solid var(--reply-edge);
+    align-items: stretch;
+  }
+  .playground-page #live2d-widget .vn-scene-choices .vn-choice-heading { display: none; }
+  .playground-page #live2d-widget .vn-scene-choices button {
+    min-height: 42px;
+    padding: 4px 5px 4px 21px;
+    text-wrap: pretty;
+  }
+  .playground-page #live2d-widget .vn-scene-choices button::before {
+    inset-inline-start: 3px;
+    width: 16px;
+  }
+  .playground-page #live2d-widget .vn-scene-choices button + button {
+    border-block-start-color: transparent;
+    border-inline-start-color: color-mix(in srgb, var(--reply-edge) 32%, transparent);
+  }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  /* Size the standby scene for three single-line touch targets. Showing the
+     commands then leaves the nameplate and the surrounding page in place. */
+  .playground-page #live2d-widget[data-playground-layout="compact"] .vn-main-view {
+    --pg-scene-min: max(302px, min(88cqw, 52cqh, 520px));
+  }
+  /* Japanese replies stay on a natural reading line beneath the camera. */
+  .playground-page #live2d-widget[data-playground-layout="compact"] .vn-scene-frame {
+    --vn-camera-min: 158px;
+    --vn-command-cap-floor: 140px;
+  }
+  .playground-page #live2d-widget[data-playground-layout="compact"] .vn-scene-frame > .vn-scene-choices:not(:empty) {
+    display: flex;
+    padding: 3px 7px;
+  }
+  .playground-page #live2d-widget[data-playground-layout="compact"] .vn-scene-choices button {
+    min-height: 44px;
+    padding: 5px 9px 5px 30px;
+  }
+  .playground-page #live2d-widget .vn-scene-choices button::before {
+    inset-inline-start: 5px;
+    width: 19px;
+  }
+  .playground-page #live2d-widget .vn-scene-choices button + button {
+    border-inline-start-color: transparent;
+    border-block-start-color: color-mix(in srgb, var(--reply-edge) 23%, transparent);
+  }
+}
+/* Exceptionally long replies extend the workspace's existing scroll area. */
+.playground-page #live2d-widget[data-extended-replies][data-playground-layout="compact"] .vn-main-view:has(.vn-scene-frame[data-replies-pending]) {
+  grid-template-rows: auto minmax(var(--vn-reply-frame-height), 1fr) auto auto;
+}
+.playground-page #live2d-widget[data-extended-replies][data-playground-layout="landscape"] .vn-main-view > .vn-scene-frame {
+  position: relative;
+  top: auto;
+  min-height: var(--vn-reply-frame-height);
+}
+.playground-page #live2d-widget[data-playground-layout] .companion-footer {
+  align-items: center;
+  gap: 3px;
+  padding: 0 1px;
+}
+.playground-page #live2d-widget .companion-footer::after {
+  content: none;
+}
+.playground-page #live2d-widget[data-playground-layout] .companion-footer button {
+  min-width: 40px;
+  min-height: 32px;
+  padding: 3px clamp(5px, 1vw, 12px);
+  border-color: var(--classic-edge-light) var(--classic-edge-dark) var(--classic-edge-dark) var(--classic-edge-light);
+  background: var(--classic-chrome);
+  color: var(--text);
+  box-shadow: inset -1px -1px var(--classic-edge-mid);
+  font: 15px/1.35 var(--vn-font);
+}
+.playground-page #live2d-widget .companion-footer button:not(#live2d-interact):is(:hover, :focus-visible) {
+  color: var(--classic-accent);
+  background: var(--classic-soft);
+}
+.playground-page #live2d-widget .companion-footer button:not(#live2d-interact):active {
+  border-color: var(--classic-edge-dark) var(--classic-edge-light) var(--classic-edge-light) var(--classic-edge-dark);
+  box-shadow: inset 1px 1px var(--classic-edge-dark);
+}
+.playground-page #live2d-widget .companion-footer button[aria-pressed="true"] {
+  border-color: var(--classic-accent);
+  box-shadow: inset 0 -2px var(--classic-accent);
+}
+.playground-page #live2d-widget .companion-footer #live2d-interact {
+  min-width: 70px;
+  font-size: 14px;
+  border-color: var(--classic-accent);
+  color: var(--vn-ink);
+  background: var(--classic-title);
+}
+.playground-page #live2d-widget .companion-footer #live2d-interact:disabled {
+  border-color: var(--classic-edge-mid);
+  background: var(--vn-panel);
+  color: var(--vn-muted);
+  box-shadow: none;
+}
+@media (pointer: coarse) {
+  .playground-page #live2d-widget[data-playground-layout] .companion-footer button {
+    min-height: 40px;
+  }
+}
+
+@media (min-width: 800px) and (min-height: 500px) {
+  .playground-page #live2d-widget .danmaku-lobby { width: min(100%, 940px); }
+  .playground-page #live2d-widget .danmaku-loadout {
+    display: grid;
+    grid-template-columns: minmax(215px, .76fr) minmax(340px, 1.24fr);
+    gap: clamp(14px, 2vw, 30px);
+  }
+  .playground-page #live2d-widget .danmaku-hangar .danmaku-pilots { grid-template-columns: 1fr; }
+  .playground-page #live2d-widget .danmaku-hangar .danmaku-pilots button {
+    grid-template-columns: 48px 1fr;
+    min-height: 58px;
+    padding: 5px 10px;
+  }
+  .playground-page #live2d-widget .danmaku-hangar .danmaku-pilots img { width: 45px; height: 51px; }
+  .playground-page #live2d-widget .danmaku-routes .danmaku-opponents button { min-height: clamp(100px, 12vh, 140px); gap: 8px; }
+  .playground-page #live2d-widget .danmaku-routes .danmaku-opponents strong { font-size: clamp(13px, 1.2vw, 16px); }
+  .playground-page #live2d-widget .danmaku-hangar .danmaku-mode { margin-top: 12px; }
+}
+@media (min-width: 880px), (orientation: landscape) and (max-height: 550px) {
+  .playground-page #live2d-widget .danmaku-pattern > span { display: block; }
+  .playground-page #live2d-widget .danmaku-pattern > span[hidden] { display: none; }
+  .playground-page #live2d-widget .danmaku-upgrade { margin-inline: 0; }
+}
+
+@media (min-width: 800px) and (min-height: 620px) {
+  /* The lobby title, sound controls and route cards sit on the same sheet.
+     The battle keeps its own full-height playfield. */
+  .playground-page #live2d-widget .vn-danmaku-view:has(> .danmaku-lobby:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(270px, .68fr);
+    grid-template-rows: auto minmax(0, auto);
+    align-content: safe center;
+    padding: 12px max(12px, calc((100% - 1020px) / 2));
+  }
+  .playground-page #live2d-widget .vn-danmaku-view:has(> .danmaku-lobby:not([hidden])) > :is(.danmaku-header, .danmaku-audio) {
+    align-self: stretch;
+    width: auto;
+    margin: 0;
+    padding: 8px 14px;
+    border-block: 1px solid var(--pg-hairline);
+    background: var(--pg-black);
+  }
+  .playground-page #live2d-widget .vn-danmaku-view:has(> .danmaku-lobby:not([hidden])) .danmaku-header strong {
+    font: 400 22px/1.35 var(--vn-font);
+    letter-spacing: .07em;
+  }
+  .playground-page #live2d-widget .danmaku-lobby {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    margin: 0;
+    padding: clamp(14px, 2.4vw, 26px);
+    border: 1px solid var(--pg-hairline);
+    border-top: 0;
+    background: color-mix(in srgb, var(--vn-panel) 88%, transparent);
+  }
+  .playground-page #live2d-widget .danmaku-hangar .danmaku-pilots button { min-height: clamp(66px, 8.5vh, 96px); }
+}
+@media (min-width: 880px) and (min-height: 620px) {
+  .playground-page #live2d-widget .vn-danmaku-view[data-mode="score"] .danmaku-build-summary {
+    display: grid;
+    gap: 4px;
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--vn-rule);
+    color: var(--vn-muted);
+    font-size: 12px;
+  }
+}
+
+/* Wide layout with the receiver open: the app shortcuts stay level with the
+   command band, and the receiver takes the rail's spare height instead of leaving
+   a hole above them. The spare height goes to the signal meter, whose 6-row pixel
+   canvas scales up into a chunky LED display. */
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open] {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open]::details-content {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open] .vn-bgm {
+  flex: 1 1 auto;
+  grid-template-rows: minmax(min-content, 1fr);
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open] .vn-bgm-deck {
+  display: flex;
+  flex-direction: column;
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open] .vn-radio-spectrum {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 18px;
+  max-height: 168px;
+  align-items: stretch;
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open] .vn-radio-spectrum > span {
+  align-self: end;
+  line-height: 1.6;
+}
+.playground-page #live2d-widget[data-playground-layout="wide"] .pg-radio[open] [data-radio-spectrum] {
+  height: 100%;
+  min-height: 12px;
+}

@@ -83,8 +83,7 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
           return {
             roomFile: new URL(image.src).pathname,
             headroom, engraving,
-            decorative: mount && mount.inert && mount.getAttribute("aria-hidden") === "true" &&
-              getComputedStyle(mount).pointerEvents === "none",
+            decorative: mount === null,
             below: actor.height < stage.clientHeight - 1,
             faceFits: window.cameraTestFace().every(f =>
               f.left >= actor.left - 2 && f.right <= actor.right + 2 && f.top >= actor.top - 2 && f.bottom <= actor.bottom + 2),
@@ -111,8 +110,8 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
           };
         });
         assert(result.roomFile.includes(character), JSON.stringify(result));
-        assert(result.decorative && result.engraving === "none",
-          character + " keeps only the non-interactive grid at " + view);
+        assert(result.decorative,
+          character + " has no overlay on the stage at " + view);
         assert(
           result.overscan.every((edge) => edge >= 1),
           view + " painted scenery covers all four edges: " + JSON.stringify(result)

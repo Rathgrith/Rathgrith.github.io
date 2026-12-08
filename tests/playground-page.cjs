@@ -2,7 +2,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
-const out = "/private/tmp/playground-page";
+const out = process.env.QA_OUTPUT || require("node:path").join(require("node:os").tmpdir(), "playground-page");
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
@@ -53,7 +53,7 @@ fs.mkdirSync(out, { recursive: true });
       // merely whichever short title happened to be selected for this run.
       const radioDetails = p.locator(".pg-radio");
       const initiallyOpen = await radioDetails.evaluate(element => element.open);
-      assert.equal(initiallyOpen, width >= 960 && height >= 590 && width >= height * 1.2);
+      assert.equal(initiallyOpen, width >= 840 && height >= 590 && width >= height * 1.2);
       if (!initiallyOpen) await radioDetails.locator("summary").click();
       const tracks = await p.locator("[data-radio-station] option").count();
       assert(tracks > 1, "radio stations are populated before layout checks");

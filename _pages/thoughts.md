@@ -11,16 +11,19 @@ body_class: thoughts-page
 
 <p class="thoughts-intro">Short notes, sketches, and fragments.</p>
 
+{% comment %} Authoring shortcuts are for the owner: shown in local previews only. {% endcomment %}
+{% if jekyll.environment == "development" %}
 <p class="thoughts-actions">
   <a class="thoughts-action" href="https://github.com/Rathgrith/Rathgrith.github.io/new/main/_thoughts" target="_blank" rel="noopener noreferrer">
-    <img src="{{ '/assets/images/classic/icons/16/notepad-0.png' | relative_url }}" alt="" width="16" height="16">
+    <img src="{{ '/assets/images/icons/16/notepad-0.png' | relative_url }}" alt="" width="16" height="16">
     <span>New thought</span>
   </a>
   <a class="thoughts-action" href="https://github.com/Rathgrith/Rathgrith.github.io/blob/main/_thoughts/2026-07-04-template.md" target="_blank" rel="noopener noreferrer">
-    <img src="{{ '/assets/images/classic/icons/16/notepad_file-1.png' | relative_url }}" alt="" width="16" height="16">
+    <img src="{{ '/assets/images/icons/16/notepad_file-1.png' | relative_url }}" alt="" width="16" height="16">
     <span>Template</span>
   </a>
 </p>
+{% endif %}
 
 {% assign thoughts = site.thoughts | sort: "date" | reverse %}
 

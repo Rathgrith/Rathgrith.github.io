@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const engine = require("../assets/js/games/danmaku-engine.js");
+const engine = require("../assets/js/danmaku/engine.js");
 
 // Start near the rear left wall. A moving opening in the descending rows
 // overlaps fans of aimed shots that curve back across the opening.
@@ -65,7 +65,7 @@ console.log(
 );
 
 // Follow the normal pilot decisions and count genuine melee contacts made in focus.
-const flower = require("../assets/js/games/danmaku-flower.js");
+const flower = require("../assets/js/danmaku/flower.js");
 for (const [mode, sim] of [["score", engine], ["flower", flower]]) {
   const g = sim.create("alice", "patchouli", 0x53013);
   g.setAuto(true);

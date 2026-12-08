@@ -1,0 +1,21 @@
+{%- comment -%}
+  Win98 desktop icons, shown when the window is minimized: the header pages and
+  the profile links that have a pixel icon. Single click selects, double click
+  (Enter, or one tap on touch) opens; see window-chrome.js.
+{%- endcomment -%}
+<nav class="classic-desktop" aria-label="Desktop">
+  {%- for link in site.data.navigation.header -%}
+  <a class="classic-desktop__icon" href="{{ link.url | relative_url }}">
+    <img src="{{ '/assets/images/icons/16/' | append: link.icon | relative_url }}" alt="" width="32" height="32">
+    <span>{{ link.title | escape }}</span>
+  </a>
+  {%- endfor -%}
+  {%- assign author = site.author -%}
+  {%- for link in site.data.social_links -%}{%- assign value = author[link.key] -%}
+  {%- if link.img and value and value != "" and link.text_only != true -%}
+  <a class="classic-desktop__icon" href="{{ link.prefix }}{{ value }}{{ link.suffix }}">
+    <img src="{{ '/assets/images/icons/16/' | append: link.img | relative_url }}" alt="" width="32" height="32">
+    <span>{{ link.label | escape }}</span>
+  </a>
+  {%- endif -%}{%- endfor -%}
+</nav>

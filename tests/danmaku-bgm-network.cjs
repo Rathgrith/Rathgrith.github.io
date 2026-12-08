@@ -7,8 +7,8 @@ const path = require("node:path");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 const assets = path.resolve(__dirname, "../assets");
-const mixer = fs.readFileSync(path.join(assets, "js/games/danmaku-audio.js"));
-const score = fs.readFileSync(path.join(assets, "js/games/danmaku-score.js"));
+const mixer = fs.readFileSync(path.join(assets, "js/danmaku/audio.js"));
+const score = fs.readFileSync(path.join(assets, "js/danmaku/score.js"));
 const recordings = Object.fromEntries(["marisa", "alice"].map(id =>
   [id, fs.readFileSync(path.join(assets, "music/danmaku", id + "-dbu.mp3"))]));
 const html = `<!doctype html><meta charset="utf-8">

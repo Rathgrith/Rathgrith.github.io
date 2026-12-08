@@ -10,27 +10,8 @@ async function pauseClock(page) {
   await page.clock.install({ time: start });
   await page.clock.pauseAt(new Date(start.getTime() + 1000));
 }
-async function checkChimeOrder(art, character) {
-  const row = await art.locator(".prayer-loader__chime[data-chime]").evaluateAll(chimes =>
-    chimes.map(chime => {
-      const box = chime.getBoundingClientRect();
-      const motif = chime.querySelector(".prayer-loader__motif");
-      const drawing = Array.from(motif.querySelectorAll("path"), path => path.getAttribute("d")).join(" ");
-      return { character: chime.dataset.chime, x: box.left + box.width / 2,
-        motifWidth: motif.getBoundingClientRect().width, drawing };
-    }).sort((a, b) => a.x - b.x));
-  assert.deepEqual(row.map(chime => chime.character).sort(), ["alice", "marisa", "patchouli"]);
-  assert(row.every(chime => chime.drawing && chime.motifWidth > 0), "all three character motifs are visible");
-  assert.equal(new Set(row.map(chime => chime.drawing)).size, 3, "each motif has distinct pixel geometry");
-  assert(row[0].x < row[1].x && row[1].x < row[2].x, "each bell has its own place");
-  assert.equal(row[1].character, character, "the active character's bell is in the centre");
-}
-
-async function checkGraphic(host, reduced) {
-  const art = host.locator(".prayer-loader svg");
-  await checkChimeOrder(art, await host.evaluate(() => document.documentElement.dataset.live2dCharacter));
+async function checkGraphic(page, host, reduced) {
   const metrics = await host.evaluate(host => {
-    const art = host.querySelector(".prayer-loader svg");
     const frame = host.getBoundingClientRect();
     const fits = element => {
       const box = element.getBoundingClientRect();
@@ -38,50 +19,26 @@ async function checkGraphic(host, reduced) {
         box.left >= frame.left - 1 && box.right <= frame.right + 1 &&
         box.top >= frame.top - 1 && box.bottom <= frame.bottom + 1;
     };
-    const localReferences = Array.from(art.querySelectorAll("*")).every(el =>
-      Array.from(el.attributes).every(({ name, value }) => {
-        const pattern = name === "href" ? /^#(.+)$/ : /^url\(["']?#([^)"']+)["']?\)$/;
-        const match = value.match(pattern);
-        return !match || art.contains(document.getElementById(match[1]));
-      }));
+    const bar = host.querySelector(".prayer-loader__bar");
     return {
-      localReferences,
-      fits: fits(art) && fits(host.querySelector("[data-prayer-label]")),
-      motions: art.getAnimations({ subtree: true }).length,
-      decorative: art.getAttribute("aria-hidden") === "true",
-      crisp: getComputedStyle(art).shapeRendering.toLowerCase() === "crispedges",
-      pixelScale: art.getBoundingClientRect().width * devicePixelRatio / art.viewBox.baseVal.width,
+      fits: fits(bar) && fits(host.querySelector("[data-prayer-label]")),
+      decorative: bar.getAttribute("aria-hidden") === "true",
     };
   });
-  assert(metrics.fits, "the bells and their label fit the loading surface");
-  assert(metrics.crisp, "the pixel-art plate keeps hard pixel edges at its rendered size");
-  assert(Math.abs(metrics.pixelScale - Math.round(metrics.pixelScale)) < .001,
-    "each sprite pixel fills whole device pixels at the tested desktop and phone sizes");
-  assert(metrics.localReferences, "each loader owns its SVG paint and shape references");
+  assert(metrics.fits, "the bar and its label fit the loading surface");
   assert(metrics.decorative, "assistive technology reads the loading label once");
-  assert(reduced ? metrics.motions === 0 : metrics.motions > 0);
-
-  async function captureFrame(phase) {
-    await art.evaluate((el, phase) => {
-      for (const motion of el.getAnimations({ subtree: true })) {
-        motion.pause();
-        motion.currentTime = phase * motion.effect.getTiming().duration;
-      }
-    }, phase);
-    return (await art.screenshot()).toString("base64");
-  }
-  const frames = new Set();
-  let heldPose = false;
-  for (const phase of [0, .29, .57, .81]) {
-    const frame = await captureFrame(phase);
-    frames.add(frame);
-    if (!heldPose) heldPose = frame === (await captureFrame(phase + .01));
-  }
-  assert(heldPose, "the sprite holds a pose between frame changes");
-  assert(reduced ? frames.size === 1 : frames.size >= 3,
-    "the chimes render distinct poses and a single reduced-motion frame");
+  const filled = () => host.locator(".prayer-loader").evaluate(el => {
+    const fill = el.querySelector(".prayer-loader__fill").getBoundingClientRect().width;
+    const count = Number(getComputedStyle(el).getPropertyValue("--count"));
+    return { n: Number(el.style.getPropertyValue("--filled") || 0), count, fill };
+  });
+  const before = await filled();
+  await page.clock.runFor(150);
+  const after = await filled();
+  assert(after.n < after.count, "the bar never completes before its content is ready");
+  if (reduced) assert.equal(after.n, before.n, "reduced motion shows a still bar");
+  else assert(after.n > before.n && after.fill > before.fill, "the bar fills while waiting");
 }
-
 async function checkFastModel(page) {
   // Use the same status notifications the model promise sends while the SDK request is held.
   const stage = page.locator("[data-companion-stage]");
@@ -91,11 +48,20 @@ async function checkFastModel(page) {
     SiteCompanion.setReady("error");
     SiteCompanion.setReady("loading");
     SiteCompanion.setReady("ready");
+    const loader = document.querySelector("#live2d-widget .prayer-loader");
+    window.__fillAtReveal = null;
+    new MutationObserver(() => {
+      if (window.__fillAtReveal || document.querySelector("#live2d-widget").classList.contains("is-loading")) return;
+      window.__fillAtReveal = [Number(loader.style.getPropertyValue("--filled")),
+        Number(getComputedStyle(loader).getPropertyValue("--count"))];
+    }).observe(document.querySelector("#live2d-widget"), { attributes: true, attributeFilter: ["class"] });
   });
-  await page.clock.runFor(1199);
-  assert.equal(await stage.getAttribute("aria-busy"), "true", "a cached model still shows its chimes");
-  await page.clock.runFor(32);
-  assert.equal(await stage.getAttribute("aria-busy"), "false", "a ready model appears after the minimum");
+  await page.clock.runFor(299);
+  assert.equal(await stage.getAttribute("aria-busy"), "true", "a cached model still shows its loader briefly");
+  await page.clock.runFor(800);
+  assert.equal(await stage.getAttribute("aria-busy"), "false", "a ready model appears once the bar completes");
+  const [filled, count] = await page.evaluate(() => window.__fillAtReveal);
+  assert.equal(filled, count, "the bar is full when the model appears");
 }
 
 (async () => {
@@ -115,7 +81,7 @@ async function checkFastModel(page) {
         reducedMotion: options.reducedMotion,
       });
       page.on("pageerror", (e) => errors.push(e.message));
-      // Inspect the entrance at deterministic points within its actual 1.8s lifetime.
+      // Inspect the entrance at deterministic points within its actual 0.9s lifetime.
       await pauseClock(page);
       // Delay the local portrait indefinitely and hold the remote model loader.
       // The homepage must still dismiss independently by its bounded deadline.
@@ -134,58 +100,61 @@ async function checkFastModel(page) {
         await overlay.locator("[data-prayer-label]").textContent(),
         "少女祈祷中…"
       );
-      const homeArt = overlay.locator(".prayer-loader svg");
       const palettes = new Set();
       for (const character of ["marisa", "patchouli", "alice"]) {
         await page.evaluate(id => document.documentElement.dataset.live2dCharacter = id, character);
-        await checkChimeOrder(homeArt, character);
-        const palette = await homeArt.evaluate(svg =>
-          Array.from(svg.querySelectorAll("path, circle, ellipse, line, polygon, rect, stop, use"), el => {
-            const style = getComputedStyle(el);
-            return [style.fill, style.stroke, style.stopColor].join("/");
-          }).join(" "));
-        palettes.add(palette);
+        palettes.add(await overlay.locator(".prayer-loader__fill").evaluate(el => getComputedStyle(el).backgroundImage));
       }
-      assert.equal(palettes.size, 3, "all three themes recolor the graphic");
-      await checkGraphic(overlay, options.reducedMotion === "reduce");
+      assert.equal(palettes.size, 3, "all three themes recolor the bar");
+      await checkGraphic(page, overlay, options.reducedMotion === "reduce");
       await overlay.screenshot({
         path: `${out}/homepage-prayer-${options.width}.png`,
       });
-      await page.clock.runFor(1770);
+      await page.evaluate(() => {
+        const loader = document.querySelector("#home-loading-screen .prayer-loader");
+        window.__homeFill = [];
+        new MutationObserver(() => window.__homeFill.push(Number(loader.style.getPropertyValue("--filled"))))
+          .observe(loader, { attributes: true, attributeFilter: ["style"] });
+      });
+      await page.clock.runFor(500);
       assert.equal(await page.locator("#main").getAttribute("aria-busy"), "true",
         "a pending portrait keeps the entrance until its deadline");
-      await page.clock.runFor(230);
+      await page.clock.runFor(1000);
       await overlay.waitFor({ state: "detached", timeout: 1000 });
       assert.equal(
         await page.locator("#main").getAttribute("aria-busy"),
         "false"
       );
+      if (options.reducedMotion !== "reduce") {
+        const fills = await page.evaluate(() => window.__homeFill);
+        assert.equal(fills[fills.length - 1], 20, "the entrance bar completes before it is dismissed");
+      }
       const model = page.locator("#live2d-widget.is-loading .companion-load-status");
       await model.scrollIntoViewIfNeeded();
-      await checkGraphic(model, options.reducedMotion === "reduce");
+      await checkGraphic(page, model, options.reducedMotion === "reduce");
       assert.equal(await model.locator("[data-vn-load-label]").textContent(), "少女祈祷中…");
       await model.screenshot({ path: out + "/companion-prayer-" + options.width + ".png" });
       if (options.width === 390) await checkFastModel(page);
       failModel();
       const errorPanel = page.locator("#live2d-widget.has-live2d-error .companion-load-status");
       await errorPanel.waitFor();
-      assert(await errorPanel.locator(".prayer-loader svg").isHidden());
+      assert(await errorPanel.locator(".prayer-loader__bar").isHidden());
       assert.equal(await errorPanel.locator("[data-vn-load-label]").textContent(), "接続できませんでした");
       assert(await errorPanel.locator("[data-vn-retry]").isVisible());
 
-      // A direct Playground visit has no homepage SVG or its paint definitions.
+      // A direct Playground visit has no homepage overlay.
       await page.unroute("**/live2dcubismcore.min.js");
       await page.route("**/live2dcubismcore.min.js", () => {});
       await page.goto(new URL("playground/", base).href, { waitUntil: "domcontentloaded" });
       await model.waitFor({ state: "visible" });
       assert.equal(await page.locator("#home-loading-screen").count(), 0);
       assert.equal(await model.locator("[data-vn-load-label]").textContent(), "少女祈祷中…");
-      await checkGraphic(model, options.reducedMotion === "reduce");
+      await checkGraphic(page, model, options.reducedMotion === "reduce");
       await model.screenshot({ path: out + "/playground-prayer-" + options.width + ".png" });
       if (options.width === 390) await checkFastModel(page);
       await page.close();
     }
-    for (const readyAt of [0, 1450]) {
+    for (const readyAt of [0, 600]) {
       const cached = await browser.newPage({ reducedMotion: "reduce" });
       await pauseClock(cached);
       await cached.addInitScript(() => {
@@ -207,9 +176,9 @@ async function checkFastModel(page) {
       assert.equal(await busy(), "true");
       await cached.evaluate(() => window.releasePortrait());
       if (readyAt === 0) {
-        await cached.clock.runFor(1199);
-        assert.equal(await busy(), "true", "ready assets still show a full 1.2 seconds");
-        await cached.clock.runFor(32); // Allow one initial rendered frame for the minimum timer.
+        await cached.clock.runFor(299);
+        assert.equal(await busy(), "true", "ready assets still show the 0.3 second minimum");
+        await cached.clock.runFor(32); // One rendered frame for the minimum timer; reduced motion completes at once.
       } else {
         await cached.clock.runFor(1);
       }
@@ -236,7 +205,7 @@ async function checkFastModel(page) {
     assert(await nojs.locator("#main").isVisible());
     await nojs.close();
     const fallback = await browser.newPage({ reducedMotion: "reduce" });
-    await fallback.route("**/home-loading.js*", (r) => r.abort());
+    await fallback.route("**/site/home-loading.js*", (r) => r.abort());
     await fallback.goto(base, { waitUntil: "domcontentloaded" });
     await fallback
       .locator("#home-loading-screen")
@@ -249,7 +218,7 @@ async function checkFastModel(page) {
     );
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: three pixel-art chimes, active character centring and palettes, held and changing sprite poses, static reduced motion, compact dock and standalone Playground, model error and retry, 1.2s homepage and model minimum, bounded entrance, keyboard dismissal and script-free fallback"
+      "PASS: themed progress bar that fills while waiting and always completes before dismissal, still reduced-motion bar, compact dock and standalone Playground, model error and retry, 0.3s minimum, 0.9s bounded entrance, keyboard dismissal and script-free fallback"
     );
   } finally {
     await browser.close();

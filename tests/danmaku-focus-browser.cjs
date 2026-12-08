@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 const source = (name) =>
-  fs.readFileSync(path.join(__dirname, "../assets/js/games", name), "utf8");
+  fs.readFileSync(path.join(__dirname, "../assets/js", name), "utf8");
 
 function instrumentation(global) {
   return `\n(function () {
@@ -46,8 +46,8 @@ function instrumentation(global) {
         // Use current production sources, including a controller fix before a
         // Jekyll rebuild; the only additions expose state and freeze simulation.
         for (const [file, global] of [
-          ["danmaku-engine.js", "DanmakuEngine"],
-          ["danmaku-flower.js", "DanmakuFlower"],
+          ["danmaku/engine.js", "DanmakuEngine"],
+          ["danmaku/flower.js", "DanmakuFlower"],
         ]) {
           await page.route("**/" + file + "*", (route) =>
             route.fulfill({
@@ -56,10 +56,10 @@ function instrumentation(global) {
             })
           );
         }
-        await page.route("**/companion-danmaku.js*", (route) =>
+        await page.route("**/danmaku/arcade.js*", (route) =>
           route.fulfill({
             contentType: "application/javascript",
-            body: source("companion-danmaku.js"),
+            body: source("danmaku/arcade.js"),
           })
         );
         await page.goto(new URL("playground/", base).href);

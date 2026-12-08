@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
-const E = require("../assets/js/games/danmaku-engine.js");
-const F = require("../assets/js/games/danmaku-flower.js");
+const E = require("../assets/js/danmaku/engine.js");
+const F = require("../assets/js/danmaku/flower.js");
 const {scene, pulse, stepShot} = require("./helpers/danmaku-pattern-trace.cjs");
 
 const expected = {

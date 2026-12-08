@@ -56,16 +56,16 @@
       </div>
     </main>
 
-    <footer>
-      {% unless site.classic.runtime == false %}{% include site-runtime-footer.html %}{% endunless %}
-      {% include classic-credits.html %}
-    </footer>
+    <div class="classic-statusbar" aria-hidden="true"><span data-status-text>Done</span><span data-status-page></span></div>
     </div>
+    {% include ascii-portraits.html %}
+    {% include desktop-icons.html %}
+    {% include taskbar.html %}
     <button class="classic-reading-playground" data-reading-playground type="button" aria-expanded="false" aria-controls="live2d-widget" hidden>
-      <img src="{{ '/assets/images/classic/icons/16/playground.svg' | relative_url }}" alt="" width="16" height="16">Playground
+      <img src="{{ '/assets/images/icons/16/playground.svg' | relative_url }}" alt="" width="16" height="16">Playground
     </button>
-    {% if site.classic.visitor_map_key and site.classic.visitor_map_key != empty %}{% include classic/visitor-map.html %}{% endif %}
-    {% include classic/media-preview.html %}
+    {% if site.classic.visitor_map_key and site.classic.visitor_map_key != empty %}{% include components/visitor-map.html %}{% endif %}
+    {% include components/media-preview.html %}
     {% include companion-runtime.html %}
     {% include scripts.html %}
   </body>

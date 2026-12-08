@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const E = require("../assets/js/games/danmaku-flower.js");
+const E = require("../assets/js/danmaku/flower.js");
 const tick = (g, seconds, input) => {
   for (let i = 0; i < Math.ceil(seconds * 60); i++) g.step(1 / 60, input);
 };

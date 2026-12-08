@@ -162,7 +162,7 @@ async function checkRoomEdges(stage, path) {
           errors.push(e.text());
       });
       await captureRenderer(page);
-      await page.route("**/companion-dialogue.js*", async route => {
+      await page.route("**/companion/dialogue.js*", async route => {
         const response = await route.fetch();
         await route.fulfill({ response, body: (await response.text()) + `
           const mountForLens = SiteCompanion.mount;

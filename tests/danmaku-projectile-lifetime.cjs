@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const engine = require("../assets/js/games/danmaku-engine.js");
+const engine = require("../assets/js/danmaku/engine.js");
 
 const frame = 1 / 60;
 const track = engine.score.getTrack("alice");

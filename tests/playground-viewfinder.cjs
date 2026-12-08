@@ -22,7 +22,7 @@ async function checkView(page, path) {
   await page.waitForFunction(() => window.cameraTestApp?.stage.children[0] &&
     document.querySelector("#live2d-widget").dataset.dialogueState === "ready");
   assert.equal(await widget.locator(".pg-lens-deck, [data-vn-lens-toggle], [data-lens-dial]").count(), 0);
-  assert(await widget.locator(".pg-viewfinder-grid").isVisible());
+  assert.equal(await widget.locator(".pg-viewfinder-grid, .pg-scene-mount").count(), 0, "the stage carries no guide overlay");
   const plate = await widget.locator(".vn-room-aperture").evaluate(el => getComputedStyle(el).backgroundImage);
   assert.match(plate, /-f2\.webp/, "Old manual settings cannot leave the face defocused");
   if (docked) {

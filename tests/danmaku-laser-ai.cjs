@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
-const engine = require("../assets/js/games/danmaku-engine.js");
-const flower = require("../assets/js/games/danmaku-flower.js");
+const engine = require("../assets/js/danmaku/engine.js");
+const flower = require("../assets/js/danmaku/flower.js");
 const bounds = [12, 228, 45, 344];
 const beam = (extra = {}) =>
   Object.assign(

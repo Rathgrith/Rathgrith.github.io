@@ -10,7 +10,7 @@ from PIL import Image
 from scipy.signal import oaconvolve
 
 
-SCENES = Path(__file__).resolve().parents[1] / "assets/images/classic/scenes"
+SCENES = Path(__file__).resolve().parents[1] / "assets/images/scenes"
 # Circle-of-confusion radii in the source painting at f/4. Opening to f/2
 # doubles the radius at the same focus distance.
 ROOMS = {"alice-atelier": 7.5, "marisa-workshop": 8.5, "patchouli-library": 8.0}
@@ -65,7 +65,7 @@ def main():
             radiance = scene_radiance(source.convert("RGB"))
         # With focus pulled forward the distant painting gets a larger blur disk.
         # The additional f/1.4 plate supplies that disk at the widest selectable stop.
-        for aperture in [1.4, 2, 2.8, 4, 5.6]:
+        for aperture in [1.4, 2]:
             plate = develop(aperture_exposure(radiance, narrow_radius * 4 / aperture))
             output = SCENES / f"{room}-f{aperture}.webp"
             plate.save(output, format="WEBP", quality=95, method=6)

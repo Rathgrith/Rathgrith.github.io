@@ -150,7 +150,7 @@ console.log("PASS: 18 cards × 3 distinct musical sections at low and high rank;
 // accent releases. Include clipping by the passage and field edges.
 const drawnOnBeat = new Set(["buttonhole", "basting", "spectrograph", "shutter", "erratum", "palimpsest"]);
 for (const [enemy, cards] of Object.entries(patterns.cards)) {
-  const source = require("../assets/js/games/danmaku-patterns-" + enemy + ".js");
+  const source = require("../assets/js/danmaku/patterns-" + enemy + ".js");
   const original = source.emit;
   const seen = new Set();
   source.emit = (s, tick, api, d, brush) => original(s, tick, api, d, {

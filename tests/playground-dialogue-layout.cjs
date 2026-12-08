@@ -382,7 +382,10 @@ fs.mkdirSync(out, { recursive: true });
     }
 
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.locator("[data-companion-reset-position]").click();
+    // Restoring a maximized Playground returns it to its dock, where it stays:
+    // the embedded window cannot be moved, dragged or resized.
+    await page.locator("[data-companion-maximize]").click();
+    await page.waitForFunction(() => document.querySelector("[data-companion-dock] #live2d-widget"));
     await widget.scrollIntoViewIfNeeded();
     await page.locator("[data-companion-titlebar]").focus();
     await page.keyboard.press("ArrowLeft");
@@ -391,53 +394,12 @@ fs.mkdirSync(out, { recursive: true });
     await page.mouse.down();
     await page.mouse.move(90, 32, { steps: 6 });
     await page.mouse.up();
-    const grip = page.locator("[data-companion-resize]");
-    for (const [width, height] of [
-      [420, 540],
-      [619, 700],
-      [620, 700],
-      [620, 540],
-    ].filter(
-      (s) => !process.env.LAYOUT_CASE || s.join("x") === process.env.LAYOUT_CASE
-    )) {
-      const handle = await grip.boundingBox();
-      const before = await widget.boundingBox();
-      const x = handle.x + handle.width / 2,
-        y = handle.y + handle.height / 2;
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      // The floating window can move or shrink when first detached. Drag the
-      // spot we picked up on its grip to the requested lower-right corner.
-      const bounds = await widget.boundingBox();
-      await page.mouse.move(
-        bounds.x + width - (before.x + before.width - x),
-        bounds.y + height - (before.y + before.height - y),
-        { steps: 8 }
-      );
-      await page.mouse.up();
-      await settle();
-      const sized = await widget.boundingBox();
-      assert(
-        Math.abs(sized.width - width) < 2 &&
-          Math.abs(sized.height - height) < 2,
-        JSON.stringify({ width, height, sized })
-      );
-      assert.equal(
-        await widget.getAttribute("data-playground-layout"),
-        width < 620 ? "compact" : "wide"
-      );
-      await exercise(`resize-${width}x${height}`, false);
-      if (width === 620) await wrappedChoices(`resize-${width}x${height}`);
-      console.log(`PASS layouts: resized ${width}x${height}`);
-    }
-    if (!process.env.LAYOUT_CASE)
-      assert(
-        wrappedChecks >= 2,
-        "Expanded labels must wrap in both wide resize cases"
-      );
+    assert(await widget.evaluate((e) => e.classList.contains("is-docked") && e.parentElement.hasAttribute("data-companion-dock")),
+      "The embedded Playground stays in its dock");
+    assert.equal(await page.locator("[data-companion-resize]").isVisible(), false, "The docked window has no resize grip");
     assert.deepEqual(errors, []);
     console.log(
-      `PASS: ${checks} dialogue layouts (${process.env.LAYOUT_CASE || "three desktop maxima, a small float and 619/620px resize boundaries"}); all nine topics, 3→2→2 choices, ready-state suggestions, ${wrappedChecks} wrapped-label cases, stable scene and original dialogue geometry, contained dialogue scrolling, no footer overlap, every option reachable.`
+      `PASS: ${checks} dialogue layouts (${process.env.LAYOUT_CASE || "three desktop maxima and a locked dock"}); all nine topics, 3→2→2 choices, ready-state suggestions, ${wrappedChecks} wrapped-label cases, stable scene and original dialogue geometry, contained dialogue scrolling, no footer overlap, every option reachable.`
     );
   } finally {
     await browser.close();

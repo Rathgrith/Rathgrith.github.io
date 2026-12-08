@@ -7,7 +7,7 @@ const { createHash } = require("node:crypto");
 const root = path.resolve(__dirname, "..");
 const folder = path.join(root, "assets/music/radio");
 const source = fs.readFileSync(
-  path.join(root, "assets/js/data/companion-radio.js"),
+  path.join(root, "assets/js/companion/data/radio-catalog.js"),
   "utf8"
 );
 function catalog(audioBase) {

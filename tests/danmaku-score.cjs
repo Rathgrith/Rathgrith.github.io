@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const engine = require("../assets/js/games/danmaku-engine.js");
+const engine = require("../assets/js/danmaku/engine.js");
 const tick = (g, n) => {
   for (let i = 0; i < n * 60; i++) g.step(1 / 60);
 };

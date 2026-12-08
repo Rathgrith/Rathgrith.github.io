@@ -1,6 +1,6 @@
 // Deliberate brushwork, beat-accurate release, and first-frame collision safety.
 const assert = require("node:assert/strict");
-const engine = require("../assets/js/games/danmaku-engine.js");
+const engine = require("../assets/js/danmaku/engine.js");
 const {scene, pulse, stepShot, patterns} = require("./helpers/danmaku-pattern-trace.cjs");
 const delayed = new Set(["buttonhole","basting","spectrograph","shutter","erratum","palimpsest"]);
 let sample;
@@ -77,7 +77,7 @@ for(const cancel of ["bomb","miss"]) {
   assert(!s.bullets.some(b=>b.motion===grain.motion),"cleared writing never produces delayed hits");
 }
 // Freeze pilot travel to isolate what the planner predicts at the release point.
-const pilot = require("../assets/js/games/danmaku-pilot.js");
+const pilot = require("../assets/js/danmaku/pilot.js");
 const pilotOptions = {
   player:{x:120,y:200,radius:2.2,invulnerable:0}, goal:{x:120,y:200},
   speed:0, slowSpeed:0, top:25, foes:[], lasers:[], laserPose:engine.laserPose,

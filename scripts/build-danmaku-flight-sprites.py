@@ -4,7 +4,7 @@ separate placements, so banking isn't a shear of the entire standing sprite.
 """
 from pathlib import Path
 import re
-ROOT=Path(__file__).resolve().parents[1]/'assets/images/classic/danmaku'
+ROOT=Path(__file__).resolve().parents[1]/'assets/images/danmaku'
 POSES=[('idle',0,0),('n',0,-1),('ne',1,-1),('e',1,0),('se',1,1),('s',0,1),('sw',-1,1),('w',-1,0),('nw',-1,-1)]
 PALETTES={
     'alice':('#172238','#eeece2','#557caa','#384760',20,28,35),

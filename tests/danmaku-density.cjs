@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const measure = require("../scripts/measure-danmaku-density.cjs");
-const engine = require("../assets/js/games/danmaku-engine.js");
+const engine = require("../assets/js/danmaku/engine.js");
 
 // The report includes an 8px comfort margin and a movement forecast. Also inspect
 // real hitboxes: high comfort coverage must not conceal a solid collision wall.

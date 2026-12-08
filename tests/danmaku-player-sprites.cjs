@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
-const out = process.env.QA_OUTPUT || "/private/tmp/danmaku-player-sprites";
+const out = process.env.QA_OUTPUT || require("node:path").join(require("node:os").tmpdir(), "danmaku-player-sprites");
 const scripts = [
   "score",
   "patterns-alice",
@@ -42,7 +42,7 @@ async function fixture(browser, reducedMotion, failImages = false) {
         scripts
           .map(
             (name) =>
-              `<script src="/assets/js/games/danmaku-${name}.js"></script>`
+              `<script src="/assets/js/danmaku/${name}.js"></script>`
           )
           .join(""),
     })

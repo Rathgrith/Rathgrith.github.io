@@ -34,17 +34,6 @@ const url = route => new URL(route, base).href;
     await page.keyboard.press("Enter");
     assert(!(await credits.locator(".classic-credits__body").isVisible()));
 
-    await page.goto(url("notes/"));
-    await page.locator(".classic-index-rail [data-companion-dock] > #live2d-widget").waitFor({ state: "attached" });
-    const overlaps = await page.evaluate(() => document.querySelector("article.page").getBoundingClientRect().right >
-      document.querySelector(".classic-index-rail").getBoundingClientRect().left);
-    assert.equal(overlaps, false);
-    await page.setViewportSize({ width: 375, height: 740 });
-    await page.locator('.classic-index-rail nav a[href="#notes-projects-heading"]').click();
-    await page.waitForURL("**/#notes-projects-heading");
-    assert.equal(await page.evaluate(() => document.activeElement.id), "notes-projects-heading");
-    assert.equal(await page.locator(".notes-index a[href]").count(), 11);
-
     const touch = await browser.newPage({
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce",
     });
@@ -52,7 +41,7 @@ const url = route => new URL(route, base).href;
     const shortcut = touch.locator("[data-reading-playground]");
     const dock = touch.locator("[data-companion-mobile-dock]");
     const popup = touch.locator("[data-companion-mobile-dock]:popover-open");
-    for (const route of ["gallery/", "notes/", ""]) {
+    for (const route of ["gallery/", ""]) {
       await touch.goto(url(route));
       await dock.locator("#live2d-widget").waitFor({ state: "attached" });
       await touch.evaluate(() => { window.readingWidget = document.querySelector("#live2d-widget"); scrollTo(0, 1050); });
@@ -78,14 +67,6 @@ const url = route => new URL(route, base).href;
         await floating.locator("[data-companion-reset-position]").tap();
         await touch.waitForFunction(() => document.activeElement.matches("[data-reading-playground]"));
         assert.equal(await touch.evaluate(() => scrollY), position[0], "Returning the panel keeps the current photograph in view");
-      }
-      if (route === "notes/") {
-        const navigation = touch.locator(".classic-index-rail");
-        const box = await navigation.boundingBox();
-        assert(Math.abs(box.y - 8) < 1, "The Notes chapters stay at the top on touch screens");
-        await navigation.locator('a[href="#notes-projects-heading"]').tap();
-        await touch.waitForURL("**/#notes-projects-heading");
-        assert((await touch.locator("#notes-projects-heading").boundingBox()).y >= box.y + box.height);
       }
     }
     await touch.goto(url("thoughts/"));

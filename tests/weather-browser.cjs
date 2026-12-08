@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 const output =
-  process.env.WEATHER_SCREENSHOTS || "/private/tmp/playground-weather";
+  process.env.WEATHER_SCREENSHOTS || require("node:path").join(require("node:os").tmpdir(), "playground-weather");
 fs.mkdirSync(output, { recursive: true });
 
 function forecast(mode = "normal") {

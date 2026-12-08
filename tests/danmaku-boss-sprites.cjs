@@ -11,7 +11,7 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
     await page.route(base + "boss-art-test", (r) =>
       r.fulfill({
         contentType: "text/html",
-        body: '<!doctype html><body style="margin:0;background:#111827"><canvas id="art" width="960" height="660"></canvas><script src="/assets/js/games/danmaku-boss-sprites.js"></script>',
+        body: '<!doctype html><body style="margin:0;background:#111827"><canvas id="art" width="960" height="660"></canvas><script src="/assets/js/danmaku/boss-sprites.js"></script>',
       })
     );
     await page.goto(base + "boss-art-test");
@@ -152,9 +152,9 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
     assert(rounds.every(r=>r.soft && r.hard && r.center), "No drifting core; hard rounds retain a physical marking");
     assert(rounds[1].count > 3.5 * rounds[2].count, "Large and small pearls are different at native mobile size");
     results.forEach((r) => assert(r.unique >= 7, JSON.stringify(r)));
-    fs.mkdirSync("/private/tmp/playground-design", { recursive: true });
+    fs.mkdirSync(require("node:path").join(require("node:os").tmpdir(), "playground-design"), { recursive: true });
     await page.screenshot({
-      path: "/private/tmp/playground-design/boss-animation-frames.png",
+      path: require("node:path").join(require("node:os").tmpdir(), "playground-design/boss-animation-frames.png"),
     });
     console.log(
       "PASS: three transparent registered atlases, animated idle/casting frames, emitter deployment endpoints and reduced motion",

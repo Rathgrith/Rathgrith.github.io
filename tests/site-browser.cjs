@@ -69,8 +69,10 @@ const galleryMembership = (groups) => groups.map((items) => [...items].sort());
     let checks = 0;
     for (const id of ["alice", "marisa", "patchouli"]) {
       await page.locator(`[data-classic-character="${id}"]`).click();
+      // The palette opens as a view transition; hit-test once it has finished.
       await page.waitForFunction(
-        (id) => document.documentElement.dataset.live2dCharacter === id,
+        (id) => document.documentElement.dataset.live2dCharacter === id &&
+          !document.documentElement.hasAttribute("data-theme-iris"),
         id
       );
       await checkPortrait(page, id);
@@ -101,8 +103,9 @@ const galleryMembership = (groups) => groups.map((items) => [...items].sort());
             .getBoundingClientRect();
           return {
             overflow: document.documentElement.scrollWidth > innerWidth,
+            // The runtime sits in the taskbar tray, which spans the screen.
             footerFits:
-              footer.left >= frame.left && footer.right <= frame.right,
+              footer.left >= 0 && footer.right <= document.documentElement.clientWidth,
             footerHeight: footer.height,
             navOneRow: tabs.every((r) => Math.abs(r.top - tabs[0].top) < 1),
             portraitSquare: Math.abs(portrait.width - portrait.height) < 1,

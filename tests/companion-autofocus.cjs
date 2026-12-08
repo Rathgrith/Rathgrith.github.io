@@ -25,7 +25,7 @@ function freezeRig() {
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await captureRenderer(page);
-    await page.route("**/companion-camera.js*", async route => {
+    await page.route("**/companion/camera.js*", async route => {
       const response = await route.fetch();
       await route.fulfill({ response, body: await response.text() + `
         const originalCamera = CompanionCamera.create;

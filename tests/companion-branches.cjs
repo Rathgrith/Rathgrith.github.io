@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
-require('../assets/js/data/companion-branches.js');
-require('../assets/js/data/companion-readings.js');
-const effects = new Set(['none', ...require('../assets/js/core/companion-reactions.js').types]);
+require('../assets/js/companion/data/branches.js');
+require('../assets/js/companion/data/readings.js');
+const effects = new Set(['none', ...require('../assets/js/companion/reactions.js').types]);
 const branches = globalThis.CompanionBranches;
 const corpus = new Set();
 let topics = 0, choices = 0, leaves = 0, affinityLeaves = 0;

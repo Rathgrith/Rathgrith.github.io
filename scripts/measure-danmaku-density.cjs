@@ -2,8 +2,8 @@
  * Coverage includes an 8px manoeuvring margin and a 0.25s movement forecast.
  * A tuning aid: density alone cannot measure human difficulty.
  */
-const engine = require("../assets/js/games/danmaku-engine.js");
-const patterns = require("../assets/js/games/danmaku-patterns.js");
+const engine = require("../assets/js/danmaku/engine.js");
+const patterns = require("../assets/js/danmaku/patterns.js");
 const fs = require("node:fs");
 const quantile = (a, q) =>
   [...a].sort((a, b) => a - b)[Math.floor((a.length - 1) * q)] || 0;

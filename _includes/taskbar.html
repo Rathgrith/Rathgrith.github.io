@@ -1,0 +1,42 @@
+{%- comment -%}
+  The page footer is a Win98 taskbar under the window: a Start menu (site links
+  and copyright; a plain <details>, so it works without script), the
+  window's task button, and a sunken tray with the site runtime and a clock.
+{%- endcomment -%}
+<footer class="classic-taskbar">
+  <details class="classic-credits classic-start">
+    <summary class="classic-start__button" aria-label="Start: site links">
+      {%- for character in site.data.characters -%}
+      <img class="classic-start__logo" data-start-character="{{ character.id }}" src="{{ character.icon | relative_url }}" alt="" width="16" height="16">
+      {%- endfor -%}
+      <span>Start</span>
+    </summary>
+    <div class="classic-credits__body classic-start__menu">
+      <div class="classic-start__banner" aria-hidden="true"><span>{{ site.author.name | escape }}</span></div>
+      <div class="classic-start__content">
+        <nav class="classic-start__links" aria-label="Start menu">
+          {%- for link in site.data.navigation.header -%}
+          <a href="{{ link.url | relative_url }}">{% if link.icon %}<img src="{{ '/assets/images/icons/16/' | append: link.icon | relative_url }}" alt="" width="16" height="16">{% endif %}{{ link.title | escape }}</a>
+          {%- endfor -%}
+        </nav>
+        <div class="classic-start__about">
+          <p>© {{ site.time | date: '%Y' }} {{ site.author.name | escape }} · Made with Jekyll · <a href="https://github.com/luost26/academic-homepage-nostalgia-1990s">Nostalgia 1990s</a></p>
+        </div>
+      </div>
+    </div>
+  </details>
+  {%- comment -%} Quick Launch: the character palettes, beside Start. {%- endcomment -%}
+  <div class="classic-themes" role="group" aria-label="Character color theme">
+    {% for character in site.data.characters %}
+    <button class="classic-theme-button" type="button" data-classic-character="{{ character.id }}" aria-pressed="{% if character.id == classic_character %}true{% else %}false{% endif %}" aria-label="{{ character.name | escape }} theme" title="{{ character.name | escape }} theme"><img src="{{ character.icon | relative_url }}" alt="" width="32" height="32"></button>
+    {% endfor %}
+  </div>
+  <button class="classic-taskbar__task" type="button" data-window-task aria-pressed="true" title="Minimize or restore the window">
+    {%- if page.layout == 'playground' -%}{%- assign task_icon = 'playground.svg' -%}{%- else -%}{%- assign task_icon = 'directory_open_file_mydocs_small-1.png' -%}{%- endif -%}
+    <img src="{{ '/assets/images/icons/16/' | append: task_icon | relative_url }}" alt="" width="16" height="16"><span data-window-task-title>{{ site.author.name | escape }}</span>
+  </button>
+  <div class="classic-taskbar__tray">
+    {% unless site.classic.runtime == false %}{% include site-runtime-footer.html %}{% endunless %}
+    <time class="classic-taskbar__clock" data-taskbar-clock hidden></time>
+  </div>
+</footer>

@@ -14,8 +14,7 @@ owner in their local music library. The embedded media was MP3. Its audio
 packets were copied without re-encoding; container metadata and cover art were
 removed. Packet hashes were compared before/after the copy. Original library
 files were left unchanged. These music recordings do not inherit the website’s
-software license. The archived ensemble arrangements have separate
-[credits and permissions](../companion/CREDITS.md).
+software license.
 
 Final-file SHA-256:
 
@@ -27,7 +26,7 @@ d8bc51cc6ff26f263af0e0af9ca246d2b29e126cc9c82610393405aacf700b74  patchouli-dbu.
 
 ## Musical timeline
 
-`assets/js/games/danmaku-score.js` stores estimated onset-aligned beat times
+`assets/js/danmaku/score.js` stores estimated onset-aligned beat times
 and per-four-beat normalized RMS energy. Nominal tempo guides are 159 / 167 /
 150 BPM; the actual arrays retain timing changes instead of assuming an exact,
 constant tempo. These are automatically measured musical cues, not an official

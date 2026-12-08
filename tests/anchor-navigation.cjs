@@ -10,7 +10,9 @@ if (output) fs.mkdirSync(output, { recursive: true });
 async function settledAt(page, id) {
   await page.waitForFunction((id) => {
     const target = document.getElementById(id);
-    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    // The pinned desktop window top adds the page's scroll-padding (window-chrome.css).
+    const margin = (parseFloat(getComputedStyle(target).scrollMarginTop) || 0) +
+      (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
     const top = target.getBoundingClientRect().top + scrollY - margin;
     const destination = Math.min(Math.max(top, 0), document.documentElement.scrollHeight - innerHeight);
     return Math.abs(scrollY - destination) < 2;
@@ -38,10 +40,10 @@ async function activate(page, selector) {
       addEventListener("scroll", () => window.__anchorSamples.push(scrollY), { passive: true });
     });
     if (process.env.QA_SOURCE) {
-      for (const filename of ["classic-navigation.js", "page-transition.js"]) {
-        await page.route(`**/assets/js/core/${filename}*`, (route) => route.fulfill({
+      for (const filename of ["site/navigation.js", "site/page-transition.js"]) {
+        await page.route(`**/assets/js/${filename}*`, (route) => route.fulfill({
           contentType: "application/javascript",
-          body: fs.readFileSync(path.join(__dirname, "../assets/js/core", filename), "utf8"),
+          body: fs.readFileSync(path.join(__dirname, "../assets/js", filename), "utf8"),
         }));
       }
     }

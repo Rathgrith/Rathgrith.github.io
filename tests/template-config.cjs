@@ -143,7 +143,7 @@ let browser, server;
     }
   );
   assert.deepEqual(selectorIcons, ["alice", "marisa", "patchouli"].map(
-    (id) => "/portfolio/assets/images/classic/characters/" + id + ".svg"
+    (id) => "/portfolio/assets/images/characters/" + id + ".svg"
   ));
   assert.equal(await page.title(), "A & B - Homepage");
   assert.equal(
@@ -177,7 +177,7 @@ let browser, server;
   assert.equal(
     await page
       .locator(
-        'script[src*="mathjax"],script[src*="home-loading.js"],script[src*="site-runtime-timer.js"]'
+        'script[src*="mathjax"],script[src*="site/home-loading.js"],script[src*="site/runtime-timer.js"]'
       )
       .count(),
     0
@@ -196,9 +196,9 @@ let browser, server;
     "A runtime module must initialize once"
   );
   assert(
-    scripts.indexOf(scripts.find((src) => src.includes("site-assets.js"))) <
+    scripts.indexOf(scripts.find((src) => src.includes("site/assets.js"))) <
       scripts.indexOf(
-        scripts.find((src) => src.includes("companion-dialogue.js"))
+        scripts.find((src) => src.includes("companion/dialogue.js"))
       )
   );
   const manifest = await (await fetch(base + "images/site.webmanifest")).json();
@@ -233,7 +233,7 @@ let browser, server;
   ), selectorIcons.slice().sort());
   assert.equal(await page.title(), "Playground · A & B");
   assert.equal(
-    await page.locator('script[src*="page-transition.js"]').count(),
+    await page.locator('script[src*="site/page-transition.js"]').count(),
     0,
     "Standalone uses its own shell"
   );
@@ -267,7 +267,7 @@ let browser, server;
   for (const kind of ["bosses", "players", "backgrounds", "portraits"])
     assert(
       localRequests.some((url) =>
-        url.includes("/portfolio/assets/images/classic/danmaku/" + kind + "/")
+        url.includes("/portfolio/assets/images/danmaku/" + kind + "/")
       ),
       "Missing " + kind + " request"
     );

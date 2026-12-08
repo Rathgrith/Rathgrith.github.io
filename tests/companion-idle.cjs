@@ -15,7 +15,7 @@ const roles = {
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     await page.addInitScript(() => localStorage.setItem("site-companion-v1", JSON.stringify({ speed: 0 })));
-    await page.route("**/companion-performance.js*", async route => {
+    await page.route("**/companion/performance.js*", async route => {
       const response = await route.fetch();
       await route.fulfill({ response, body: await response.text() + `
         const originalCreate = CompanionPerformance.create;

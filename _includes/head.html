@@ -21,11 +21,15 @@
     document.documentElement.setAttribute("data-theme", "dark");
     document.documentElement.style.colorScheme = "dark";
     document.documentElement.setAttribute("data-live2d-character", character);
+    // Restore a maximized window before first paint (window-chrome.js).
+    try {
+      if (localStorage.getItem("site-window-maximized") === "1") document.documentElement.classList.add("is-window-maximized");
+    } catch (e) {}
   })();
 </script>
 
 <!-- Start the local UI fonts before optional remote widgets request their assets. -->
-<link rel="preload" href="{{ '/assets/fonts/classic/w95fa.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ '/assets/fonts/system/w95fa.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
 {% if page.layout == 'playground' %}
 <link rel="preload" href="{{ '/assets/fonts/fusion-pixel/fusion-pixel-12px-proportional-ja.ttf.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
 {% else %}

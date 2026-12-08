@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const { create } = require('../assets/js/core/companion-performance.js');
-globalThis.CompanionSpeech = require('../assets/js/core/companion-speech.js');
-require('../assets/js/data/companion-readings.js');
+const { create } = require('../assets/js/companion/performance.js');
+globalThis.CompanionSpeech = require('../assets/js/companion/speech.js');
+require('../assets/js/companion/data/readings.js');
 function setup(character) {
   const values = {}, attributes = {}, frames = [];
   const internal = new EventEmitter();

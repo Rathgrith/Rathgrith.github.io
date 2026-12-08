@@ -1,7 +1,7 @@
 /* A standing pilot must face real hitbox crossings, including former safe edges. */
 const assert = require("node:assert/strict");
-const engine = require("../assets/js/games/danmaku-engine.js");
-const patterns = require("../assets/js/games/danmaku-patterns.js");
+const engine = require("../assets/js/danmaku/engine.js");
+const patterns = require("../assets/js/danmaku/patterns.js");
 const phrase =
   engine.score.getTrack("marisa").phrases[
     patterns.cards.marisa.findIndex((card) => card.id === "exposure")

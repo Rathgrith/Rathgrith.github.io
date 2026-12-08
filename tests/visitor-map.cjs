@@ -58,11 +58,11 @@ script.after(map);
         if (url.origin === origin) {
           // The map and soft-navigation modules are independent of the other
           // page assets. Keep model, gallery and audio loads out of this suite.
-          if (!["/", "/gallery/", "/assets/css/classic-base.css", "/assets/css/classic-widgets.css",
-                "/assets/css/classic-theme.css", "/assets/css/classic-site.css", "/assets/css/classic-weather.css",
-                "/assets/images/classic/weather/world-map.svg",
-                "/assets/js/core/site-assets.js", "/assets/js/core/site-options.js",
-                "/assets/js/core/visitor-map.js", "/assets/js/core/page-transition.js"].includes(url.pathname)) {
+          if (!["/", "/gallery/", "/assets/css/base.css", "/assets/css/widgets.css",
+                "/assets/css/theme.css", "/assets/css/site.css", "/assets/css/weather.css",
+                "/assets/images/weather/world-map.svg",
+                "/assets/js/site/assets.js", "/assets/js/site/options.js",
+                "/assets/js/site/visitor-map.js", "/assets/js/site/page-transition.js"].includes(url.pathname)) {
             return route.abort();
           }
           const response = await route.fetch({ url: new URL(url.pathname + url.search, base).href });
@@ -94,7 +94,7 @@ script.after(map);
         if (scenario !== "stalled") await page.evaluate(count => window.finishLocalMap(count), scenario === "points" ? 3 : 0);
       }
       // Re-initializing the shared shell must not mount or retry the provider.
-      await page.addScriptTag({url: origin + "/assets/js/core/visitor-map.js"});
+      await page.addScriptTag({url: origin + "/assets/js/site/visitor-map.js"});
       await page.locator("[data-visitor-map-open]:visible").first().click();
       assert(await page.locator("#visitor-map-dialog").isVisible());
       const report = page.locator("[data-visitor-map-report]");

@@ -9,11 +9,11 @@ fs.mkdirSync(out, {recursive:true});
     const page = await browser.newPage({viewport:{width:1440,height:1050}});
     const errors = [];
     page.on('pageerror', e=>errors.push(e.message));
-    await page.route('**/companion-dialogue.js*', async route=>{
+    await page.route('**/companion/dialogue.js*', async route=>{
       const response=await route.fetch();
       await route.fulfill({response,body:await response.text()+'; const savedMount=SiteCompanion.mount; SiteCompanion.mount=function(w,h){window.actingHooks=h;const perform=h.perform;h.perform=function(line){window.directedLine=line;return perform(line)};return savedMount(w,h)};'});
     });
-    await page.route('**/companion-lighting.js*', async route=>{
+    await page.route('**/companion/lighting.js*', async route=>{
       const response=await route.fetch();
       await route.fulfill({response,body:await response.text()+'; const savedCreate=CompanionLighting.create; CompanionLighting.create=function(a,w){window.actingApp=a;return savedCreate(a,w)};'});
     });

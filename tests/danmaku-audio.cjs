@@ -36,7 +36,7 @@ async function instrument(page) {
       }
     };
   });
-  await page.route("**/danmaku-engine.js*", async (route) => {
+  await page.route("**/danmaku/engine.js*", async (route) => {
     const response = await route.fetch();
     await route.fulfill({
       response,

@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
-const engine = require("../assets/js/games/danmaku-engine.js");
-const patterns = require("../assets/js/games/danmaku-patterns.js");
+const engine = require("../assets/js/danmaku/engine.js");
+const patterns = require("../assets/js/danmaku/patterns.js");
 const mean = (a) =>
   a.reduce((sum, value) => sum + value, 0) / Math.max(1, a.length);
 const quantile = (a, q) =>

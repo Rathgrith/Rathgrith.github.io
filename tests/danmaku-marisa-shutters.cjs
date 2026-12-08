@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { scene, pulse, stepShot } = require("./helpers/danmaku-pattern-trace.cjs");
-const engine = require("../assets/js/games/danmaku-engine.js");
+const engine = require("../assets/js/danmaku/engine.js");
 
 function prepare(id, rank, part, seed = 19) {
   const s = scene("marisa", id, rank);

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const path = require("node:path");
 const source = fs.readFileSync(
-  path.join(__dirname, "../assets/js/core/classic-motion.js"), "utf8"
+  path.join(__dirname, "../assets/js/site/motion.js"), "utf8"
 );
 
 function harness({ reduced = false, observerSupport = true, loading = false } = {}) {

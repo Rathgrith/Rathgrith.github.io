@@ -17,7 +17,7 @@ fs.mkdirSync(out, { recursive: true });
       const page = await browser.newPage({ viewport: { width, height } }),
         errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
-      await page.route("**/danmaku-engine.js*", async (r) => {
+      await page.route("**/danmaku/engine.js*", async (r) => {
         const response = await r.fetch();
         await r.fulfill({
           response,

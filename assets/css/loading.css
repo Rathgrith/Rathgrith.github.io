@@ -1,0 +1,77 @@
+/* Loading state: a sunken Win98 track that fills with accent blocks. */
+.prayer-loader {
+  --pitch: 8px;          /* one block plus its gap */
+  --count: 18;           /* track length in blocks */
+  --filled: 0;           /* blocks lit; set by prayer-loader.js */
+  display: inline-grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: 100%;
+  color: var(--text);
+}
+.prayer-loader__bar {
+  position: relative;
+  display: block;
+  box-sizing: content-box;
+  width: calc(var(--pitch) * var(--count) - 2px);
+  height: calc(var(--pitch) * 2);
+  padding: 3px;       /* 2px bevel + 1px air around the blocks */
+  overflow: hidden;
+  background: var(--classic-desktop);
+  /* Win98 sunken field: dark edges top/left, light edges bottom/right. */
+  box-shadow:
+    inset 1px 1px var(--classic-edge-dark),
+    inset -1px -1px var(--classic-edge-light),
+    inset 2px 2px color-mix(in srgb, var(--classic-desktop) 60%, #000),
+    inset -2px -2px var(--classic-edge-mid);
+}
+.prayer-loader__fill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(var(--pitch) * var(--filled));
+  background: repeating-linear-gradient(90deg,
+    var(--classic-accent) 0 calc(var(--pitch) - 2px), transparent 0 var(--pitch));
+}
+.prayer-loader__label {
+  font: 12px/1.5 "Fusion Pixel", "W95FA", sans-serif;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+
+.home-loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-loading);
+  display: none;
+  place-items: center;
+  pointer-events: none;
+  background: var(--classic-desktop);
+  transition: opacity 160ms ease-out, visibility 0s 160ms;
+}
+.home-loading-screen.is-visible { display: grid; }
+.home-loading-screen.is-hidden { opacity: 0; visibility: hidden; }
+.home-loading-screen .prayer-loader { --pitch: 10px; --count: 20; gap: 12px; }
+.home-loading-screen .prayer-loader__label { font-size: 16px; }
+
+#live2d-widget .companion-load-status { padding: 8px 0; }
+.no-js .home-loading-screen,
+#live2d-widget.has-live2d-error .prayer-loader__bar { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .prayer-loader__fill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(var(--pitch) * var(--filled));
+  background: repeating-linear-gradient(90deg,
+    var(--classic-accent) 0 calc(var(--pitch) - 2px), transparent 0 var(--pitch));
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-loading-screen { transition: none; }
+}
+@media print {
+  .home-loading-screen.is-visible { display: none; }
+}

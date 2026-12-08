@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
-const Scroll = require("../assets/js/games/danmaku-scroll.js");
-const Score = require("../assets/js/games/danmaku-engine.js");
-const Flower = require("../assets/js/games/danmaku-flower.js");
+const Scroll = require("../assets/js/danmaku/scroll.js");
+const Score = require("../assets/js/danmaku/engine.js");
+const Flower = require("../assets/js/danmaku/flower.js");
 function speed(character, extra) {
   const state = { scroll: 0, scrollSpeed: Scroll.initial(character) };
   for (let i = 0; i < 5 * 60; i++)

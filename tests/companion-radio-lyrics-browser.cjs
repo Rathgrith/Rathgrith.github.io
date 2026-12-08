@@ -5,7 +5,7 @@ const path = require("node:path");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const source = path.join(
   __dirname,
-  "../assets/js/core/companion-radio-lyrics.js"
+  "../assets/js/companion/radio-lyrics.js"
 );
 const file = (text) => ({
   name: "test.lrc",

@@ -1,99 +1,103 @@
-# Ordered assets. Dependencies precede consumers; see docs/template-customization.md.
+# Ordered assets. Dependencies precede consumers; see docs/customization.md.
 site_styles:
   - icons.css
-  - classic-theme.css
-  - classic-base.css
-  - classic-site.css
-  - classic-widgets.css
-  - classic-pages.css
-  - classic-gallery-viewer.css
-  - classic-media-preview.css
-  - classic-weather.css
-  - classic-companion.css
+  - theme.css
+  - base.css
+  - site.css
+  - widgets.css
+  - pages.css
+  - gallery-viewer.css
+  - media-preview.css
+  - weather.css
+  - companion.css
   - companion-atmosphere.css
-  - classic-bgm.css
-  - classic-danmaku.css
-  - classic-loading.css
-  - classic-ornaments.css
-  - classic-motion.css
+  - radio.css
+  - danmaku.css
+  - loading.css
+  - ornaments.css
+  - window-chrome.css
+  - motion.css
 playground_styles:
-  - classic-theme.css
-  - classic-base.css
-  - classic-weather.css
-  - classic-companion.css
+  - theme.css
+  - base.css
+  - weather.css
+  - companion.css
   - companion-atmosphere.css
-  - classic-bgm.css
-  - classic-danmaku.css
-  - classic-loading.css
-  - classic-playground.css
-  - classic-motion.css
+  - radio.css
+  - danmaku.css
+  - loading.css
+  - playground.css
+  - window-chrome.css
+  - motion.css
 shared_scripts:
-  - path: "/assets/js/core/site-assets.js"
+  - path: "/assets/js/site/assets.js"
     attribute: "data-site-base"
     base: "/"
-  - path: "/assets/js/core/link-target-policy.js"
-  - path: "/assets/js/core/atlas-zoom.js"
+  - path: "/assets/js/site/link-policy.js"
+  - path: "/assets/js/site/atlas-zoom.js"
+  - path: "/assets/js/site/prayer-loader.js"
+  - path: "/assets/js/site/window-chrome.js"
 site_scripts:
-  - path: "/assets/js/core/panel-motion.js"
-  - path: "/assets/js/core/home-loading.js"
+  - path: "/assets/js/site/panel-motion.js"
+  - path: "/assets/js/site/home-loading.js"
     feature: "home_loading"
-  - path: "/assets/js/core/visitor-map.js"
+  - path: "/assets/js/site/visitor-map.js"
     feature: "visitor_map"
-  - path: "/assets/js/core/site-options.js"
-  - path: "/assets/js/core/media-preview.js"
-  - path: "/assets/js/core/page-transition.js"
-  - path: "/assets/js/core/site-runtime-timer.js"
+  - path: "/assets/js/site/options.js"
+  - path: "/assets/js/site/media-preview.js"
+  - path: "/assets/js/site/page-transition.js"
+  - path: "/assets/js/site/runtime-timer.js"
     feature: "runtime"
-  - path: "/assets/js/core/paper-click-effect.js"
-  - path: "/assets/js/core/publication-filter.js"
-  - path: "/assets/js/core/classic-motion.js"
-  - path: "/assets/js/core/hover-photo-preview.js"
+  - path: "/assets/js/site/click-effect.js"
+  - path: "/assets/js/site/publication-filter.js"
+  - path: "/assets/js/site/motion.js"
+  - path: "/assets/js/site/photo-hover-preview.js"
 companion_scripts:
-  - path: "/assets/js/data/kyureki-years.js"
-  - path: "/assets/js/components/weather-calendar.js"
-  - path: "/assets/js/components/weather-widget.js"
-  - path: "/assets/js/components/weather-map-samples.js"
-  - path: "/assets/js/core/live2d-toggle.js"
-  - path: "/assets/js/data/companion-dialogues.js"
-  - path: "/assets/js/data/companion-remarks.js"
-  - path: "/assets/js/data/companion-branches.js"
-  - path: "/assets/js/data/companion-readings.js"
-  - path: "/assets/js/core/companion-speech.js"
-  - path: "/assets/js/core/companion-radio-signal.js"
-  - path: "/assets/js/core/companion-radio-audio.js"
-  - path: "/assets/js/data/companion-radio.js"
+  - path: "/assets/js/weather/kyureki-years.js"
+  - path: "/assets/js/weather/calendar.js"
+  - path: "/assets/js/weather/widget.js"
+  - path: "/assets/js/weather/map-samples.js"
+  - path: "/assets/js/companion/live2d-toggle.js"
+  - path: "/assets/js/companion/data/dialogues.js"
+  - path: "/assets/js/companion/data/remarks.js"
+  - path: "/assets/js/companion/data/branches.js"
+  - path: "/assets/js/companion/data/readings.js"
+  - path: "/assets/js/companion/speech.js"
+  - path: "/assets/js/companion/radio-signal.js"
+  - path: "/assets/js/companion/radio-audio.js"
+  - path: "/assets/js/companion/data/radio-catalog.js"
     attribute: "data-audio-base"
     base: "/assets/music/radio/"
-  - path: "/assets/js/core/companion-radio-lyrics.js"
-  - path: "/assets/js/core/companion-bgm.js"
-  - path: "/assets/js/core/companion-voice-reactions.js"
+  - path: "/assets/js/companion/radio-lyrics.js"
+  - path: "/assets/js/companion/radio.js"
+  - path: "/assets/js/companion/voice-reactions.js"
     attribute: "data-audio-base"
     base: "/assets/audio/reactions/"
-  - path: "/assets/js/core/companion-atmosphere.js"
-  - path: "/assets/js/core/companion-dialogue.js"
-  - path: "/assets/js/core/companion-camera.js"
-  - path: "/assets/js/core/companion-lighting.js"
-  - path: "/assets/js/core/companion-reactions.js"
-  - path: "/assets/js/core/companion-performance.js"
-  - path: "/assets/js/games/danmaku-score.js"
-  - path: "/assets/js/games/danmaku-patterns-alice.js"
-  - path: "/assets/js/games/danmaku-patterns-marisa.js"
-  - path: "/assets/js/games/danmaku-patterns-patchouli.js"
-  - path: "/assets/js/games/danmaku-patterns.js"
-  - path: "/assets/js/games/danmaku-scroll.js"
-  - path: "/assets/js/games/danmaku-run.js"
-  - path: "/assets/js/games/danmaku-pilot.js"
-  - path: "/assets/js/games/danmaku-engine.js"
-  - path: "/assets/js/games/danmaku-boss-sprites.js"
-  - path: "/assets/js/games/danmaku-player-sprites.js"
-  - path: "/assets/js/games/danmaku-scenery.js"
-  - path: "/assets/js/games/danmaku-renderer.js"
-  - path: "/assets/js/games/danmaku-flower.js"
-  - path: "/assets/js/games/danmaku-flower-renderer.js"
-  - path: "/assets/js/games/danmaku-audio.js"
+  - path: "/assets/js/companion/atmosphere.js"
+  - path: "/assets/js/companion/dialogue.js"
+  - path: "/assets/js/companion/camera.js"
+  - path: "/assets/js/companion/lighting.js"
+  - path: "/assets/js/companion/reactions.js"
+  - path: "/assets/js/companion/performance.js"
+  - path: "/assets/js/danmaku/score.js"
+  - path: "/assets/js/danmaku/patterns-alice.js"
+  - path: "/assets/js/danmaku/patterns-marisa.js"
+  - path: "/assets/js/danmaku/patterns-patchouli.js"
+  - path: "/assets/js/danmaku/patterns.js"
+  - path: "/assets/js/danmaku/scroll.js"
+  - path: "/assets/js/danmaku/run.js"
+  - path: "/assets/js/danmaku/pilot.js"
+  - path: "/assets/js/danmaku/engine.js"
+  - path: "/assets/js/danmaku/boss-sprites.js"
+  - path: "/assets/js/danmaku/player-sprites.js"
+  - path: "/assets/js/danmaku/scenery.js"
+  - path: "/assets/js/danmaku/renderer.js"
+  - path: "/assets/js/danmaku/flower.js"
+  - path: "/assets/js/danmaku/flower-renderer.js"
+  - path: "/assets/js/danmaku/audio.js"
     attribute: "data-sfx-base"
     base: "/assets/audio/danmaku/"
-  - path: "/assets/js/games/companion-danmaku.js"
-  - path: "/assets/js/core/live2d-loader.js"
+  - path: "/assets/js/danmaku/arcade.js"
+  - path: "/assets/js/companion/live2d-loader.js"
 navigation_scripts:
-  - path: "/assets/js/core/classic-navigation.js"
+  - path: "/assets/js/site/navigation.js"

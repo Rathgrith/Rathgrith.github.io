@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const engine = require("../assets/js/games/danmaku-engine.js");
+const engine = require("../assets/js/danmaku/engine.js");
 function tick(game, seconds, input) {
   for (let i = 0; i < seconds * 60; i++) game.step(1 / 60, input);
 }
@@ -42,7 +42,7 @@ for (const player of Object.keys(engine.cast))
       s.level = rank;
       delete s.enemySpell.firstPatternTick;
       for (let tick = 0; tick < 128; tick++)
-        require("../assets/js/games/danmaku-patterns.js").emit(s, tick, {
+        require("../assets/js/danmaku/patterns.js").emit(s, tick, {
           bullet: (...b) => bullets.push(b),
           laser: () => {},
         });

@@ -12,7 +12,7 @@ fs.mkdirSync(out, { recursive: true });
     const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.route('**/companion-performance.js*', async route => {
+    await page.route('**/companion/performance.js*', async route => {
       const response = await route.fetch();
       await route.fulfill({ response, body: (await response.text()) + `
         const expressionCreate = CompanionPerformance.create;
@@ -33,7 +33,7 @@ fs.mkdirSync(out, { recursive: true });
           return act;
         };` });
     });
-    await page.route('**/companion-dialogue.js*', async route => {
+    await page.route('**/companion/dialogue.js*', async route => {
       const response = await route.fetch();
       await route.fulfill({ response, body: (await response.text()) + `
         const expressionMount = SiteCompanion.mount;

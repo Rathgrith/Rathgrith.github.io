@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const checkSceneChoices = require("./helpers/scene-choices.cjs");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
-const out = "/private/tmp/playground-design";
+const out = process.env.QA_OUTPUT || require("node:path").join(require("node:os").tmpdir(), "playground-design");
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });

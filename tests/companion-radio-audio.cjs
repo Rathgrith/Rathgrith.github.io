@@ -15,7 +15,7 @@ const out =
   process.env.QA_OUTPUT ||
   require("node:os").tmpdir() + "/companion-radio-audio";
 const fixture = fs.readFileSync(
-  path.join(__dirname, "../assets/music/companion/alice-ensemble.mp3")
+  path.join(__dirname, "../assets/music/radio/moriya-sealed-gods.mp3")
 );
 fs.mkdirSync(out, { recursive: true });
 

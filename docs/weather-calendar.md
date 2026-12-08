@@ -2,7 +2,7 @@
 
 The weather detail panel shows three parallel readings for the **visitor browser's local civil date**. Calendar time comes from the current device clock, independently of a weather observation's timestamp, station location, API availability, or cached forecast. The header shows the visitor's local `HH:mm` clock. All three calendar fields change at local midnight; the clock continues updating on the same day. Daylight-saving changes do not alter the table lookup, which uses civil year/month/day fields rather than elapsed local milliseconds.
 
-Load `assets/js/data/kyureki-years.js` before `assets/js/components/weather-calendar.js`. The latter exposes `window.SiteWeatherCalendar.format(date = new Date())` (also available through CommonJS for tests):
+Load `assets/js/weather/kyureki-years.js` before `assets/js/weather/calendar.js`. The latter exposes `window.SiteWeatherCalendar.format(date = new Date())` (also available through CommonJS for tests):
 
 ```js
 {

@@ -2,7 +2,7 @@
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict"),
   fs = require("node:fs");
-const out = "/private/tmp/playground-spells";
+const out = process.env.QA_OUTPUT || require("node:path").join(require("node:os").tmpdir(), "playground-spells");
 fs.mkdirSync(out, { recursive: true });
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 (async () => {
@@ -36,7 +36,7 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
       "renderer",
     ])
       await p.addScriptTag({
-        url: base + "assets/js/games/danmaku-" + name + ".js",
+        url: base + "assets/js/danmaku/" + name + ".js",
       });
     for (const enemy of ["alice", "marisa", "patchouli"]) {
       await p.evaluate(async (enemy) => {

@@ -9,7 +9,7 @@ fs.mkdirSync(out, { recursive: true });
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
-    await page.route("**/companion-lighting.js*", async route => {
+    await page.route("**/companion/lighting.js*", async route => {
       const response = await route.fetch();
       await route.fulfill({ response, body: await response.text() + `
         const originalLighting = CompanionLighting.create;

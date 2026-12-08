@@ -9,7 +9,7 @@ const fs = require("node:fs");
 const browser = { window: {} };
 vm.runInNewContext(
   fs.readFileSync(
-    require.resolve("../assets/js/games/danmaku-boss-sprites.js"),
+    require.resolve("../assets/js/danmaku/boss-sprites.js"),
     "utf8"
   ),
   browser

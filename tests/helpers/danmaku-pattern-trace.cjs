@@ -1,5 +1,5 @@
-const engine = require("../../assets/js/games/danmaku-engine.js");
-const patterns = require("../../assets/js/games/danmaku-patterns.js");
+const engine = require("../../assets/js/danmaku/engine.js");
+const patterns = require("../../assets/js/danmaku/patterns.js");
 
 function scene(enemy, id, rank = 1) {
   const state = engine.create("alice", enemy, 1977).state;

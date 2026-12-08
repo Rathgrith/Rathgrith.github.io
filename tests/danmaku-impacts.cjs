@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
-const score = require("../assets/js/games/danmaku-engine.js");
-const flower = require("../assets/js/games/danmaku-flower.js");
+const score = require("../assets/js/danmaku/engine.js");
+const flower = require("../assets/js/danmaku/flower.js");
 const dt = 1 / 60;
 
 for (const pilot of ["alice", "marisa", "patchouli"]) {

@@ -21,7 +21,7 @@ fs.mkdirSync(out, { recursive: true });
     page.on("response", (r) => {
       if (r.url().startsWith(base) && r.status() >= 400) bad.push(r.url());
     });
-    await page.route("**/danmaku-engine.js*", async (route) => {
+    await page.route("**/danmaku/engine.js*", async (route) => {
       const response = await route.fetch();
       await route.fulfill({
         response,
@@ -30,7 +30,7 @@ fs.mkdirSync(out, { recursive: true });
           "\nconst createForQA = DanmakuEngine.create; DanmakuEngine.create = function(...args) { return window.gameForQA = createForQA(...args); };",
       });
     });
-    await page.route("**/companion-lighting.js*", async (route) => {
+    await page.route("**/companion/lighting.js*", async (route) => {
       const response = await route.fetch();
       await route.fulfill({
         response,
@@ -329,7 +329,7 @@ fs.mkdirSync(out, { recursive: true });
       })
     );
     await mobile.route("**/live2dcubismcore.min.js", (r) => r.abort());
-    await mobile.route("**/danmaku-engine.js*", async (route) => {
+    await mobile.route("**/danmaku/engine.js*", async (route) => {
       const response = await route.fetch();
       await route.fulfill({
         response,
