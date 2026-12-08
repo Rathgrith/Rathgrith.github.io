@@ -33,11 +33,9 @@ function freezeRig() {
     });
     await page.goto(new URL("playground/", base).href, { waitUntil: "domcontentloaded" });
     const widget = page.locator("#live2d-widget");
-    const focus = widget.locator("[data-vn-focus-dial]");
     await widget.locator(".companion-stage[data-camera-active]").waitFor();
     await page.waitForFunction(() => window.cameraTestApp?.stage.filters?.[0]?.uniforms.uLensRadius > 0);
-    assert.equal(await widget.getAttribute("data-lens-f-number"), "2");
-    assert.equal(await focus.inputValue(), "0");
+    assert.equal(await widget.locator("[data-vn-lens-toggle], [data-lens-dial]").count(), 0);
     await page.waitForFunction(() => {
       const widget = document.querySelector("#live2d-widget");
       return widget.dataset.dialogueState === "ready" && widget.dataset.live2dResting === "true";
@@ -76,12 +74,6 @@ function freezeRig() {
       assert.deepEqual(await page.evaluate(() => afRig.step(21)), baseline, "The accent returns to the original frame");
     }
 
-    await widget.locator("[data-vn-lens-toggle]").click();
-    await focus.press("ArrowRight");
-    assert.equal(await widget.getAttribute("data-lens-focus-mode"), "manual");
-    assert.deepEqual(await page.evaluate(() => afRig.framing()), baseline);
-    await focus.press("Home");
-    assert.deepEqual(await page.evaluate(() => afRig.framing()), baseline);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await widget.locator(".companion-stage:not([data-camera-active])").waitFor();
     const reduced = await page.evaluate(() => {
@@ -89,6 +81,6 @@ function freezeRig() {
       return afRig.step(19);
     });
     assert.deepEqual(reduced, baseline, "Reduced motion skips expression zoom");
-    console.log("PASS stable ordinary dialogue, sharp face, two bounded zooms, manual focus and reduced motion");
+    console.log("PASS stable ordinary dialogue, sharp face, two bounded zooms and reduced motion");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

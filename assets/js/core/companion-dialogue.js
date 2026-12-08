@@ -50,10 +50,6 @@
     lighting = saved.lighting !== false,
     lightStrength = number(saved.lightStrength, 75, 0, 100),
     auto = false;
-  var focusPlanes = { near: "手前", subject: "人物", far: "背景" }, apertureStops = [2, 2.8, 4, 5.6];
-  var lensFocusMode = saved.lensFocusMode === "manual" ? "manual" : "auto",
-    lensFocusPlane = Object.hasOwn(focusPlanes, saved.lensFocusPlane) ? saved.lensFocusPlane : "subject",
-    lensFNumber = apertureStops.includes(saved.lensFNumber) ? saved.lensFNumber : 2;
   function persist() {
     try {
       localStorage.setItem(
@@ -64,9 +60,6 @@
           foldIdleReplies: foldIdleReplies,
           lighting: lighting,
           lightStrength: lightStrength,
-          lensFocusMode: lensFocusMode,
-          lensFocusPlane: lensFocusPlane,
-          lensFNumber: lensFNumber,
         })
       );
     } catch (_) {}
@@ -700,45 +693,20 @@
       new CustomEvent("site:companion-game", { detail: { active: value } })
     );
   }
-  function bindLensDial(input) {
-    var dial = input.closest(".pg-lens-dial"), drag = null, skipClick = false;
-    function turn(value) {
-      if (value === input.valueAsNumber) return;
-      input.valueAsNumber = value;
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-    dial.addEventListener("pointerdown", function (event) {
-      if (!event.isPrimary || event.button !== 0) return;
-      event.preventDefault();
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, stop: input.valueAsNumber };
-      skipClick = false;
-      dial.setPointerCapture(event.pointerId);
+  function mountDockCommands() {
+    // Each dock discloses the existing receiver, including its
+    // current playback position, instead of mounting a second player.
+    var receiver = q(".vn-bgm");
+    receiver.id = "vn-dock-radio";
+    receiver.insertAdjacentHTML("beforebegin",
+      '<button class="vn-dock-radio" type="button" data-vn-home-radio aria-controls="vn-dock-radio" aria-expanded="false">' +
+        '<svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 7 14-5M3 7h18v11H3zM6 10h6m-6 3h6"/><circle cx="17" cy="12.5" r="2.2"/></svg>ラジオ</button>');
+    q("[data-vn-home-radio]").addEventListener("click", function () {
+      this.setAttribute("aria-expanded", String(this.getAttribute("aria-expanded") !== "true"));
     });
-    dial.addEventListener("pointermove", function (event) {
-      if (!drag || event.pointerId !== drag.id) return;
-      var dx = event.clientX - drag.x, dy = event.clientY - drag.y;
-      if (!skipClick && Math.max(Math.abs(dx), Math.abs(dy)) < 7) return;
-      if (!skipClick && Math.abs(dy) > Math.abs(dx)) {
-        skipClick = true;
-        drag = null;
-        return;
-      }
-      skipClick = true;
-      var stop = drag.stop + Math.round(dx / 18);
-      turn(Math.max(0, Math.min(Number(input.max), stop)));
-    });
-    dial.addEventListener("pointercancel", function () { skipClick = true; });
-    dial.addEventListener("lostpointercapture", function () { drag = null; });
-    dial.addEventListener("click", function (event) {
-      // The label and the dial face are one target. Skip native label forwarding
-      // so a tap advances exactly once, even when it lands on the range itself.
-      event.preventDefault();
-      input.focus({ preventScroll: true });
-      if (!skipClick || event.detail === 0) turn((input.valueAsNumber + 1) % (Number(input.max) + 1));
-      skipClick = false;
-    });
+    q(".vn-weather-strip").insertAdjacentHTML("beforeend",
+      '<span class="vn-dock-forecast"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#weather-icon-observe"/></svg>天気</span>');
   }
-
   function mountViewfinder() {
     q(".companion-stage").insertAdjacentHTML("beforeend",
       '<div class="pg-scene-mount" aria-hidden="true" inert>' +
@@ -746,77 +714,6 @@
           '<defs><path id="pg-third-lines" d="M100 0v300 M200 0v300 M0 100h300 M0 200h300" vector-effect="non-scaling-stroke"/></defs>' +
           '<use href="#pg-third-lines" class="pg-grid-shadow"/><use href="#pg-third-lines" class="pg-grid-ink"/>' +
         '</svg></div>');
-    var deck = document.createElement("div");
-    deck.className = "pg-lens-deck";
-    deck.innerHTML =
-      '<button type="button" class="pg-lens-toggle" data-vn-lens-toggle aria-expanded="false" aria-controls="pg-lens-controls">' +
-        '<svg viewBox="0 0 20 16" width="18" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">' +
-          '<path d="M1.5 4.5h4l1.5-2h6l1.5 2h4v10h-17z"/><circle cx="10" cy="9" r="3.2"/></svg>レンズ</button>' +
-      '<div id="pg-lens-controls" class="pg-lens-controls" role="group" aria-label="撮影レンズ" hidden></div>';
-    var toggle = deck.querySelector("[data-vn-lens-toggle]");
-    var controls = deck.querySelector(".pg-lens-controls");
-    function setLensOpen(open) {
-      controls.hidden = !open;
-      toggle.setAttribute("aria-expanded", String(open));
-    }
-    toggle.addEventListener("click", function () { setLensOpen(controls.hidden); });
-    document.addEventListener("site:before-content-replace", function () { setLensOpen(false); });
-    deck.addEventListener("keydown", function (event) {
-      if (event.key !== "Escape" || controls.hidden) return;
-      event.preventDefault();
-      event.stopPropagation();
-      setLensOpen(false);
-      toggle.focus({ preventScroll: true });
-    });
-    var focusStops = ["auto"].concat(Object.keys(focusPlanes));
-    function addDial(key, label, stops) {
-      controls.insertAdjacentHTML("beforeend",
-        '<label class="pg-lens-dial" data-lens-dial="' + key + '" title="' + label + ' · クリックで一段、左右にドラッグして調整">' +
-          '<span class="pg-dial-face" aria-hidden="true"></span>' +
-          '<input type="range" class="pg-dial-input" data-vn-' + key + '-dial min="0" max="' + (stops.length - 1) +
-            '" step="1" aria-label="' + label + '" aria-description="左右の矢印キーで調整">' +
-          '<span class="pg-dial-copy" aria-hidden="true"><span class="pg-dial-label">' + label +
-            '</span><span class="pg-dial-value"></span></span></label>');
-      var input = controls.lastElementChild.querySelector("input");
-      bindLensDial(input);
-      return input;
-    }
-    var focus = addDial("focus", "ピント", focusStops), iris = addDial("aperture", "絞り", apertureStops);
-    var sceneFrame = q(".vn-scene-frame");
-    if (q(".pg-roster")) q(".companion-stage").append(deck);
-    else sceneFrame.after(deck);
-
-    function showStop(input, index, text, spoken) {
-      var label = input.closest(".pg-lens-dial");
-      input.valueAsNumber = index;
-      input.setAttribute("aria-valuetext", spoken || text);
-      label.style.setProperty("--dial-angle", (-135 + 270 * index / Number(input.max)) + "deg");
-      label.querySelector(".pg-dial-value").textContent = text;
-    }
-    function applyLens() {
-      var auto = lensFocusMode === "auto";
-      var planeName = focusPlanes[auto ? "subject" : lensFocusPlane];
-      var fStop = "f/" + lensFNumber;
-      showStop(focus, auto ? 0 : focusStops.indexOf(lensFocusPlane), auto ? "AF" : planeName,
-        auto ? "自動・顔優先" : "手動・" + planeName);
-      showStop(iris, apertureStops.indexOf(lensFNumber), fStop);
-      root.dataset.lensFocusMode = lensFocusMode;
-      root.dataset.lensFocusPlane = lensFocusPlane;
-      root.dataset.lensFNumber = lensFNumber;
-      if (hooks.lighting) hooks.lighting();
-    }
-    deck.addEventListener("input", function (event) {
-      if (event.target === focus) {
-        var stop = focusStops[focus.valueAsNumber];
-        lensFocusMode = stop === "auto" ? "auto" : "manual";
-        if (stop !== "auto") lensFocusPlane = stop;
-      } else if (event.target === iris) {
-        lensFNumber = apertureStops[iris.valueAsNumber];
-      }
-      applyLens();
-      persist();
-    });
-    applyLens();
   }
   function arrangePlayground(mainView, template) {
     var workspace = template.content.cloneNode(true);
@@ -1050,7 +947,7 @@
       });
     q("[data-companion-conversation]").innerHTML =
       '<div class="vn-nameplate"><strong data-live2d-dialogue-name></strong><span class="vn-affinity"><meter data-vn-affinity-meter min="0" max="100" aria-label="親密度"></meter><span data-vn-affinity></span></span></div><div class="vn-dialogue-body" data-vn-dialogue-body role="region" aria-label="台詞"><aside id="live2d-dialogue" class="live2d-dialogue is-visible" aria-hidden="false"><div class="vn-reading" data-vn-reading role="button" tabindex="0" aria-description="会話を進める"><p class="live2d-dialogue__text" id="vn-spoken-line" data-live2d-dialogue-text></p><span class="vn-next-mark" aria-hidden="true">▾</span></div></aside></div>' +
-      '<span class="vn-dialogue-ornament" aria-hidden="true"></span><span class="visually-hidden" data-vn-announcement aria-live="polite" aria-atomic="true"></span>';
+      '<span class="visually-hidden" data-vn-announcement aria-live="polite" aria-atomic="true"></span>';
     q("[data-companion-footer]").innerHTML =
       '<button type="button" data-vn-open="topics" aria-expanded="false">話題</button><button type="button" data-vn-auto aria-pressed="false">自動</button><button type="button" data-vn-open="history" aria-expanded="false">履歴</button><button type="button" data-vn-open="settings" aria-expanded="false">設定</button><button type="button" id="live2d-interact" class="live2d-interact">次へ ▸</button>';
     q("[data-companion-content]").insertAdjacentHTML(
@@ -1253,20 +1150,7 @@
     });
     var workspace = document.getElementById("playground-workspace");
     if (workspace) arrangePlayground(mainView, workspace);
-    else {
-      // The homepage dock discloses the existing receiver, including its
-      // current playback position, instead of mounting a second player.
-      var receiver = q(".vn-bgm");
-      receiver.id = "vn-dock-radio";
-      receiver.insertAdjacentHTML("beforebegin",
-        '<button class="vn-home-radio" type="button" data-vn-home-radio aria-controls="vn-dock-radio" aria-expanded="false">' +
-          '<svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 7 14-5M3 7h18v11H3zM6 10h6m-6 3h6"/><circle cx="17" cy="12.5" r="2.2"/></svg>ラジオ</button>');
-      q("[data-vn-home-radio]").addEventListener("click", function () {
-        this.setAttribute("aria-expanded", String(this.getAttribute("aria-expanded") !== "true"));
-      });
-      q(".vn-weather-strip").insertAdjacentHTML("beforeend",
-        '<span class="vn-home-forecast"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#weather-icon-observe"/></svg>天気</span>');
-    }
+    else mountDockCommands();
     mountViewfinder();
     mountDialogueReading(mainView);
     return { trigger: q("#live2d-interact"), dialogue: q("#live2d-dialogue") };

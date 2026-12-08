@@ -886,7 +886,7 @@
     var centerX = display.width / 2;
     // Bottom menus need extra headroom for Marisa's hat. At the side, reserve
     // 17.5% of the shot height for a turning cheek on the reply side.
-    // In the shallow home dock keep a closer portrait above the three short rows.
+    // In the shallow dock keep a closer portrait above the three short rows.
     var verticalFit = camera.verticalFit + (standalone ? 0 : .17);
     var limit = below ? guide.clientHeight * verticalFit : cheekRoom / .175;
     var shotHeight = Math.min(light.offsetHeight, limit);
@@ -960,8 +960,7 @@
       !shouldDisableLive2D() && companionWidget.dataset.sceneLighting !== "false" && amount > 0 &&
       !companionWidget.matches(".is-loading, .has-live2d-error, .has-vn-panel"));
     var active = optics && !prefersReducedMotion();
-    var fNumber = Number(companionWidget.dataset.lensFNumber);
-    sceneCamera.setActive(active, amount, fNumber, optics);
+    sceneCamera.setActive(active, amount, optics);
   }
 
   function canIdle() {
@@ -1376,7 +1375,7 @@
 
     new MutationObserver(syncCameraActivity).observe(elements.widget, {
       attributes: true,
-      attributeFilter: ["class", "data-scene-lighting", "data-scene-light-strength", "data-lens-f-number"]
+      attributeFilter: ["class", "data-scene-lighting", "data-scene-light-strength"]
     });
     window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", syncCameraActivity);
     syncModelLighting = window.CompanionLighting.create(

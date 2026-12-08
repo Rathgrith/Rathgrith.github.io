@@ -11,25 +11,21 @@
 #live2d-widget.classic-companion {
   container: playground / inline-size;
   --vn-font: var(--classic-font);
-  --vn-ink: #eee9df;
-  --vn-muted: #bebbb8;
-  --vn-panel: #111722;
-  --vn-rule: #6a7688;
+  --vn-ink: var(--text);
+  --vn-muted: var(--text-muted);
+  --vn-panel: var(--classic-document);
+  --vn-rule: var(--classic-edge-light);
   --vn-scene: url("../images/classic/scenes/alice-atelier.png");
-  --vn-room-f4: url("../images/classic/scenes/alice-atelier-f4.webp");
   --vn-room-f2: url("../images/classic/scenes/alice-atelier-f2.webp");
   --vn-room-f14: url("../images/classic/scenes/alice-atelier-f1.4.webp");
-  --vn-room-f28: url("../images/classic/scenes/alice-atelier-f2.8.webp");
-  --vn-room-f56: url("../images/classic/scenes/alice-atelier-f5.6.webp");
   --vn-camera-focus: 0.22;
-  --vn-light: #99bfff;
+  --vn-light: var(--classic-accent);
   --vn-ornament: url("../images/classic/ornaments/alice.svg");
-  /* The warm linework repeats the trim on the three room paintings. */
-  --vn-foil: color-mix(in srgb, #e9c48f 72%, var(--vn-light));
-  --vn-binding: color-mix(in srgb, var(--vn-foil) 38%, var(--vn-panel));
-  --vn-lining: color-mix(in srgb, var(--vn-light) 11%, var(--vn-panel));
-  --vn-paper: color-mix(in srgb, #f4e1bb 77%, var(--vn-light));
-  --vn-letter: color-mix(in srgb, var(--vn-panel) 78%, #080a0e);
+  --vn-foil: var(--classic-accent);
+  --vn-binding: var(--classic-rule);
+  --vn-lining: var(--classic-panel);
+  --vn-paper: var(--text);
+  --vn-letter: var(--classic-desktop);
   position: fixed;
   z-index: var(--layer-companion);
   box-sizing: border-box;
@@ -40,11 +36,8 @@
   margin: 0;
   padding: 4px;
   border: 1px solid var(--vn-binding);
-  border-top-color: var(--vn-rule);
   border-radius: 0;
-  outline: 1px solid var(--vn-letter);
   background: var(--vn-panel);
-  box-shadow: inset 0 1px var(--vn-lining), 2px 3px 0 #06081170;
   color: var(--vn-ink);
   color-scheme: dark;
   font: 12px/1.75 var(--vn-font);
@@ -57,31 +50,17 @@
   pointer-events: auto;
 }
 #live2d-widget[data-vn-character="marisa"] {
-  --vn-panel: #211b13;
-  --vn-rule: #948062;
-  --vn-muted: #c3b8a8;
   --vn-scene: url("../images/classic/scenes/marisa-workshop.png");
-  --vn-room-f4: url("../images/classic/scenes/marisa-workshop-f4.webp");
   --vn-room-f2: url("../images/classic/scenes/marisa-workshop-f2.webp");
   --vn-room-f14: url("../images/classic/scenes/marisa-workshop-f1.4.webp");
-  --vn-room-f28: url("../images/classic/scenes/marisa-workshop-f2.8.webp");
-  --vn-room-f56: url("../images/classic/scenes/marisa-workshop-f5.6.webp");
   --vn-camera-focus: 0.025;
-  --vn-light: #ffc57c;
   --vn-ornament: url("../images/classic/ornaments/marisa.svg");
 }
 #live2d-widget[data-vn-character="patchouli"] {
-  --vn-panel: #1c1627;
-  --vn-rule: #8c769f;
-  --vn-muted: #c4b7cd;
   --vn-scene: url("../images/classic/scenes/patchouli-library.png");
-  --vn-room-f4: url("../images/classic/scenes/patchouli-library-f4.webp");
   --vn-room-f2: url("../images/classic/scenes/patchouli-library-f2.webp");
   --vn-room-f14: url("../images/classic/scenes/patchouli-library-f1.4.webp");
-  --vn-room-f28: url("../images/classic/scenes/patchouli-library-f2.8.webp");
-  --vn-room-f56: url("../images/classic/scenes/patchouli-library-f5.6.webp");
   --vn-camera-focus: 0.13;
-  --vn-light: #c6a8f6;
   --vn-ornament: url("../images/classic/ornaments/patchouli.svg");
 }
 #live2d-widget [hidden] {
@@ -128,7 +107,6 @@
   border-bottom: 1px solid var(--vn-rule);
   color: var(--vn-ink);
   background: linear-gradient(90deg, var(--classic-title), var(--vn-panel));
-  box-shadow: inset 0 1px color-mix(in srgb, var(--classic-accent) 16%, transparent);
   font: 12px/1.5 var(--vn-font);
   cursor: grab;
   touch-action: none;
@@ -153,19 +131,6 @@
   height: 16px;
   background: url("../images/classic/icons/16/playground.svg") center / contain no-repeat;
   image-rendering: pixelated;
-}
-#live2d-widget .companion-title::after {
-  content: "";
-  flex: 1;
-  height: 5px;
-  max-width: 90px;
-  margin-inline: 5px;
-  opacity: 0.32;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--classic-accent) 0 1px,
-    transparent 1px 4px
-  );
 }
 #live2d-widget .companion-controls {
   display: flex;
@@ -279,9 +244,7 @@
 }
 #live2d-widget .vn-cast button[aria-pressed="true"] {
   border-color: var(--vn-rule);
-  box-shadow:
-    inset 0 -2px var(--classic-accent),
-    inset 1px 1px 0 #ffffff0b;
+  box-shadow: inset 0 -2px var(--classic-accent);
 }
 #live2d-widget .vn-cast img {
   display: block;
@@ -358,23 +321,10 @@
   height: 100%;
   z-index: 0;
 }
-/* The command window is sized by its replies. The painted margin around it
-   belongs to the scene and never intercepts clicks on the actor. */
-#live2d-widget .vn-scene-frame::before {
-  content: "";
-  grid-area: replies;
-  min-width: 0;
-  min-height: 0;
-  pointer-events: none;
-  z-index: 1;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--vn-panel) 48%, transparent));
-}
 #live2d-widget .vn-scene-frame > .vn-scene-choices {
-  --reply-edge: color-mix(in srgb, var(--vn-foil) 61%, var(--vn-rule));
-  --reply-wash: color-mix(in srgb, var(--vn-light) 17%, var(--vn-panel));
-  --reply-dark: var(--vn-letter);
+  --reply-edge: var(--vn-binding);
   --reply-foil: var(--vn-foil);
-  --reply-highlight: linear-gradient(90deg, color-mix(in srgb, var(--vn-light) 27%, var(--vn-panel)), color-mix(in srgb, var(--vn-light) 11%, var(--vn-panel)));
+  --reply-highlight: var(--classic-soft);
   z-index: 2;
   --reply-gutter: clamp(2px, 1.45cqi, 17px);
   --reply-width: min(34cqi, 230px);
@@ -395,10 +345,7 @@
   gap: 0;
   padding: 4px;
   border: 1px solid var(--reply-edge);
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--reply-edge) 13%, transparent), transparent 28px),
-    linear-gradient(147deg, var(--reply-wash), var(--reply-dark) 80%);
-  box-shadow: inset 0 1px var(--vn-lining), 0 2px 0 #090b12, 0 4px 9px #080b124f;
+  background: var(--vn-panel);
 }
 #live2d-widget .vn-choice-heading {
   display: flex;
@@ -411,16 +358,6 @@
   font: 12px / 1.3 var(--vn-font);
   letter-spacing: .075em;
 }
-#live2d-widget .vn-choice-heading::before,
-#live2d-widget .vn-choice-heading::after {
-  content: "";
-  width: min(24%, 46px);
-  height: 3px;
-  background: linear-gradient(90deg, transparent, currentColor) center / 100% 1px no-repeat,
-    linear-gradient(45deg, transparent 25%, currentColor 25% 75%, transparent 75%) right center / 3px 3px no-repeat;
-  opacity: .85;
-}
-#live2d-widget .vn-choice-heading::after { transform: scaleX(-1); }
 #live2d-widget .vn-scene-choices > button {
   position: relative;
   flex: none;
@@ -467,7 +404,7 @@
   top: 50%;
   width: 4px;
   height: 4px;
-  border: 1px solid var(--reply-edge);
+  border: 1px solid var(--vn-light);
   opacity: .75;
   transform: translateY(-50%) rotate(45deg);
 }
@@ -478,7 +415,7 @@
 }
 #live2d-widget .vn-scene-choices > button:focus-visible {
   background: var(--reply-highlight);
-  color: #fff8e9;
+  color: var(--link-hover);
   outline: 1px solid var(--reply-edge);
   outline-offset: -2px;
   box-shadow: inset 3px 0 var(--reply-foil);
@@ -576,45 +513,14 @@
   #live2d-widget [data-camera-active] .vn-room-aperture::after {
     content: "";
     --opening: calc(.14 * var(--vn-light-strength, .75));
-    background-image: var(--vn-front-plate);
+    background-image: var(--vn-room-f14);
     animation: vn-aperture var(--lens-period) ease-in-out infinite;
   }
 }
-/* Pulling focus towards the foreground increases the blur disk on the distant
-   painting by one stop. Focusing on the room uses the original sharp painting. */
-#live2d-widget {
-  --vn-subject-plate: var(--vn-room-f2);
-  --vn-front-plate: var(--vn-room-f14);
-  --vn-iris-ratio: 2;
-}
-#live2d-widget[data-lens-f-number="2.8"] {
-  --vn-subject-plate: var(--vn-room-f28);
-  --vn-front-plate: var(--vn-room-f2);
-  --vn-iris-ratio: 1.43;
-}
-#live2d-widget[data-lens-f-number="4"] {
-  --vn-subject-plate: var(--vn-room-f4);
-  --vn-front-plate: var(--vn-room-f28);
-  --vn-iris-ratio: 1;
-}
-#live2d-widget[data-lens-f-number="5.6"] {
-  --vn-subject-plate: var(--vn-room-f56);
-  --vn-front-plate: var(--vn-room-f4);
-  --vn-iris-ratio: .71;
-}
 #live2d-widget [data-lens-engaged] .vn-room-aperture {
   display: block;
-  background-image: var(--vn-subject-plate);
+  background-image: var(--vn-room-f2);
   opacity: min(1, calc(1.2 * var(--vn-light-strength, .75)));
-}
-#live2d-widget[data-lens-focus-mode="manual"][data-lens-focus-plane="near"] [data-lens-engaged] .vn-room-aperture {
-  background-image: var(--vn-front-plate);
-}
-#live2d-widget[data-lens-focus-mode="manual"][data-lens-focus-plane="near"] .vn-room-aperture::after {
-  background-image: var(--vn-subject-plate);
-}
-#live2d-widget[data-lens-focus-mode="manual"][data-lens-focus-plane="far"] .vn-room-aperture {
-  display: none;
 }
 @keyframes vn-aperture {
   0%, 100% { opacity: calc(.57 * var(--opening)); }
@@ -682,10 +588,7 @@
   max-width: calc(100% - 12px);
   padding: 2px 9px;
   border: 1px solid var(--vn-binding);
-  border-top-color: var(--vn-foil);
-  border-radius: 0 0 3px 3px;
-  background: linear-gradient(var(--vn-lining), color-mix(in srgb, var(--vn-panel) 94%, transparent));
-  box-shadow: inset 0 -1px var(--vn-letter), 0 1px 2px #06080d70;
+  background: color-mix(in srgb, var(--vn-panel) 93%, transparent);
   color: var(--vn-paper);
   font: clamp(12px, 1.55cqi, 16px)/1.35 var(--vn-font);
   white-space: nowrap;
@@ -725,15 +628,9 @@
   height: calc(var(--vn-dialogue-height, 154px) + var(--vn-reading-extension, 0px));
   min-height: 0;
   margin-top: 8px;
-  --vn-brass: var(--vn-foil);
-  --vn-fillet: var(--vn-binding);
-  --vn-cap: linear-gradient(var(--vn-brass), var(--vn-brass));
   padding: 7px 9px 6px;
-  border: 1px solid var(--vn-fillet);
-  background:
-    radial-gradient(ellipse at 3% 0%, color-mix(in srgb, var(--vn-light) 13%, transparent), transparent 66%),
-    linear-gradient(115deg, var(--vn-panel), var(--vn-letter) 82%);
-  box-shadow: inset 0 1px var(--vn-lining);
+  border: 1px solid var(--vn-binding);
+  background: var(--vn-letter);
 }
 /* Keep docked text compact, but make detached conversations comfortable to read.
    The fixed dialogue viewport, rather than its content, determines the layout. */
@@ -749,43 +646,6 @@
 @media (pointer: coarse) {
   #live2d-widget.is-docked .companion-conversation { height: calc(171px + var(--vn-reading-extension, 0px)); }
 }
-/* Short foil corners echo the scene trim without boxing in the text. */
-#live2d-widget .companion-conversation::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  pointer-events: none;
-  background:
-    var(--vn-cap) left top / 10px 1px no-repeat,
-    var(--vn-cap) right top / 10px 1px no-repeat,
-    var(--vn-cap) left bottom / 10px 1px no-repeat,
-    var(--vn-cap) right bottom / 10px 1px no-repeat,
-    var(--vn-cap) left top / 1px 5px no-repeat,
-    var(--vn-cap) right top / 1px 5px no-repeat,
-    var(--vn-cap) left bottom / 1px 5px no-repeat,
-    var(--vn-cap) right bottom / 1px 5px no-repeat;
-}
-#live2d-widget .vn-dialogue-ornament {
-  display: none;
-  position: absolute;
-  pointer-events: none;
-}
-@container vn-dialogue (min-width: 500px) {
-  #live2d-widget .vn-dialogue-ornament {
-    display: block;
-    right: clamp(12px, 2cqi, 28px);
-    bottom: 12px;
-    width: clamp(50px, 7cqi, 86px);
-    aspect-ratio: 1;
-    max-height: calc(100% - 47px);
-    background: var(--vn-brass);
-    mask: var(--vn-ornament) center / contain no-repeat;
-    opacity: .37;
-  }
-  #live2d-widget .vn-dialogue-body {
-    --vn-seal-space: clamp(68px, 10cqi, 122px);
-  }
-}
 #live2d-widget .vn-dialogue-body {
   display: flex;
   flex-direction: column;
@@ -797,7 +657,7 @@
   scrollbar-gutter: stable;
   min-width: 0;
   min-height: 0;
-  padding: 3px var(--vn-seal-space, 4px) 3px 4px;
+  padding: 3px 4px;
 }
 #live2d-widget .vn-dialogue-body::-webkit-scrollbar {
   width: 5px;
@@ -852,7 +712,7 @@
   order: 1;
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, var(--vn-fillet), transparent);
+  background: linear-gradient(90deg, var(--vn-binding), transparent);
 }
 #live2d-widget .vn-nameplate strong {
   position: relative;
@@ -863,20 +723,11 @@
   min-width: 0;
   min-height: 23px;
   padding: 1px 14px 1px 6px;
-  background: var(--vn-brass);
+  background: var(--vn-foil);
   color: var(--vn-letter);
   clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%);
   font: 400 12px / 1.4 var(--vn-font);
   white-space: nowrap;
-}
-#live2d-widget .vn-nameplate strong::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 1px 2px 1px 3px;
-  clip-path: inherit;
-  background: linear-gradient(95deg, var(--vn-paper), color-mix(in srgb, var(--vn-paper) 81%, var(--vn-rule)));
-  box-shadow: inset 0 1px #fff5, inset 0 -1px var(--vn-binding);
 }
 #live2d-widget .vn-nameplate strong img {
   width: 20px; height: 20px;
@@ -977,7 +828,7 @@
   font-size: 10px;
   line-height: 1.7;
   order: 3;
-  border: 1px solid var(--vn-fillet);
+  border: 1px solid var(--vn-binding);
   background: linear-gradient(var(--vn-lining), var(--vn-panel));
   color: var(--vn-muted);
 }
@@ -1512,52 +1363,13 @@
   font-variant-numeric: tabular-nums;
 }
 #live2d-widget .vn-setting-group label { margin-top: 4px; }
-/* The decorative mount is fixed to the glass, above the rig and below
-   the location label. The room, camera and reply hit areas keep their size. */
 #live2d-widget .pg-scene-mount {
-  --frame-corner: url("../images/classic/ornaments/frame-alice.svg");
-  --frame-metal: #d5c3a3;
-  --corner-width: clamp(120px, 17cqi, 216px);
-  --frame-glint: linear-gradient(var(--frame-metal), var(--frame-metal));
   position: absolute;
   z-index: 2;
   inset: 0;
   overflow: clip;
   pointer-events: none;
   user-select: none;
-  background:
-    var(--frame-glint) left bottom / 16px 2px no-repeat,
-    var(--frame-glint) right bottom / 16px 2px no-repeat,
-    var(--frame-glint) left bottom / 2px 9px no-repeat,
-    var(--frame-glint) right bottom / 2px 9px no-repeat;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--frame-metal) 45%, transparent),
-    inset 0 0 12px #090a1640;
-}
-#live2d-widget[data-vn-character="marisa"] .pg-scene-mount {
-  --frame-corner: url("../images/classic/ornaments/frame-marisa.svg");
-  --frame-metal: #d6b26e;
-}
-#live2d-widget[data-vn-character="patchouli"] .pg-scene-mount {
-  --frame-corner: url("../images/classic/ornaments/frame-patchouli.svg");
-  --frame-metal: #cbb4d4;
-}
-#live2d-widget .pg-scene-mount::before,
-#live2d-widget .pg-scene-mount::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  width: var(--corner-width);
-  aspect-ratio: 80 / 36;
-  image-rendering: pixelated;
-  background: var(--frame-corner) top left / contain no-repeat;
-}
-#live2d-widget .pg-scene-mount::before { left: 0; }
-#live2d-widget .pg-scene-mount::after { right: 0; transform: scaleX(-1); }
-@container vn-scene (max-width: 550px) {
-  #live2d-widget .pg-scene-mount {
-    --corner-width: clamp(70px, 22cqi, 118px);
-  }
 }
 #live2d-widget .pg-viewfinder-grid {
   position: absolute;
@@ -1568,192 +1380,16 @@
 }
 #live2d-widget .pg-grid-shadow { stroke: #161019; stroke-width: 2px; opacity: .17; }
 #live2d-widget .pg-grid-ink {
-  stroke: color-mix(in srgb, var(--frame-metal) 52%, #fff);
+  stroke: var(--vn-ink);
   stroke-width: 1px;
-  opacity: .28;
+  opacity: .18;
 }
 #live2d-widget:is(.is-loading, .has-live2d-error) .pg-scene-mount { visibility: hidden; }
-@container vn-scene (max-width: 320px) {
-  .classic-site:not(.playground-page) #live2d-widget .pg-scene-mount {
-    --corner-width: clamp(44px, 20cqi, 64px);
-  }
-}
-/* Only the lens tab occupies layout space. Its drawer opens over the scene. */
-#live2d-widget .pg-lens-deck {
-  position: relative;
-  z-index: 3;
-  width: max-content;
-  min-width: 0;
-}
-#live2d-widget .pg-lens-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 3px 7px;
-  border: 1px solid var(--vn-binding);
-  border-inline-start: 2px solid var(--vn-foil);
-  border-radius: 0 3px 3px 0;
-  background: linear-gradient(var(--vn-lining), var(--vn-panel));
-  color: var(--vn-paper);
-  font: 12px/1.2 var(--vn-font);
-}
-#live2d-widget .pg-lens-toggle svg { flex: none; color: var(--vn-foil); }
-#live2d-widget .pg-lens-toggle[aria-expanded="true"] {
-  border-color: var(--vn-foil);
-  box-shadow: inset 0 1px 2px var(--vn-letter);
-}
-#live2d-widget .pg-lens-controls:not([hidden]) {
-  position: absolute;
-  inset: auto auto 100% 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: max-content;
-  min-width: 92px;
-  border: 1px solid var(--vn-binding);
-  background: linear-gradient(150deg, var(--vn-lining), var(--vn-panel) 72%);
-  box-shadow: inset 0 1px color-mix(in srgb, var(--vn-foil) 22%, transparent), 0 1px 3px #13101970;
-}
-#live2d-widget .pg-lens-dial {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(5px, 1.5cqi, 10px);
-  min-width: 0;
-  min-height: 44px;
-  margin: 0;
-  padding: 2px 4px;
-  box-sizing: border-box;
-  touch-action: pan-y;
-  cursor: ew-resize;
-  user-select: none;
-  -webkit-user-select: none;
-}
-#live2d-widget .pg-lens-dial + .pg-lens-dial {
-  border-inline-start: 1px solid var(--vn-binding);
-}
-#live2d-widget .pg-dial-face {
-  position: relative;
-  box-sizing: border-box;
-  flex: 0 0 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 1px solid var(--vn-letter);
-  background: repeating-conic-gradient(var(--vn-binding) 0deg 7deg, var(--vn-panel) 7deg 15deg);
-  box-shadow: 0 1px 2px #000b, 0 0 0 1px var(--vn-binding);
-}
-#live2d-widget .pg-dial-face::before,
-#live2d-widget .pg-dial-face::after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
-}
-#live2d-widget .pg-dial-face::before {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--vn-rule) 84%, var(--vn-paper)), var(--vn-lining) 75%);
-  box-shadow: inset 0 1px 0 var(--vn-foil), inset 0 -1px 0 var(--vn-letter);
-}
-/* With a manual plane selected, keep the mode on the hub and its distance
-   at the detent. The short readout still fits the narrow grip. */
-#live2d-widget[data-lens-focus-mode="manual"] [data-lens-dial="focus"] .pg-dial-face::before {
-  content: "MF";
-  display: grid;
-  place-items: center;
-  padding-top: 2px;
-  color: var(--vn-paper);
-  font: 700 9px/1 var(--vn-font);
-}
-#live2d-widget .pg-dial-face::after {
-  inset: 5px;
-  background: linear-gradient(var(--vn-paper) 0 7px, transparent 7px) center top / 3px 100% no-repeat;
-  transform: rotate(var(--dial-angle));
-}
-#live2d-widget .pg-dial-copy {
-  display: grid;
-  min-width: 0;
-  text-align: start;
-  font: 12px/1.2 var(--vn-font);
-}
-#live2d-widget .pg-dial-label { color: var(--vn-muted); }
-#live2d-widget .pg-dial-value {
-  color: var(--vn-paper);
-  font-size: 14px;
-  line-height: 1.3;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-#live2d-widget .pg-dial-input {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-#live2d-widget .pg-lens-dial:has(.pg-dial-input:focus-visible) {
-  outline: 2px solid var(--vn-foil);
-  outline-offset: -3px;
-}
-@media (hover: hover) {
-  #live2d-widget .pg-lens-dial:hover { background: var(--vn-lining); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  #live2d-widget .pg-dial-face::after { transition: transform 110ms ease-out; }
-  #live2d-widget .pg-lens-controls:not([hidden]) { animation: vn-command-open 120ms ease-out; }
-}
-/* The side-mounted tab stays under the pointer as the two wheels unfold
-   beneath it. The narrow drawer leaves the reply column and face clear. */
-:is(.playground-page #live2d-widget, .home-page #live2d-widget.is-docked) .pg-lens-deck {
-  & .pg-lens-toggle {
-    flex-direction: column;
-    gap: 3px;
-    width: 46px;
-    padding-inline: 2px;
-  }
-  & .pg-lens-controls:not([hidden]) { inset: 100% auto auto 0; }
-  & .pg-lens-dial {
-    flex-direction: column;
-    gap: 2px;
-    min-height: 44px;
-    padding: 2px 1px;
-  }
-  & .pg-dial-face { flex: 0 0 24px; width: 24px; height: 24px; }
-  & .pg-dial-copy { text-align: center; }
-  & .pg-dial-label { display: none; }
-  & .pg-dial-value { font-size: 12px; line-height: 1.15; font-weight: 600; }
-}
-@media (min-height: 590px) {
-  @container vn-scene (min-width: 540px) {
-    .playground-page #live2d-widget .companion-stage > .pg-lens-deck {
-      & .pg-lens-toggle { flex-direction: row; width: auto; gap: 6px; padding-inline: 8px; }
-      & .pg-lens-controls:not([hidden]) { inset: auto auto 0 100%; width: 182px; }
-      & .pg-lens-dial { flex-direction: row; gap: 6px; padding-inline: 3px; }
-      & .pg-dial-face { flex-basis: 29px; width: 29px; height: 29px; }
-      & .pg-dial-copy { gap: 2px; text-align: start; }
-      & .pg-dial-label { display: block; font-size: 12px; }
-      & .pg-dial-value { font-size: 14px; }
-    }
-  }
-}
 @media (forced-colors: active) {
-  #live2d-widget .pg-scene-mount { box-shadow: none; }
   #live2d-widget .pg-viewfinder-grid { forced-color-adjust: none; }
   #live2d-widget .pg-grid-shadow { stroke: Canvas; opacity: .85; }
   #live2d-widget .pg-grid-ink { stroke: CanvasText; opacity: .8; }
   #live2d-widget .vn-scene-caption { color: CanvasText; background: Canvas; border-color: CanvasText; }
-  #live2d-widget .pg-dial-face,
-  #live2d-widget .pg-dial-face::after { forced-color-adjust: none; }
-  #live2d-widget .pg-dial-face { background: ButtonFace; border-color: ButtonText; }
-  #live2d-widget .pg-dial-face::before { background: ButtonFace; box-shadow: none; }
-  #live2d-widget .pg-dial-face::after {
-    background: linear-gradient(ButtonText 0 7px, transparent 7px) center top / 3px 100% no-repeat;
-  }
-  #live2d-widget .pg-lens-dial:has(.pg-dial-input:focus-visible) { outline-color: Highlight; }
 }
 #live2d-widget .vn-panel .vn-voice-credits {
   margin-top: 14px;
@@ -1959,14 +1595,11 @@ html body.live2d-is-hidden #live2d-widget {
     padding-block: 3px;
   }
 }
-/* The smallest maximized window shares one top row between cast and optics.
-   The two-column launcher row and the full-width room keep their own tracks. */
+/* Compact the cast row on small maximized windows. */
 @container playground (max-width: 340px) {
   .classic-site:not(.playground-page) #live2d-widget.is-maximized[data-playground-layout="compact"] .vn-main-view {
-    --compact-dials: 70px;
     & .vn-cast {
       grid-row: 1;
-      margin-inline-end: calc(var(--compact-dials) + 3px);
       padding: 0;
       gap: 2px;
     }
@@ -1978,13 +1611,6 @@ html body.live2d-is-hidden #live2d-widget {
       font-size: 10px;
     }
     & .vn-cast img { width: 18px; height: 18px; }
-    & .pg-lens-deck { grid-row: 1; justify-self: end; width: var(--compact-dials); }
-    & .pg-lens-controls:not([hidden]) { inset: 100% 0 auto auto; }
-    & .pg-lens-dial { padding-inline: 1px; gap: 2px; }
-    & .pg-dial-face { flex-basis: 20px; height: 20px; }
-    & .pg-dial-face::before { inset: 2px; }
-    & .pg-dial-face::after { inset: 3px; background-size: 2px 100%; }
-    & .pg-dial-copy, & .pg-dial-value { font-size: 11px; }
     & .companion-conversation { margin-top: 0; }
     & .companion-footer { padding-block: 2px; }
   }
@@ -2003,22 +1629,6 @@ html body.live2d-is-hidden #live2d-widget {
 /* Wrapped dialogue needs four lines beside a narrow floating camera. */
 @container playground (max-width: 690px) {
   #live2d-widget[data-playground-layout="wide"] .vn-main-view { --vn-wide-reading-min: 172px; }
-}
-/* Share the top rail in a wide floating window so the camera keeps its height. */
-.classic-site:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-main-view {
-  --vn-lens-width: 76px;
-}
-.classic-site:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-cast {
-  margin-inline-end: calc(var(--vn-lens-width) + 10px);
-}
-.classic-site:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .pg-lens-deck {
-  grid-area: cast;
-  align-self: center;
-  justify-self: end;
-  width: var(--vn-lens-width);
-}
-.classic-site:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .pg-lens-controls:not([hidden]) {
-  inset: 100% 0 auto auto;
 }
 /* Reserve the rest of a very wide floating window for the reading desk. */
 .classic-site:not(.playground-page) #live2d-widget.is-sized[data-playground-layout="wide"] [data-companion-content] {
@@ -2128,5 +1738,99 @@ html body.live2d-is-hidden #live2d-widget {
   }
   #live2d-widget .vn-weather-strip {
     min-height: 36px;
+  }
+}
+
+/* One compact layout for every rail and mobile dock, independent of the host page. */
+#live2d-widget :is(.vn-dock-radio, .vn-dock-forecast) { display: none; }
+#live2d-widget.classic-companion.is-docked {
+  & .vn-main-view:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
+    column-gap: 3px;
+  }
+  & .vn-main-view > :not(.vn-dock-radio, .vn-weather-strip, .vn-arcade-entry) {
+    grid-column: 1 / -1;
+  }
+  /* The compact dock is too narrow for a side column of Japanese replies.
+     Reserve the same three rows for framing when the menu is folded. */
+  & .vn-scene-frame {
+    grid-row: 2;
+    container-type: size;
+    --reply-row: clamp(24px, 11.5cqh, 34px);
+    --reply-band: calc(3 * var(--reply-row) + 7px);
+    grid-template: "replies" minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  & .vn-actor-area { inset: 0 0 var(--reply-band); }
+  & .vn-scene-frame > .vn-scene-choices:not(:empty) {
+    place-self: end;
+    width: calc(100% - 8px);
+    max-height: calc(var(--reply-band) - 4px);
+    margin: 0 4px 4px;
+    padding: 0;
+  }
+  & .vn-scene-choices .vn-choice-heading { display: none; }
+  & .vn-scene-choices > button {
+    min-height: var(--reply-row);
+    padding: 2px 4px 2px 20px;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+  & .vn-scene-choices > button::before { width: 16px; }
+  & .vn-scene-choices > button::after { inset-inline-start: 8px; }
+  & .companion-conversation {
+    height: calc(124px + var(--vn-reading-extension, 0px));
+    margin-top: 4px;
+    --vn-dialogue-leading: 1.65;
+  }
+  & .vn-reading { padding: 2px 10px 2px 0; }
+  & .companion-footer { padding-block: 3px; }
+  & .vn-dock-radio[aria-expanded="false"] + .vn-bgm { display: none; }
+  & .vn-bgm { order: 1; }
+  & :is(.vn-dock-radio, .vn-arcade-entry, .vn-weather-strip) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 34px;
+    margin: 0;
+    padding: 3px 2px;
+    border: 1px solid var(--vn-binding);
+    background: var(--vn-lining);
+    color: var(--vn-paper);
+    font: 12px/1.3 var(--vn-font);
+  }
+  & .vn-dock-radio[aria-expanded="true"] { box-shadow: inset 0 -2px var(--vn-foil); }
+  & .vn-dock-radio::after {
+    content: "";
+    width: 5px;
+    height: 5px;
+    margin: -2px 0 0;
+    border-right: 1px solid var(--vn-foil);
+    border-bottom: 1px solid var(--vn-foil);
+    transform: rotate(45deg);
+  }
+  & .vn-dock-radio[aria-expanded="true"]::after { transform: rotate(225deg); margin-top: 2px; }
+  & .vn-weather-strip > :not(.vn-dock-forecast), & .vn-arcade-entry span:last-child { display: none; }
+  & .vn-dock-forecast { display: inline-flex; align-items: center; gap: 4px; }
+  & :is(.vn-dock-forecast, .vn-dock-radio) svg { width: 16px; height: 16px; color: var(--vn-foil); }
+}
+@media screen and (min-width: 1000px) and (max-height: 740px) {
+  #live2d-widget.classic-companion.is-docked {
+    & .companion-titlebar { gap: 1px; padding-block: 2px; }
+    & .companion-title { min-height: 18px; }
+    & .companion-controls > :is(button, a) { padding-block: 2px; }
+    & .vn-cast { padding-block: 3px; }
+    & .vn-cast button { min-height: 30px; }
+    & .vn-scene-frame { max-height: max(160px, calc(100dvh - 397px)); }
+    & .companion-conversation { height: calc(116px + var(--vn-reading-extension, 0px)); }
+  }
+}
+@media (pointer: coarse) {
+  #live2d-widget.classic-companion.is-docked {
+    & .vn-scene-frame { --reply-row: clamp(28px, 12.5cqh, 36px); }
+    & .companion-conversation { height: calc(124px + var(--vn-reading-extension, 0px)); }
+    & :is(.vn-dock-radio, .vn-arcade-entry, .vn-weather-strip) { min-height: 44px; }
   }
 }

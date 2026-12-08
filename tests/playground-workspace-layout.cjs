@@ -64,15 +64,7 @@ async function checkDock(page, touch) {
   const initial = await compactHeight();
   assert.equal(await drawer.getAttribute("aria-expanded"), "false");
   assert(await radio.isHidden());
-  const lens = widget.locator("[data-vn-lens-toggle]");
-  await activate(lens);
-  for (const control of ["focus", "aperture"]) {
-    const input = widget.locator("[data-vn-" + control + "-dial]");
-    const before = await input.inputValue();
-    await activate(widget.locator('[data-lens-dial="' + control + '"]'));
-    assert.notEqual(await input.inputValue(), before, control + " turns directly from the dock");
-  }
-  await activate(lens);
+  assert.equal(await widget.locator("[data-vn-lens-toggle], [data-lens-dial]").count(), 0);
   await activate(widget.locator('button[data-vn-character="marisa"]'));
   await page.waitForFunction(() => document.querySelector("#live2d-widget").dataset.live2dCharacter === "marisa");
   await ready();

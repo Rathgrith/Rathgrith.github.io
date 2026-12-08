@@ -27,16 +27,6 @@
       shoulders: ["D_PSD1_42", "D_PSD1_43"],
     },
   };
-  // Each rig swaps one drawable per hand when it changes its gesture. Patchouli's
-  // exported drawable names carry no anatomy; pair them using their Cubism parts.
-  var hands = {
-    alice: [["hand1", "hand2", "hand3", "hand4", "hand5", "hand6", "hand7"],
-      ["hand8", "hand9", "hand10", "hand11", "hand12", "hand13", "hand14"]],
-    marisa: [["Hand01", "Hand02", "Hand03", "Hand04", "Hand05", "Hand06", "Hand07"],
-      ["Hand15", "Hand16", "Hand17", "Hand18", "Hand19", "Hand20", "Hand21"]],
-    patchouli: [["D_PSD1_81", "D_PSD1_90", "D_PSD1_96", "D_PSD1_97", "D_PSD1_98", "D_PSD1_99", "D_PSD1_100"],
-      ["D_PSD1_34", "D_PSD1_35", "D_PSD1_36", "D_PSD1_37", "D_PSD1_38", "D_PSD1_39", "D_PSD1_40"]],
-  };
   // PIXI's filter quad covers the output frame. Map its four vertices to the
   // room and portrait once, keeping those transforms out of the fragment budget.
   var vertex = [
@@ -66,8 +56,7 @@
     "uniform vec3 uRim;",
     "uniform float uStrength;",
     "uniform vec4 uFocusEllipse, inputClamp;",
-    "uniform float uLensRadius, uFocusPlane;",
-    "uniform vec4 uHandA, uHandB;",
+    "uniform float uLensRadius;",
     "vec4 lensTap(vec2 delta) {",
     "  return texture2D(uSampler, clamp(vTextureCoord + delta, inputClamp.xy, inputClamp.zw));",
     "}",
@@ -115,23 +104,13 @@
     "  vec2 pixel = vPixel;",
     "  vec2 faceUV = (pixel - uFocusEllipse.xy) / uFocusEllipse.zw;",
     "  float distanceFromFace = length(faceUV);",
-    // A layered depth approximation on the 2D rig. The body falls gently away
-    // from subject focus; near focus follows the actual hands and the lower sleeves.
+    // Fall off gently outside the tracked face, regardless of the previous lens settings.
     "  if (uLensRadius > 0.0) {",
     "    float defocus = smoothstep(1.15, 2.15, distanceFromFace);",
-    "    if (uFocusPlane != 0.0) {",
-    "      float a = length((pixel - uHandA.xy) / uHandA.zw);",
-    "      float b = length((pixel - uHandB.xy) / uHandB.zw);",
-    "      float hands = 1.0 - smoothstep(0.92, 1.82, min(a, b));",
-    "      float sleeves = 0.68 * smoothstep(1.45, 3.30, faceUV.y);",
-    "      float front = max(hands, sleeves) * smoothstep(0.62, 1.15, distanceFromFace);",
-    "      defocus = uFocusPlane < 0.0 ? 2.35 * (1.0 - front) : 3.05 + 0.95 * front;",
-    "    }",
     "    float radius = min(6.0, uLensRadius * defocus);",
     "    if (radius > 0.08) {",
     "      vec2 r = radius * vTexel;",
     // Symmetric pairs distributed over the aperture disk keep the blur centered.
-    // Only the wider manual defocus needs the interleaved second set of samples.
     // Average premultiplied colors so pale fringes do not pull in black.
     "      vec4 sum = source;",
     "      sum += lensPair(r * vec2(0.337, 0.000));",
@@ -140,19 +119,7 @@
     "      sum += lensPair(r * vec2(-0.702, -0.347));",
     "      sum += lensPair(r * vec2(0.077, -0.880));",
     "      sum += lensPair(r * vec2(0.934, -0.272));",
-    "      float weight = 13.0;",
-    "      if (uFocusPlane != 0.0 && radius > 1.8) {",
-    "        vec4 wide = lensPair(r * vec2(0.209, 0.134));",
-    "        wide += lensPair(r * vec2(-0.095, 0.468));",
-    "        wide += lensPair(r * vec2(-0.619, 0.107));",
-    "        wide += lensPair(r * vec2(-0.386, -0.642));",
-    "        wide += lensPair(r * vec2(0.522, -0.675));",
-    "        wide += lensPair(r * vec2(0.907, 0.268));",
-    "        float blend = smoothstep(1.8, 2.3, radius);",
-    "        sum += wide * blend;",
-    "        weight += 12.0 * blend;",
-    "      }",
-    "      source = sum / weight;",
+    "      source = sum / 13.0;",
     "    }",
     "  }",
     // Alpha stays at the center texel even where the aperture softens colors.
@@ -213,15 +180,12 @@
         uViewToScene: [1, 1, 0, 0],
         uFocusEllipse: [0, 0, 1, 1],
         uLensRadius: 0,
-        uFocusPlane: 0,
-        uHandA: [-10000, -10000, 1, 1],
-        uHandB: [-10000, -10000, 1, 1],
       });
       filter.padding = 0;
       // Bound the extra render pass to the visible close-up, not the full rig.
       app.stage.filterArea = app.renderer.screen;
       app.stage.filters = [filter];
-      var subject = null, eyesAndMouth = [], handMeshes = [], shoulders = [], dollHead = -1, bounds = {};
+      var subject = null, eyesAndMouth = [], shoulders = [], dollHead = -1, bounds = {};
       var points = [new window.PIXI.Point(), new window.PIXI.Point(), new window.PIXI.Point()];
       function trackSubject(model, character) {
         subject = null;
@@ -235,10 +199,6 @@
           subject = model;
           shoulders = scenes[character].shoulders.map(function (name) { return model.internalModel.getDrawableIndex(name); });
           dollHead = character === "alice" ? model.internalModel.getDrawableIndex("DollHead") : -1;
-          handMeshes = (hands[character] || [[], []]).map(function (names) {
-            return names.map(function (name) { return model.internalModel.getDrawableIndex(name); })
-              .filter(function (index) { return index >= 0; });
-          });
         }
       }
       function project(point, x, y) {
@@ -276,26 +236,6 @@
           doll[3] = Math.max(1, Math.abs(points[1].y - points[0].y));
         }
       }
-      function trackHand(indices, ellipse, faceWidth) {
-        var internal = subject.internalModel, opacitySum = 0;
-        var cx = 0, cy = 0, rx = 0, ry = 0;
-        for (var i = 0; i < indices.length; i++) {
-          var alpha = internal.coreModel.getDrawableOpacity(indices[i]);
-          if (alpha < .02) continue;
-          internal.getDrawableBounds(indices[i], bounds);
-          project(points[0], bounds.x, bounds.y);
-          project(points[1], bounds.x + bounds.width, bounds.y + bounds.height);
-          cx += alpha * (points[0].x + points[1].x) / 2;
-          cy += alpha * (points[0].y + points[1].y) / 2;
-          rx += alpha * Math.abs(points[1].x - points[0].x) * .64;
-          ry += alpha * Math.abs(points[1].y - points[0].y) * .70;
-          opacitySum += alpha;
-        }
-        ellipse[0] = opacitySum ? cx / opacitySum : -10000;
-        ellipse[1] = opacitySum ? cy / opacitySum : -10000;
-        ellipse[2] = Math.max(faceWidth * .30, opacitySum ? rx / opacitySum : 1);
-        ellipse[3] = Math.max(faceWidth * .34, opacitySum ? ry / opacitySum : 1);
-      }
       // Track the deformed meshes after Cubism has applied its current pose.
       filter.apply = function (manager, input, output, clearMode) {
         if (subject && (filter.uniforms.uLensRadius > 0 || filter.uniforms.uStrength > 0)) {
@@ -315,10 +255,6 @@
             axis[0] = sign * (right.x - left.x) / separation;
             axis[1] = sign * (right.y - left.y) / separation;
             trackSurfaces(focus, separation);
-          }
-          if (filter.uniforms.uFocusPlane !== 0 && filter.uniforms.uLensRadius > 0) {
-            trackHand(handMeshes[0], filter.uniforms.uHandA, focus[2]);
-            trackHand(handMeshes[1], filter.uniforms.uHandB, focus[2]);
           }
         }
         manager.applyFilter(this, input, output, clearMode);
@@ -341,8 +277,6 @@
       function sync() {
         updateView();
         var scene = scenes[widget.dataset.vnCharacter] || scenes.alice;
-        var plane = widget.dataset.lensFocusMode === "manual" && widget.dataset.lensFocusPlane;
-        filter.uniforms.uFocusPlane = plane === "near" ? -1 : plane === "far" ? 1 : 0;
         var night = widget.dataset.sceneTime === "night";
         var weather = widget.dataset.sceneWeather;
         var overcast = { cloud: .32, rain: .65, storm: 1, snow: .5 }[weather] || 0;

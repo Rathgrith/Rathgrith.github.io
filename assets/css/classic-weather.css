@@ -1,12 +1,12 @@
 /* An inset, theme-tinted field display. Keep its contrast below the dialogue. */
 #live2d-widget .weather-dial {
-  --lcd-paper: color-mix(in srgb, var(--vn-panel) 72%, #070b10);
+  --lcd-paper: var(--classic-desktop);
   --lcd-ink: color-mix(in srgb, var(--vn-light) 72%, var(--vn-ink));
   --lcd-rule: color-mix(in srgb, var(--vn-rule) 44%, transparent);
-  --weather-glass: color-mix(in srgb, var(--vn-light) 24%, #c5d2c0);
-  --weather-print: #263633;
-  --weather-curve: color-mix(in srgb, #efc082 78%, var(--vn-light));
-  --weather-rain: color-mix(in srgb, #89b7cb 74%, var(--vn-light));
+  --weather-glass: var(--classic-display);
+  --weather-print: var(--classic-desktop);
+  --weather-curve: var(--text);
+  --weather-rain: var(--classic-accent);
   display: block;
   width: 100%;
   min-width: 0;
@@ -75,10 +75,10 @@
 }
 .weather-terminal__face {
   padding: 6px 9px;
-  border: 1px solid #121c19;
+  border: 1px solid var(--vn-binding);
   color: var(--weather-print);
   background: var(--weather-glass);
-  box-shadow: inset 1px 2px 2px #22372b30, 0 1px #ffffff24;
+  box-shadow: none;
 }
 .weather-terminal__station {
   display: flex;
@@ -115,8 +115,7 @@
   --map-sea: color-mix(in srgb, var(--classic-desktop) 70%, var(--classic-title));
   --map-land: color-mix(in srgb, var(--classic-accent) 75%, var(--classic-title));
   --map-grid: color-mix(in srgb, var(--classic-accent) 15%, transparent);
-  --map-frame: color-mix(in srgb, var(--classic-accent) 76%, transparent);
-  --map-beacon: color-mix(in srgb, #ffdc94 80%, var(--classic-accent));
+  --map-beacon: var(--text);
   position: relative;
   isolation: isolate;
   aspect-ratio: 2 / 1;
@@ -128,27 +127,13 @@
   background-size: calc(100% / 6) 100%, 100% calc(100% / 6);
   box-shadow: inset 0 0 0 1px var(--map-grid);
 }
-.classic-map-surface::before,
-.classic-map-surface::after {
+.classic-map-surface::before {
   content: "";
   position: absolute;
   pointer-events: none;
-}
-.classic-map-surface::before {
   inset: 0;
   background: var(--map-land);
   mask: url("../images/classic/weather/world-map.svg") center / 100% 100% no-repeat;
-}
-.classic-map-surface::after {
-  --map-tick: linear-gradient(var(--map-frame), var(--map-frame));
-  z-index: 2;
-  inset: 3px;
-  background:
-    var(--map-tick) left top / 7px 1px, var(--map-tick) left top / 1px 5px,
-    var(--map-tick) right top / 7px 1px, var(--map-tick) right top / 1px 5px,
-    var(--map-tick) left bottom / 7px 1px, var(--map-tick) left bottom / 1px 5px,
-    var(--map-tick) right bottom / 7px 1px, var(--map-tick) right bottom / 1px 5px;
-  background-repeat: no-repeat;
 }
 .weather-map__overlay {
   position: absolute;
@@ -593,22 +578,6 @@
 }
 [data-atlas-magnified] .atlas-zoom__viewport a { cursor: inherit; }
 .atlas-zoom__viewport[data-atlas-dragging] { cursor: grabbing; }
-.atlas-zoom__viewport::after {
-  content: "";
-  z-index: 3;
-  position: absolute;
-  inset: 3px;
-  pointer-events: none;
-  --map-tick: linear-gradient(var(--classic-accent), var(--classic-accent));
-  background:
-    var(--map-tick) left top / 7px 1px, var(--map-tick) left top / 1px 5px,
-    var(--map-tick) right top / 7px 1px, var(--map-tick) right top / 1px 5px,
-    var(--map-tick) left bottom / 7px 1px, var(--map-tick) left bottom / 1px 5px,
-    var(--map-tick) right bottom / 7px 1px, var(--map-tick) right bottom / 1px 5px;
-  background-repeat: no-repeat;
-  opacity: .76;
-}
-.atlas-zoom__viewport .classic-map-surface::after { display: none; }
 
 .atlas-zoom__controls {
   display: flex;
@@ -670,21 +639,14 @@
 /* Station seals keep a constant screen-pixel size so their names read at any zoom. */
 .weather-map { container: weather-map / inline-size; }
 .weather-map__samples [data-weather-sample] {
-  --sample-ink: #b7def3;
+  --sample-ink: var(--classic-accent);
   color: var(--sample-ink);
   pointer-events: auto;
   cursor: crosshair;
 }
-.weather-map__samples [data-phase="clear"],
-.weather-map__samples [data-phase="heat"] { --sample-ink: #f5d79a; }
-.weather-map__samples [data-phase="rain"] { --sample-ink: #91d4ef; }
-.weather-map__samples [data-phase="snow"] { --sample-ink: #d5f6fa; }
-.weather-map__samples [data-phase="storm"],
-.weather-map__samples [data-phase="aurora"] { --sample-ink: #ddb4ee; }
-.weather-map__samples [data-phase="calm"] { --sample-ink: #aee3c0; }
 .weather-map__samples [visibility="hidden"] { pointer-events: none; }
 .weather-map__sample-badge {
-  fill: color-mix(in srgb, #f2e4c8 73%, var(--classic-accent));
+  fill: var(--classic-display);
   stroke: color-mix(in srgb, var(--classic-title) 80%, #000);
   stroke-width: 1px;
 }
@@ -700,7 +662,7 @@
 .weather-map__samples .weather-map__sample-flourish { pointer-events: none; }
 .weather-map__sample-flourish { opacity: 0; }
 .weather-map__samples [data-weather-sample]:is(:hover, :focus-visible) .weather-map__sample-badge {
-  fill: #fff1d8;
+  fill: var(--text);
   stroke: var(--sample-ink);
 }
 .weather-map__samples [data-weather-sample]:focus-visible { outline: none; }

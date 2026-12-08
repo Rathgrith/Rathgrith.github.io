@@ -57,10 +57,8 @@ fs.mkdirSync(out, { recursive: true });
     const dock = p.locator("[data-companion-mobile-dock]");
     const box = await dock.boundingBox();
     assert(box && box.width > 0 && box.height > 0, "The mounted footer dock participates in layout on cold load");
-    const lens = dock.locator("[data-vn-lens-toggle]");
-    await lens.click();
-    assert.equal(await lens.getAttribute("aria-expanded"), "true");
-    await lens.click();
+    assert.equal(await dock.locator("[data-vn-lens-toggle], [data-lens-dial]").count(), 0);
+    await dock.scrollIntoViewIfNeeded();
     await p.screenshot({ path: out + "/mobile-bottom.png" });
     // Layout changes keep desktop and mobile visibility choices independent.
     await p.locator("[data-companion-close]").click();

@@ -111,8 +111,8 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
           };
         });
         assert(result.roomFile.includes(character), JSON.stringify(result));
-        assert(result.decorative && result.engraving?.includes("frame-" + character + ".svg"),
-          character + " has its own non-interactive foreground frame at " + view);
+        assert(result.decorative && result.engraving === "none",
+          character + " keeps only the non-interactive grid at " + view);
         assert(
           result.overscan.every((edge) => edge >= 1),
           view + " painted scenery covers all four edges: " + JSON.stringify(result)

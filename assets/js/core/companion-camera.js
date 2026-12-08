@@ -8,7 +8,8 @@
     create: function (app, stage, lens) {
       var model = null, period = aperturePeriods.alice;
       var x = 0, top = 0, scale = 1, pivot = 0;
-      var active = false, strength = 1, iris = 2, time = 0;
+      var active = false, strength = 1, time = 0;
+      var iris = 2; // Fixed f/2 relative to the f/4 calibration.
       var accent = 0, elapsed = 0;
 
       // Keep the eye line steady as the character leans in or draws back.
@@ -62,13 +63,11 @@
           lens.trackSubject(null);
           rest();
         },
-        setActive: function (enabled, amount, fNumber, viewfinder) {
+        setActive: function (enabled, amount, optics) {
           strength = Math.max(0, Math.min(1, amount));
-          // The authored blur radii are calibrated at f/4. A new lens opens at f/2.
-          iris = 4 / Math.max(2, Math.min(5.6, fNumber || 2));
-          stage.toggleAttribute("data-lens-engaged", viewfinder);
-          // Reduced motion still permits a static photograph at the selected stop.
-          if (!enabled) lens.setAperture(viewfinder ? .74 * strength * iris : 0);
+          stage.toggleAttribute("data-lens-engaged", optics);
+          // Reduced motion keeps the static depth of field.
+          if (!enabled) lens.setAperture(optics ? .74 * strength * iris : 0);
           if (enabled === active) return;
           active = enabled;
           stage.toggleAttribute("data-camera-active", enabled);

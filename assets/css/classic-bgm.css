@@ -1,18 +1,12 @@
-/* Recessed display, brushed cabinet and physical keys shared by both Playground layouts. */
+/* The receiver and weather display share their surfaces and contrast. */
 #live2d-widget .vn-bgm {
-  --deck-metal: color-mix(in srgb, var(--vn-panel) 70%, #777a78);
-  --deck-ink: #e0ddd1;
-  --deck-muted: #b9bbb3;
+  --deck-metal: var(--classic-panel);
+  --deck-ink: var(--text);
+  --deck-muted: var(--text-muted);
   margin: 3px 0 0;
   padding: 8px;
-  border: 1px solid #080a0d;
-  border-radius: 3px;
-  background:
-    linear-gradient(#ffffff0c, transparent 35%, #0002), var(--deck-metal);
-  box-shadow:
-    inset 1px 1px 0 #ffffff30,
-    inset -1px -1px 0 #0008,
-    0 2px 2px #0005;
+  border: 1px solid var(--classic-rule);
+  background: var(--deck-metal);
   font: 12px/1.5 var(--vn-font);
   min-width: 0;
   color: var(--deck-ink);
@@ -20,34 +14,9 @@
 #live2d-widget .vn-bgm-deck {
   position: relative;
   padding: 5px 6px;
-  border: 1px solid #080b11;
+  border: 1px solid var(--classic-edge-mid);
   border-radius: 3px;
-  background: #10171d;
-  box-shadow:
-    inset 0 2px 4px #0008,
-    0 1px 0 #ffffff25;
-}
-#live2d-widget .vn-bgm-deck::before,
-#live2d-widget .vn-bgm-deck::after {
-  content: "";
-  position: absolute;
-  bottom: 5px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: linear-gradient(
-    135deg,
-    #a6a29a 40%,
-    #23252b 45% 60%,
-    #a6a29a 65%
-  );
-  box-shadow: 0 1px 1px #000;
-}
-#live2d-widget .vn-bgm-deck::before {
-  left: 5px;
-}
-#live2d-widget .vn-bgm-deck::after {
-  right: 5px;
+  background: var(--classic-desktop);
 }
 #live2d-widget .vn-bgm-track {
   width: 100%;
@@ -63,16 +32,15 @@
   min-width: 0;
   min-height: 24px;
   padding: 3px 5px;
-  color: #2e302a;
-  background: color-mix(in srgb, var(--vn-light) 12%, #dcdcc7);
-  border-bottom: 1px solid #8b9280;
-  box-shadow: inset 0 1px 2px #4f594e40;
+  color: var(--classic-desktop);
+  background: var(--classic-display);
+  border-bottom: 1px solid var(--classic-edge-mid);
   white-space: nowrap;
   line-height: 1.5;
 }
 #live2d-widget .vn-bgm-track:is(:hover, :focus-visible) {
-  color: #242a25;
-  background: color-mix(in srgb, var(--vn-light) 18%, #eeedd5);
+  color: var(--classic-desktop);
+  background: var(--text);
 }
 #live2d-widget .vn-bgm-track:active {
   box-shadow: inset 0 2px 3px #4f594e65;
@@ -102,20 +70,20 @@
   padding: 4px 5px;
   border: 0;
   border-top: 1px solid #080b11;
-  background: #0b1218;
-  color: color-mix(in srgb, var(--vn-light) 70%, #eef0dc);
+  background: var(--classic-desktop);
+  color: var(--classic-accent);
   box-shadow: inset 0 1px 3px #0008;
   font: 12px/16px var(--vn-font);
   text-align: left;
   overflow: hidden;
 }
 #live2d-widget .vn-bgm-lyrics:is(:hover, :focus-visible) {
-  color: color-mix(in srgb, var(--vn-light) 70%, #eef0dc);
-  background: #121d24;
+  color: var(--classic-accent);
+  background: var(--classic-soft);
 }
 #live2d-widget .vn-bgm-lyrics-label {
   flex-shrink: 0;
-  color: #a2aaa7;
+  color: var(--text-muted);
   font-size: 9px;
 }
 #live2d-widget [data-bgm-lyric] {
@@ -137,8 +105,8 @@
   margin: 5px 0 0;
   padding: 2px 4px;
   overflow: hidden;
-  color: #bfc7ac;
-  background: #1b231f;
+  color: var(--text);
+  background: var(--classic-desktop);
   border: 1px solid #101612;
   box-shadow:
     inset 0 1px 3px #0008,
@@ -176,14 +144,10 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   width: 30px;
   height: 30px;
   padding: 0;
-  border: 1px solid #12151b;
+  border: 1px solid var(--classic-rule);
   border-radius: 2px;
-  color: #edeadf;
-  background: linear-gradient(#73766f, #4c5050 12%, #363d43 88%);
-  box-shadow:
-    inset 1px 1px 0 #ffffff55,
-    inset -1px -2px 0 #0008,
-    0 1px 1px #0008;
+  color: var(--text);
+  background: var(--classic-chrome);
   transition:
     color var(--motion-fast, 120ms),
     box-shadow var(--motion-fast, 120ms),
@@ -191,13 +155,13 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   touch-action: manipulation;
 }
 #live2d-widget .vn-bgm-button:hover:not(:disabled) {
-  color: #fff7df;
+  color: var(--link-hover);
   filter: brightness(1.18);
 }
 #live2d-widget .vn-bgm-button:active:not(:disabled),
 #live2d-widget [data-bgm-state="playing"] [data-bgm-play],
 #live2d-widget .vn-bgm-button[aria-pressed="true"] {
-  background: linear-gradient(#303339, #53534f);
+  background: var(--classic-soft);
   color: var(--vn-light);
   box-shadow:
     inset 0 2px 3px #000a,
@@ -779,12 +743,10 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
 
 /* The standalone receiver shares its instrument bay with the other desk tools. */
 .playground-page :is(.vn-bgm, .vn-radio-receiver) {
-  --deck-glass: color-mix(in srgb, var(--classic-accent) 34%, #d8c9a3);
-  --deck-print: #2b2924;
+  --deck-glass: var(--classic-display);
+  --deck-print: var(--classic-desktop);
 }
 .playground-page #live2d-widget .vn-bgm {
-  --deck-metal: color-mix(in srgb, var(--vn-panel) 75%, #626964);
-  --deck-muted: #c3c8bf;
   --deck-key-size: 32px;
   container: radio / inline-size;
   box-sizing: border-box;
@@ -797,9 +759,6 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
   padding: 9px;
   border: 1px solid color-mix(in srgb, var(--vn-rule) 68%, var(--vn-panel));
   border-radius: 2px;
-  background: linear-gradient(120deg, #ffffff06, transparent 45%, #0003),
-    repeating-linear-gradient(0deg, transparent 0 2px, #ffffff03 2px 3px), var(--deck-metal);
-  box-shadow: inset 0 1px #ffffff20, inset 0 -2px #0005;
 }
 .playground-page #live2d-widget .vn-bgm > * {
   grid-column: 1 / -1;
@@ -808,12 +767,6 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
 .playground-page #live2d-widget .vn-bgm-deck {
   padding: 3px;
   border-radius: 2px;
-  background: #161919;
-  box-shadow: inset 0 1px 2px #0008, 0 1px #ffffff26;
-}
-.playground-page #live2d-widget .vn-bgm-deck::before,
-.playground-page #live2d-widget .vn-bgm-deck::after {
-  content: none;
 }
 .playground-page #live2d-widget .vn-bgm-track,
 .playground-page #live2d-widget .vn-bgm-lyrics {
@@ -821,7 +774,7 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
   padding-inline: 8px;
   border: 0;
   border-radius: 0;
-  background: linear-gradient(110deg, #ffffff28, transparent 45%, #29241d12), var(--deck-glass);
+  background: var(--deck-glass);
   color: var(--deck-print);
   box-shadow: none;
   cursor: pointer;
@@ -838,7 +791,7 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
 }
 .playground-page #live2d-widget :is(.vn-bgm-label, .vn-bgm-lyrics-label) {
   min-width: 22px;
-  color: #43564b;
+  color: var(--classic-title);
   font-size: 10px;
   opacity: 1;
 }
@@ -865,7 +818,7 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
 }
 .playground-page #live2d-widget .vn-bgm :is(.vn-bgm-track, .vn-bgm-lyrics):is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--deck-glass) 76%, white);
-  color: #20231f;
+  color: var(--deck-print);
 }
 .playground-page #live2d-widget .vn-bgm :is(.vn-bgm-track, .vn-bgm-lyrics):focus-visible {
   outline: 2px dotted var(--deck-print);
@@ -878,8 +831,8 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
   margin: 2px 0 0;
   padding: 2px 6px;
   border: 0;
-  color: #b6c5b4;
-  background: #18241f;
+  color: var(--text-muted);
+  background: var(--classic-desktop);
   box-shadow: none;
   font-size: 9px;
 }
@@ -893,7 +846,7 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
 }
 .playground-page #live2d-widget [data-bgm-time] {
   min-width: 4ch;
-  color: #ced9ca;
+  color: var(--text);
   font: 12px/1 monospace;
   text-align: center;
 }
@@ -908,9 +861,8 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
   border-radius: 1px;
 }
 .playground-page #live2d-widget .vn-bgm [data-bgm-play] {
-  background: linear-gradient(var(--deck-glass), color-mix(in srgb, var(--deck-glass) 82%, #5e655d));
+  background: var(--deck-glass);
   color: var(--deck-print);
-  box-shadow: inset 1px 1px #edf0e1, inset -1px -2px #727c76;
 }
 .playground-page #live2d-widget .vn-bgm [data-bgm-play]:hover:not(:disabled) {
   background: color-mix(in srgb, var(--deck-glass) 78%, white);
@@ -918,9 +870,8 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
 }
 .playground-page #live2d-widget .vn-bgm[data-bgm-state="playing"] [data-bgm-play],
 .playground-page #live2d-widget .vn-bgm [data-bgm-play]:active:not(:disabled) {
-  background: #abb9a4;
-  color: #253425;
-  box-shadow: inset 1px 2px #697667, inset -1px -1px #d9e0cf;
+  background: var(--classic-accent);
+  color: var(--deck-print);
 }
 .playground-page #live2d-widget .vn-bgm-volume {
   gap: 5px;
