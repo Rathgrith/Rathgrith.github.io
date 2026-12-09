@@ -45,6 +45,7 @@ site_scripts:
     feature: "visitor_map"
   - path: "/assets/js/site/options.js"
   - path: "/assets/js/site/media-preview.js"
+  - path: "/assets/js/site/avatar-l2d.js"
   - path: "/assets/js/site/page-transition.js"
   - path: "/assets/js/site/runtime-timer.js"
     feature: "runtime"

@@ -1,0 +1,427 @@
+{
+  "character": "patchouli",
+  "version": 24,
+  "canvas": 800,
+  "exportSize": 640,
+  "hairRightInHead": false,
+  "ornamentPivot": [
+    485,
+    65
+  ],
+  "ornamentTilt": 0.0008,
+  "eyeGlintColor": "rgba(226,204,255,0)",
+  "pivot": {
+    "head": [
+      415,
+      590
+    ],
+    "neck": [
+      375,
+      755
+    ]
+  },
+  "mouth": [
+    438,
+    514
+  ],
+  "physics": {
+    "backWave": 2.0,
+    "backSwayScale": 0.25,
+    "backSwayY": 0.22,
+    "backPower": 2.35,
+    "leftWave": 3.4,
+    "leftSwayScale": 0.4,
+    "leftPower": 2.35,
+    "rightWave": 3.4,
+    "rightSwayScale": 0.4,
+    "rightPower": 2.35,
+    "frontWave": 1.6,
+    "frontSwayScale": 0.34,
+    "frontPower": 2.25,
+    "ornamentParallaxX": 0.45,
+    "ornamentParallaxY": 0.32
+  },
+  "eyes": {
+    "left": {
+      "center": [
+        278,
+        378
+      ],
+      "rangeLeft": 12.5,
+      "rangeRight": 14.0,
+      "rangeUp": 4.5,
+      "rangeDown": 5.5,
+      "angle": -0.06,
+      "pivot": [
+        274,
+        396
+      ],
+      "happyPivot": [
+        278,
+        384
+      ],
+      "lashDrop": 34
+    },
+    "right": {
+      "center": [
+        528,
+        344
+      ],
+      "rangeLeft": 11.5,
+      "rangeRight": 12.5,
+      "rangeUp": 4.5,
+      "rangeDown": 5.5,
+      "angle": -0.24,
+      "pivot": [
+        552,
+        353
+      ],
+      "happyPivot": [
+        546,
+        342
+      ],
+      "lashDrop": 40
+    }
+  },
+  "splits": {
+    "eyeSplitX": 420,
+    "blinkClipL": [
+      185,
+      315,
+      235,
+      145
+    ],
+    "blinkClipR": [
+      420,
+      265,
+      220,
+      155
+    ],
+    "shy": [
+      406,
+      368
+    ],
+    "wink": [
+      412,
+      376
+    ],
+    "happy": [
+      412,
+      376
+    ],
+    "happyMidY": 394
+  },
+  "mouthRig": {
+    "pivot": [
+      438,
+      514
+    ],
+    "happyPivot": [
+      438,
+      509
+    ],
+    "surprisedPivot": [
+      442,
+      510
+    ],
+    "angle": -0.08,
+    "happyStartOffY": 6.5,
+    "surprisedStartOffY": 9.5
+  },
+  "zones": {
+    "moon": {
+      "x": 340,
+      "y": 0,
+      "w": 290,
+      "h": 155
+    },
+    "headpat": {
+      "x": 100,
+      "y": 20,
+      "w": 600,
+      "h": 225
+    },
+    "cheek_left": {
+      "x": 235,
+      "y": 405,
+      "w": 155,
+      "h": 115
+    },
+    "cheek_right": {
+      "x": 495,
+      "y": 370,
+      "w": 115,
+      "h": 110
+    },
+    "eyes": {
+      "x": 205,
+      "y": 285,
+      "w": 415,
+      "h": 145
+    },
+    "mouth": {
+      "x": 385,
+      "y": 480,
+      "w": 115,
+      "h": 75
+    }
+  },
+  "layers": {
+    "bg": {
+      "file": "bg.webp",
+      "x": 0,
+      "y": 0,
+      "w": 800,
+      "h": 800,
+      "bytes": 5014
+    },
+    "hair_back": {
+      "file": "hair-back.webp",
+      "x": 0,
+      "y": 45,
+      "w": 800,
+      "h": 755,
+      "bytes": 51118
+    },
+    "neck_body": {
+      "file": "neck-body.webp",
+      "x": 40,
+      "y": 460,
+      "w": 540,
+      "h": 340,
+      "bytes": 14604
+    },
+    "hair_left": {
+      "file": "hair-left.webp",
+      "x": 0,
+      "y": 160,
+      "w": 515,
+      "h": 640,
+      "bytes": 46470
+    },
+    "hair_right": {
+      "file": "hair-right.webp",
+      "x": 505,
+      "y": 105,
+      "w": 295,
+      "h": 695,
+      "bytes": 36572
+    },
+    "head_base": {
+      "file": "head-base.webp",
+      "x": 185,
+      "y": 100,
+      "w": 450,
+      "h": 510,
+      "bytes": 23904
+    },
+    "eye_sclera_left": {
+      "file": "eye-sclera-left.webp",
+      "x": 215,
+      "y": 350,
+      "w": 145,
+      "h": 75,
+      "bytes": 2802
+    },
+    "eye_sclera_right": {
+      "file": "eye-sclera-right.webp",
+      "x": 470,
+      "y": 295,
+      "w": 125,
+      "h": 90,
+      "bytes": 2784
+    },
+    "eye_mask_left": {
+      "file": "eye-mask-left.webp",
+      "x": 220,
+      "y": 355,
+      "w": 135,
+      "h": 70,
+      "bytes": 998
+    },
+    "eye_mask_right": {
+      "file": "eye-mask-right.webp",
+      "x": 475,
+      "y": 300,
+      "w": 115,
+      "h": 85,
+      "bytes": 1026
+    },
+    "iris_left": {
+      "file": "iris-left.webp",
+      "x": 230,
+      "y": 330,
+      "w": 95,
+      "h": 95,
+      "bytes": 3170
+    },
+    "iris_right": {
+      "file": "iris-right.webp",
+      "x": 485,
+      "y": 300,
+      "w": 90,
+      "h": 90,
+      "bytes": 2946
+    },
+    "eye_upper_lash_left": {
+      "file": "eye-upper-lash-left.webp",
+      "x": 185,
+      "y": 310,
+      "w": 190,
+      "h": 95,
+      "bytes": 6436
+    },
+    "eye_upper_lash_right": {
+      "file": "eye-upper-lash-right.webp",
+      "x": 460,
+      "y": 250,
+      "w": 180,
+      "h": 120,
+      "bytes": 8200
+    },
+    "eye_lower_lash_left": {
+      "file": "eye-lower-lash-left.webp",
+      "x": 195,
+      "y": 375,
+      "w": 135,
+      "h": 70,
+      "bytes": 3650
+    },
+    "eye_lower_lash_right": {
+      "file": "eye-lower-lash-right.webp",
+      "x": 475,
+      "y": 310,
+      "w": 150,
+      "h": 85,
+      "bytes": 4254
+    },
+    "mouth_closed": {
+      "file": "mouth-closed.webp",
+      "x": 390,
+      "y": 495,
+      "w": 95,
+      "h": 40,
+      "bytes": 1304
+    },
+    "mouth_happy": {
+      "file": "mouth-happy.webp",
+      "x": 380,
+      "y": 480,
+      "w": 115,
+      "h": 70,
+      "bytes": 2546
+    },
+    "mouth_surprised": {
+      "file": "mouth-surprised.webp",
+      "x": 410,
+      "y": 490,
+      "w": 70,
+      "h": 70,
+      "bytes": 1694
+    },
+    "mouth_shy": {
+      "file": "mouth-shy.webp",
+      "x": 385,
+      "y": 495,
+      "w": 105,
+      "h": 50,
+      "bytes": 1960
+    },
+    "mouth_wink": {
+      "file": "mouth-wink.webp",
+      "x": 380,
+      "y": 485,
+      "w": 115,
+      "h": 50,
+      "bytes": 1778
+    },
+    "hair_front": {
+      "file": "hair-front.webp",
+      "x": 190,
+      "y": 105,
+      "w": 440,
+      "h": 260,
+      "bytes": 46582
+    },
+    "headband": {
+      "file": "headband.webp",
+      "x": -60,
+      "y": -60,
+      "w": 920,
+      "h": 440,
+      "bytes": 56470
+    },
+    "iris_highlight_left": {
+      "file": "iris-highlight-left.webp",
+      "x": 265,
+      "y": 355,
+      "w": 60,
+      "h": 50,
+      "bytes": 820
+    },
+    "iris_highlight_right": {
+      "file": "iris-highlight-right.webp",
+      "x": 505,
+      "y": 315,
+      "w": 65,
+      "h": 55,
+      "bytes": 808
+    }
+  },
+  "expressions": {
+    "blink": {
+      "file": "expr-blink.webp",
+      "x": 195,
+      "y": 240,
+      "w": 440,
+      "h": 220,
+      "bytes": 16814
+    },
+    "happy": {
+      "file": "expr-happy.webp",
+      "x": 195,
+      "y": 205,
+      "w": 440,
+      "h": 355,
+      "bytes": 28332
+    },
+    "shy": {
+      "file": "expr-shy.webp",
+      "x": 200,
+      "y": 200,
+      "w": 430,
+      "h": 355,
+      "bytes": 33968
+    },
+    "surprised": {
+      "file": "expr-surprised.webp",
+      "x": 195,
+      "y": 200,
+      "w": 440,
+      "h": 370,
+      "bytes": 24500
+    },
+    "wink": {
+      "file": "expr-wink.webp",
+      "x": 195,
+      "y": 295,
+      "w": 420,
+      "h": 260,
+      "bytes": 13108
+    }
+  },
+  "gazeAngle": -0.14,
+  "eyeCausticColor": "rgba(246,198,255,",
+  "lockSideHairRoots": true,
+  "motion": {
+    "headTxScale": 0.5,
+    "headTyScale": 0.5,
+    "headRotScale": 0.45,
+    "patScale": 0.48,
+    "breathScale": 0.65,
+    "frontParallaxX": 0.3,
+    "frontParallaxY": 0.22,
+    "ornamentBounceScale": 0.14
+  },
+  "expressionMode": "patch"
+}
