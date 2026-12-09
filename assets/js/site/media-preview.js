@@ -1,6 +1,6 @@
 (function () {
   var dialog = document.getElementById("media-preview");
-  if (!dialog || !dialog.showModal || dialog.dataset.bound) return;
+  if (!dialog || !dialog.show || dialog.dataset.bound) return;
   dialog.dataset.bound = "true";
 
   var title = document.getElementById("media-preview-title");
@@ -37,6 +37,51 @@
     else finish();
   }
 
+  // The preview is a free window: it opens centred above the taskbar, moves
+  // by its title bar and keeps a grip on the screen.
+  function taskbarHeight() {
+    var bar = document.querySelector(".classic-taskbar");
+    return bar && getComputedStyle(bar).position === "fixed" ? bar.offsetHeight : 0;
+  }
+  function place(left, top) {
+    var width = dialog.offsetWidth, height = dialog.offsetHeight;
+    var floor = window.innerHeight - taskbarHeight();
+    left = Math.min(Math.max(left, 64 - width), window.innerWidth - 64);
+    top = Math.min(Math.max(top, 0), floor - 36);
+    dialog.style.left = Math.round(left) + "px";
+    dialog.style.top = Math.round(top) + "px";
+  }
+  function placeCentred(kind) {
+    var floor = window.innerHeight - taskbarHeight();
+    var width = Math.min(kind === "pdf" ? 1000 : 760, window.innerWidth - 24);
+    var height = Math.min(kind === "pdf" ? 900 : 820, floor - 24);
+    dialog.style.width = width + "px";
+    dialog.style.height = height + "px";
+    place((window.innerWidth - width) / 2, Math.max(12, (floor - height) / 2));
+  }
+  var drag = null;
+  var titlebar = dialog.querySelector("[data-preview-titlebar]");
+  titlebar.addEventListener("pointerdown", function (event) {
+    if (event.button !== 0 || event.target.closest("button, a")) return;
+    var box = dialog.getBoundingClientRect();
+    drag = { x: event.clientX - box.left, y: event.clientY - box.top };
+    titlebar.setPointerCapture(event.pointerId);
+    dialog.classList.add("is-dragging");
+    event.preventDefault();
+  });
+  titlebar.addEventListener("pointermove", function (event) {
+    if (drag) place(event.clientX - drag.x, event.clientY - drag.y);
+  });
+  function endDrag() {
+    drag = null;
+    dialog.classList.remove("is-dragging");
+  }
+  titlebar.addEventListener("pointerup", endDrag);
+  titlebar.addEventListener("pointercancel", endDrag);
+  window.addEventListener("resize", function () {
+    if (dialog.open) place(dialog.offsetLeft, dialog.offsetTop);
+  });
+
   function open(anchor, url) {
     var kind = anchor.dataset.mediaPreview;
     var label = anchor.dataset.previewTitle || anchor.textContent.trim() || "Preview";
@@ -69,7 +114,9 @@
     });
     content.replaceChildren(media);
     document.documentElement.classList.add("media-preview-open");
-    dialog.showModal();
+    // Non-modal: the page keeps its scroll position, rails and taskbar.
+    if (!dialog.open) dialog.show();
+    placeCentred(kind);
     if (window.SitePanelMotion) window.SitePanelMotion.enter(dialog);
     closeButton.focus({ preventScroll: true });
     // No full-size images or PDFs are requested until the link is activated.
@@ -92,16 +139,9 @@
 
   closeButton.addEventListener("click", close);
   dialog.addEventListener("keydown", function (event) {
-    if (event.key !== "Tab") return;
-    var controls = dialog.querySelectorAll("button:not([disabled]), a[href], iframe");
-    var first = controls[0], last = controls[controls.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    close();
   });
   dialog.addEventListener("cancel", function (event) {
     event.preventDefault();
@@ -110,12 +150,6 @@
   dialog.addEventListener("close", function () {
     // An older queued close event must not clear a newly opened preview.
     if (!dialog.open) release();
-  });
-  dialog.addEventListener("click", function (event) {
-    if (event.target !== dialog) return;
-    var box = dialog.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right ||
-        event.clientY < box.top || event.clientY > box.bottom) close();
   });
   document.addEventListener("site:before-content-replace", function () {
     opener = null;

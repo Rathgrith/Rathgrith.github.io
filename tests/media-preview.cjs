@@ -1,4 +1,5 @@
-/* Same-page portraits/PDFs, lazy loading, dismissal and soft navigation. */
+/* Same-page portraits/PDFs in a free Win98 window: lazy loading, dragging,
+   dismissal, an unmoved page and soft navigation. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -25,17 +26,31 @@ fs.mkdirSync(out, { recursive: true });
     for (const character of ["alice", "marisa", "patchouli"]) {
       await page.locator(`[data-classic-character="${character}"]`).click();
       const portrait = page.locator(`.author__avatar-link[data-avatar-character="${character}"]`);
+      const avatarBefore = await portrait.boundingBox();
       await portrait.focus();
       await page.keyboard.press("Enter");
       await dialog.waitFor({ state: "visible" });
+      assert.deepEqual(await portrait.boundingBox(), avatarBefore, "Opening the window leaves the portrait in place");
+      assert.notEqual(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY), "hidden", "The page keeps scrolling");
       await dialog.locator("img").evaluate((image) => image.decode());
       assert.equal(page.url(), base);
       assert.equal(page.context().pages().length, 1);
       assert.equal(await dialog.locator("img").getAttribute("src"), new URL(`images/avatars/${character}-portrait.png`, base).href);
       assert.equal(await dialog.locator("img").evaluate((image) => getComputedStyle(image).objectFit), "contain");
-      await page.keyboard.press("Shift+Tab");
-      assert(await dialog.locator("[data-preview-download]").evaluate((link) => link === document.activeElement), "Focus wraps inside the dialog");
+      // A free window: its title bar drags it across the desktop (once its zoom-in ends).
+      await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+      const start = await dialog.boundingBox();
+      const bar = await dialog.locator("[data-preview-titlebar]").boundingBox();
+      // The character switch's view transition must end before the bar takes the pointer.
+      await page.waitForFunction(([x, y]) => !!document.elementFromPoint(x, y)?.closest("[data-preview-titlebar]"), [bar.x + 60, bar.y + bar.height / 2]);
+      await page.mouse.move(bar.x + 60, bar.y + bar.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(bar.x + 180, bar.y + bar.height / 2 + 50, { steps: 5 });
+      await page.mouse.up();
+      const moved = await dialog.boundingBox();
+      assert(Math.abs(moved.x - start.x - 120) < 2 && Math.abs(moved.y - start.y - 50) < 2, "The title bar drags the window");
       await dialog.screenshot({ path: `${out}/${character}-portrait.png` });
+      await close.focus();
       await page.keyboard.press("Escape");
       await dialog.waitFor({ state: "hidden" });
       assert(await portrait.evaluate((link) => link === document.activeElement));
@@ -86,7 +101,10 @@ fs.mkdirSync(out, { recursive: true });
     assert.equal(await dialog.locator("iframe").getAttribute("title"), "Weather rhapsody fanbook PDF");
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${out}/fanbook-desktop.png` });
+    // Clicking the page beside a free window leaves it open; its Close closes it.
     await page.mouse.click(1, 1);
+    assert(await dialog.isVisible(), "The window stays open beside the page");
+    await close.click();
     await dialog.waitFor({ state: "hidden" });
     assert(Math.abs(await page.evaluate(() => scrollY) - scroll) < 2, "Closing preserves the reading position");
     assert(await fanbook.evaluate((link) => link === document.activeElement));
@@ -118,7 +136,7 @@ fs.mkdirSync(out, { recursive: true });
     assert(await dialog.locator("[data-preview-original]").getAttribute("href"));
     await close.click();
     assert.deepEqual(errors, []);
-    console.log("Media previews passed: portraits, CV, fanbook, lazy loading, focus, dismissal, responsive bounds and soft navigation.");
+    console.log("Media previews passed: portraits, CV, fanbook, lazy loading, free window dragging, unmoved page, dismissal, responsive bounds and soft navigation.");
   } finally {
     await browser.close();
   }

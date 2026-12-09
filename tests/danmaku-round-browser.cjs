@@ -27,9 +27,10 @@ fs.mkdirSync(out, { recursive: true });
         });
       });
       await page.goto(base);
-      if (width === 1440)
-        await page.locator("[data-companion-maximize]").click();
+      // The tools-only dock opens 弾幕 in the Playground window; maximize it if needed.
       await page.locator("[data-danmaku-open]").click();
+      if (width === 1440 && await page.locator("[data-companion-maximize]").getAttribute("aria-pressed") !== "true")
+        await page.locator("[data-companion-maximize]").click();
       await page.locator('[data-danmaku-challenge="' + id + '"]').click();
       await page.waitForFunction(() => roundGame.state.intro?.age > 1.15);
       await page

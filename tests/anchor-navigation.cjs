@@ -120,11 +120,15 @@ async function activate(page, selector) {
     await page.waitForFunction(() => document.querySelector(".classic-page-index [aria-current='location']").hash === "#services");
     const compact = await page.locator(".classic-page-index").evaluate((nav) => {
       const active = nav.querySelector("[aria-current='location']");
-      return { nav: nav.getBoundingClientRect().toJSON(), active: active.getBoundingClientRect().toJSON(), hash: active.hash };
+      const strip = nav.closest("[data-mobile-page-index]");
+      return { nav: nav.getBoundingClientRect().toJSON(), active: active.getBoundingClientRect().toJSON(), hash: active.hash,
+        strip: strip ? strip.getBoundingClientRect().toJSON() : nav.getBoundingClientRect().toJSON() };
     });
     assert.equal(compact.hash, "#services");
     assert(compact.active.left >= compact.nav.left - 1 && compact.active.right <= compact.nav.right + 1, "Compact navigation keeps the current section visible horizontally");
-    assert(compact.nav.top >= 0 && compact.nav.top < 20, "Compact navigation stays available while reading");
+    // The sticky strip (portrait and name above the section tabs) stays at the top.
+    assert(compact.strip.top >= 0 && compact.strip.top < 20, "Compact navigation stays available while reading");
+    assert(compact.nav.top >= compact.strip.top && compact.nav.bottom <= compact.strip.bottom + 1, "The section tabs ride in the sticky strip");
     // Reduced motion must reach its destination in the same task, without animation.
     const reduced = await page.evaluate(() => {
       window.scrollTo({ top: 0, behavior: "instant" });

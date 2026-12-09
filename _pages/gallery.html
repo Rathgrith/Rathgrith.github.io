@@ -39,6 +39,7 @@ classic_unframed: true
     <p class="classic-gallery-artwork">I also do some AI-generated artwork just for fun, e.g., this AI-generated <a href="{{ '/assets/artwork/weather-rhapsody-fanbook.pdf' | relative_url }}" data-media-preview="pdf" data-preview-title="Weather rhapsody fanbook" aria-haspopup="dialog" aria-controls="media-preview">weather rhapsody fanbook</a>.</p>
   </div>
   <aside class="classic-gallery-rail classic-pinned-rail">
+    <div class="profile_box classic-rail-portrait">{% include profile-portrait.html %}</div>
     <nav class="classic-year-navigation" aria-label="Gallery collections">
       <h2 class="classic-rail-heading">Collections</h2>
       {% for group in site.data.gallery_groups %}<a class="classic-button" href="#gallery-group-{{ group.id }}"><span>{{ group.title | escape }}</span><span class="classic-collection-count">{{ group.items.size }}</span></a>{% endfor %}

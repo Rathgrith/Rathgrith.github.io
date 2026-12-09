@@ -1,29 +1,33 @@
-/* Shared in-page viewer for profile art and linked PDFs. */
-html.media-preview-open,
-.media-preview-open body {
-  overflow: hidden;
-}
+/* Shared in-page viewer for profile art and linked PDFs: a free, non-modal
+   Win98 window (media-preview.js places and drags it). It sits above the page
+   window and below the taskbar, and never locks the page's scrolling. */
 .media-preview {
-  width: min(1120px, calc(100vw - 24px));
-  height: min(900px, calc(100dvh - 24px));
-  max-width: none;
-  max-height: none;
-  margin: auto;
-  padding: 4px;
+  position: fixed;
+  z-index: calc(var(--layer-companion) - 10);
+  inset: auto;
+  width: min(760px, calc(100vw - 24px));
+  height: min(820px, calc(100dvh - 24px));
+  min-width: 260px;
+  min-height: 200px;
+  max-width: calc(100vw - 8px);
+  max-height: calc(100dvh - 8px);
+  margin: 0;
+  padding: 3px;
+  overflow: hidden;
+  resize: both;
   border: 2px solid;
   border-color: var(--classic-edge-light) var(--classic-edge-dark)
     var(--classic-edge-dark) var(--classic-edge-light);
   background: var(--classic-chrome);
   color: var(--text);
-  box-shadow: var(--classic-bevel-raised), 6px 6px 0 #0006;
+  box-shadow: var(--classic-bevel-raised), 0 22px 50px -14px #000d;
 }
+.media-preview.is-dragging { user-select: none; }
+.media-preview.is-dragging .media-preview__content { pointer-events: none; }
 .media-preview[open] {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 6px;
-}
-.media-preview::backdrop {
-  background: color-mix(in srgb, var(--classic-desktop) 90%, transparent);
 }
 .media-preview__titlebar {
   display: flex;
@@ -31,7 +35,10 @@ html.media-preview-open,
   gap: 12px;
   min-width: 0;
   padding: 3px 3px 3px 9px;
-  background: linear-gradient(90deg, var(--classic-title), var(--classic-title-end));
+  background: linear-gradient(90deg, var(--w98-title-a, var(--classic-title)), var(--w98-title-b, var(--classic-title-end)));
+  cursor: default;
+  touch-action: none;
+  user-select: none;
 }
 .media-preview__titlebar h2 {
   flex: 1;
@@ -39,25 +46,11 @@ html.media-preview-open,
   margin: 0;
   overflow: hidden;
   color: #fff;
-  font: 18px/1.3 var(--classic-font);
+  font: 700 16px/1.3 var(--classic-font);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.media-preview__close {
-  display: grid;
-  place-items: center;
-  flex: 0 0 32px;
-  height: 32px;
-  padding: 4px;
-  border: 1px solid var(--classic-edge-light);
-  background: var(--classic-chrome);
-  color: var(--text);
-  box-shadow: var(--classic-bevel-raised);
-  cursor: pointer;
-}
-.media-preview__close:active {
-  box-shadow: inset 1px 1px 0 var(--classic-edge-dark);
-}
+.media-preview__close { flex: none; }
 .media-preview__content {
   display: grid;
   place-items: center;
@@ -118,13 +111,10 @@ html.media-preview-open,
   line-height: 1.6;
 }
 @media (max-width: 599px) {
-  .media-preview {
-    width: calc(100vw - 12px);
-    height: calc(100dvh - 12px);
-  }
+  .media-preview { resize: none; }
   .media-preview__close {
-    flex-basis: 40px;
-    height: 40px;
+    width: 36px;
+    height: 32px;
   }
   .media-preview__actions a {
     min-height: 40px;

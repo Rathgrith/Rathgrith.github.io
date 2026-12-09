@@ -25,7 +25,17 @@
     {% assign content_first = page.content_first | default: layout.content_first %}
     <main id="main" class="classic-main{% if content_first %} classic-main--content-first{% endif %}{% if page.author_profile %} classic-home-grid{% elsif page.section_index %} classic-indexed-grid{% endif %}" tabindex="-1">
       {% unless content_first %}{% include sidebar.html %}{% endunless %}
-      <div class="classic-mobile-page-index" data-mobile-page-index></div>
+      <div class="classic-mobile-page-index" data-mobile-page-index>
+        {%- if page.author_profile -%}
+        {%- comment -%} Phones keep who this is in the sticky strip above the section links. {%- endcomment -%}
+        <div class="classic-mobile-identity" aria-hidden="true">
+          {%- for character in site.data.characters -%}
+          <img data-identity-character="{{ character.id }}" src="{{ character.portrait_preview | append: '-160.webp' | relative_url }}" alt="" width="36" height="36" loading="lazy" decoding="async">
+          {%- endfor -%}
+          <span><strong>{{ site.author.name | escape }}</strong>{% if site.author.role %}<small>{{ site.author.role | escape }}</small>{% endif %}</span>
+        </div>
+        {%- endif -%}
+      </div>
 
       <article id="page-content" tabindex="-1" class="page{% if page.classic_unframed or layout.classic_unframed %} classic-page-unframed{% else %} classic-document{% endif %}" itemscope itemtype="http://schema.org/CreativeWork">
         {% if page.title %}<meta itemprop="headline" content="{{ page.title | markdownify | strip_html | strip_newlines | escape_once }}">{% endif %}

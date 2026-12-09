@@ -48,7 +48,8 @@ fs.mkdirSync(out, { recursive: true });
       });
       await p.goto(base);
       await p.locator("[data-danmaku-open]").click();
-      if (width >= 768) await p.locator("[data-companion-maximize]").click();
+      if (width >= 768 && await p.locator("[data-companion-maximize]").getAttribute("aria-pressed") !== "true")
+        await p.locator("[data-companion-maximize]").click();
       await p.locator('[data-danmaku-game-mode="flower"]').click();
       await p.locator('[data-danmaku-challenge="marisa"]').click();
       await p.waitForFunction(() => window.flowerGame);

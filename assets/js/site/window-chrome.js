@@ -184,6 +184,12 @@
     var api = playgroundApi();
     var widget = q("#live2d-widget");
     var task = q("[data-companion-task]");
+    // Leave the arcade or an open panel, so the dock returns to its tools.
+    if (widget) {
+      var exit = widget.querySelector(".vn-danmaku-view:not([hidden]) [data-danmaku-exit]") ||
+        widget.querySelector(".vn-panel:not([hidden]) [data-vn-close]");
+      if (exit) exit.click();
+    }
     if (api && api.isMaximized()) {
       var before = widget && widget.getBoundingClientRect();
       api.setMaximized(false);
@@ -328,6 +334,12 @@
     });
     var playgroundTask = q("[data-companion-task]");
     if (playgroundTask) playgroundTask.addEventListener("click", closePlayground);
+    // From a tools-only dock the arcade and the weather open in the Playground
+    // window; the same click then opens them there.
+    window.addEventListener("click", function (event) {
+      var tool = event.target.closest && event.target.closest('#live2d-widget.is-tools-only :is([data-danmaku-open], [data-vn-open="weather"])');
+      if (tool && !playgroundOpen) openPlayground(tool.getBoundingClientRect());
+    }, true);
     // Links to the Playground page (tabs, Start menu) open its window instead.
     // Capture on window, ahead of page-transition.js; modified clicks still
     // open the page in a new tab.
@@ -426,6 +438,7 @@
       });
     }
     window.addEventListener("resize", syncDeskMetrics);
+
 
   }
 
