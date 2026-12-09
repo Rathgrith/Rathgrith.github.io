@@ -10,6 +10,7 @@ const meshes = {
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
+  require("./helpers/docked-stage.cjs")(browser);
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
     const errors = [];

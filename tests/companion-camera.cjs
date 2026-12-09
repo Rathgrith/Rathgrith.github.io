@@ -7,6 +7,7 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
+  require("./helpers/docked-stage.cjs")(browser);
   try {
     const reference = new Map();
     for (const dpr of [1, 2]) {

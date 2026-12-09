@@ -8,6 +8,7 @@ const out = process.env.QA_OUTPUT || path.join(require('node:os').tmpdir(), 'com
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--disable-gpu'] });
+  require("./helpers/docked-stage.cjs")(browser);
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     const errors = [];

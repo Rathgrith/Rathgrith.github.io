@@ -101,6 +101,7 @@ async function checkDock(page, touch) {
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
+  require("./helpers/docked-stage.cjs")(browser);
   try {
     for (const [width, height, touch] of [[1366, 768, false], [390, 844, true]]) {
       const home = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch });

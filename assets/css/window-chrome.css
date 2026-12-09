@@ -803,3 +803,28 @@ html[data-live2d-character="patchouli"] [data-ascii-character="patchouli"] { dis
   .classic-taskbar .site-runtime { display: none; }
   .classic-taskbar__clock { padding-left: 0; border-left: 0; box-shadow: none; }
 }
+
+/* Docked, the embedded Playground keeps only its tools; the character,
+   dialogue and commands appear in its large window (live2d-loader.js). */
+#live2d-widget.is-tools-only :is(.vn-cast, .vn-scene-frame, .companion-conversation, .companion-footer) {
+  display: none;
+}
+
+/* The homepage rail is pinned from the portrait down: the whole profile,
+   the section index and the Playground tools stay under the window top.
+   A rail taller than the window scrolls on its own. */
+@media (min-width: 1000px) {
+  .home-page .classic-profile-rail {
+    position: sticky;
+    top: calc(var(--desk-top) + 10px);
+    align-self: start;
+    max-height: calc(100dvh - var(--desk-top) - var(--desk-bottom) - 20px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .home-page .classic-profile-rail > .classic-pinned-rail {
+    position: static;
+    max-height: none;
+  }
+}

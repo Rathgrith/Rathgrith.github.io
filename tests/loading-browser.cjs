@@ -66,6 +66,7 @@ async function checkFastModel(page) {
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
+  require("./helpers/docked-stage.cjs")(browser);
   const errors = [];
   try {
     for (const options of [

@@ -272,7 +272,20 @@
   }
 
   function shouldRenderLive2D() {
-    return !shouldDisableLive2D() && !companionMinimized;
+    return !shouldDisableLive2D() && !companionMinimized && !isToolsOnly();
+  }
+
+  // Docked in a page, the embedded Playground shows only its tools (radio,
+  // arcade, weather): no character, dialogue or model download. Its large
+  // window (Maximize, or the Playground tab) brings the character in.
+  // localStorage "site-companion-stage" = "open" keeps the character docked.
+  function isToolsOnly() {
+    if (standalone || companionMaximized) return false;
+    try {
+      return localStorage.getItem("site-companion-stage") !== "open";
+    } catch (e) {
+      return true;
+    }
   }
 
   function syncVisibilityClass() {
@@ -905,7 +918,7 @@
   function syncRenderLoop() {
     if (!application) return;
     var suspended = companionMinimized || companionGameActive ||
-      shouldDisableLive2D() || document.hidden;
+      shouldDisableLive2D() || isToolsOnly() || document.hidden;
     var parked = !stageNearView && currentModel && companionWidget &&
       !companionWidget.classList.contains("is-loading");
     if (suspended || parked) {
@@ -1031,6 +1044,7 @@
       companionMinimized = false;
     }
     var elements = ensureWidget();
+    if (elements) elements.widget.classList.toggle("is-tools-only", isToolsOnly());
     if (!elements) return false;
 
     var display = getDisplayConfig();

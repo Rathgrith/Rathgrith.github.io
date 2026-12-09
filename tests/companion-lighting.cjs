@@ -148,6 +148,7 @@ async function checkRoomEdges(stage, path) {
     headless: true,
     args: ["--disable-gpu"],
   });
+  require("./helpers/docked-stage.cjs")(browser);
   try {
     for (const dpr of [1, 2]) {
       const page = await browser.newPage({

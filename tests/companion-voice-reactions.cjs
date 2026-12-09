@@ -11,6 +11,7 @@ for (const clips of Object.values(manifest)) for (const names of Object.values(c
 }
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true});
+  require("./helpers/docked-stage.cjs")(browser);
  try {
   const page=await browser.newPage({viewport:{width:1440,height:1000}}), errors=[], requests=[];
   page.on('pageerror',e=>errors.push(e.message));

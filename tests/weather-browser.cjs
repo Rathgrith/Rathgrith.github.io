@@ -737,6 +737,7 @@ async function terminalCase(
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
+  require("./helpers/docked-stage.cjs")(browser);
   try {
     for (const [width, height] of [
       [1440, 1000],

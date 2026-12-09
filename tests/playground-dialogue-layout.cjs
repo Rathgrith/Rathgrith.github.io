@@ -14,6 +14,7 @@ fs.mkdirSync(out, { recursive: true });
     headless: true,
     args: ["--disable-gpu"],
   });
+  require("./helpers/docked-stage.cjs")(browser);
   try {
     const page = await browser.newPage({
       viewport: { width: 2560, height: 1440 },

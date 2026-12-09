@@ -63,6 +63,7 @@ async function checkView(page, path) {
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
+  require("./helpers/docked-stage.cjs")(browser);
   try {
     for (const [width, height] of [[1440, 900], [1366, 768], [390, 844], [320, 740]]) {
       const touch = width < 500;

@@ -10,6 +10,7 @@ const roles = {
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
+  require("./helpers/docked-stage.cjs")(browser);
   try {
     const page = await browser.newPage({ viewport: { width: 1366, height: 820 } });
     const errors = [];

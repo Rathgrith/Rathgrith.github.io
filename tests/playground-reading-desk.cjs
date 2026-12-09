@@ -106,6 +106,7 @@ async function readLongLine(page, touch = false) {
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
+  require("./helpers/docked-stage.cjs")(browser);
   try {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await page.addInitScript(() => {
