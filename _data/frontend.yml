@@ -10,20 +10,9 @@ site_styles:
   - media-preview.css
   - weather.css
   - radio.css
-  - loading.css
-  - ornaments.css
-  - window-chrome.css
-  - motion.css
-playground_styles:
-  - theme.css
-  - base.css
-  - weather.css
-  - companion.css
-  - companion-atmosphere.css
-  - radio.css
   - danmaku.css
   - loading.css
-  - playground.css
+  - ornaments.css
   - window-chrome.css
   - motion.css
 shared_scripts:
@@ -37,6 +26,7 @@ shared_scripts:
   - path: "/assets/js/site/character-theme.js"
 site_scripts:
   - path: "/assets/js/site/panel-motion.js"
+  - path: "/assets/js/site/float-window.js"
   - path: "/assets/js/site/home-loading.js"
     feature: "home_loading"
   - path: "/assets/js/site/visitor-map.js"
@@ -51,18 +41,15 @@ site_scripts:
   - path: "/assets/js/site/publication-filter.js"
   - path: "/assets/js/site/motion.js"
   - path: "/assets/js/site/photo-hover-preview.js"
-# The weather instrument: the Playground's terminal and the visitor map's atlas.
+# The weather instrument: the 天気観測 window and the visitor map's atlas.
 weather_scripts:
   - path: "/assets/js/weather/kyureki-years.js"
   - path: "/assets/js/weather/calendar.js"
   - path: "/assets/js/weather/widget.js"
   - path: "/assets/js/weather/map-samples.js"
-companion_scripts:
-  - path: "/assets/js/companion/data/dialogues.js"
-  - path: "/assets/js/companion/data/remarks.js"
-  - path: "/assets/js/companion/data/branches.js"
-  - path: "/assets/js/companion/data/readings.js"
-  - path: "/assets/js/companion/speech.js"
+  - path: "/assets/js/weather/window.js"
+# The radio dock in every page's rail (after the document on phones).
+radio_scripts:
   - path: "/assets/js/companion/radio-signal.js"
   - path: "/assets/js/companion/radio-audio.js"
   - path: "/assets/js/companion/data/radio-catalog.js"
@@ -70,15 +57,11 @@ companion_scripts:
     base: "/assets/music/radio/"
   - path: "/assets/js/companion/radio-lyrics.js"
   - path: "/assets/js/companion/radio.js"
-  - path: "/assets/js/companion/voice-reactions.js"
-    attribute: "data-audio-base"
-    base: "/assets/audio/reactions/"
-  - path: "/assets/js/companion/atmosphere.js"
-  - path: "/assets/js/companion/dialogue.js"
-  - path: "/assets/js/companion/camera.js"
-  - path: "/assets/js/companion/lighting.js"
-  - path: "/assets/js/companion/reactions.js"
-  - path: "/assets/js/companion/performance.js"
+  - path: "/assets/js/companion/radio-dock.js"
+# The 弾幕遊戯 window. danmaku/window.js loads with the page; the rest load
+# in order when the window first opens (the #arcade-scripts manifest).
+arcade_window: "/assets/js/danmaku/window.js"
+arcade_scripts:
   - path: "/assets/js/danmaku/score.js"
   - path: "/assets/js/danmaku/patterns-alice.js"
   - path: "/assets/js/danmaku/patterns-marisa.js"
@@ -98,16 +81,5 @@ companion_scripts:
     attribute: "data-sfx-base"
     base: "/assets/audio/danmaku/"
   - path: "/assets/js/danmaku/arcade.js"
-  - path: "/assets/js/companion/live2d-loader.js"
-# Pages other than the Playground carry only the radio dock.
-radio_scripts:
-  - path: "/assets/js/companion/radio-signal.js"
-  - path: "/assets/js/companion/radio-audio.js"
-  - path: "/assets/js/companion/data/radio-catalog.js"
-    attribute: "data-audio-base"
-    base: "/assets/music/radio/"
-  - path: "/assets/js/companion/radio-lyrics.js"
-  - path: "/assets/js/companion/radio.js"
-  - path: "/assets/js/companion/radio-dock.js"
 navigation_scripts:
   - path: "/assets/js/site/navigation.js"

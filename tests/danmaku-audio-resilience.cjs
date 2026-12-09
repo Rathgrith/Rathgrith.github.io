@@ -1,12 +1,13 @@
+/* Arcade-window battle audio under failure: missing media, blocked storage, mute-before-decode, no Web Audio, recovery, looping and slow frames. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
-// The arcade only exists in the standalone Playground window.
-const playground = new URL("playground/", base).href;
-// Playground battle audio defaults on; each scenario starts from both switches
+// The arcade lives in the 弾幕遊戯 float window, opened here with ?open=arcade.
+const { openArcade } = require("./helpers/open-arcade.cjs");
+// Arcade battle audio defaults on; each scenario starts from both switches
 // off so the clicks below exercise the opt-in/retry paths as before.
 async function openArcadeSilenced(page) {
-  await page.locator("[data-danmaku-open]").click();
+  await openArcade(page, base);
   for (const selector of ["[data-danmaku-music]", "[data-danmaku-sfx]"]) {
     const button = page.locator(selector);
     if ((await button.getAttribute("aria-pressed")) === "true") await button.click();
@@ -17,7 +18,6 @@ async function checkBattlePlayback(browser, errors) {
   const page = await browser.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   try {
-    await page.goto(playground);
     await openArcadeSilenced(page);
     await page.evaluate(() => {
       const create = DanmakuFlower.create;
@@ -207,7 +207,6 @@ async function checkBattlePlayback(browser, errors) {
         await new Promise((resolve) => setTimeout(resolve, 400));
       await r.fulfill({ status: 404, body: "missing" });
     });
-    await page.goto(playground);
     await openArcadeSilenced(page);
     await page.locator('[data-danmaku-challenge="alice"]').click();
     await page.locator("[data-danmaku-sfx]").click();
@@ -217,7 +216,7 @@ async function checkBattlePlayback(browser, errors) {
         .textContent.includes("再試行")
     );
     assert.equal(
-      await page.locator("#live2d-widget").getAttribute("data-danmaku-state"),
+      await page.locator("#site-arcade").getAttribute("data-danmaku-state"),
       "playing"
     );
     assert.equal(
@@ -259,13 +258,14 @@ async function checkBattlePlayback(browser, errors) {
     await page.waitForFunction(
       () => !document.querySelector("[data-danmaku-audio]").paused
     );
+    // 閉じる closes the arcade window and silences both channels.
     await page.locator("[data-danmaku-exit]").click();
+    await page.locator("#float-arcade").waitFor({ state: "hidden" });
     assert(
       await page.locator("[data-danmaku-audio]").evaluate((a) => a.paused)
     );
     await page.waitForFunction(() => seContext.state === "suspended");
     // Muting before decoding finishes must not replay a backlog or re-enable SE.
-    await page.reload();
     await openArcadeSilenced(page);
     await page.route("**/*.wav", async (r) => {
       await new Promise((resolve) => setTimeout(resolve, 500));
@@ -288,7 +288,6 @@ async function checkBattlePlayback(browser, errors) {
       window.AudioContext = undefined;
       window.webkitAudioContext = undefined;
     });
-    await unsupported.goto(playground);
     await openArcadeSilenced(unsupported);
     await unsupported.locator("[data-danmaku-sfx]").click();
     assert.equal(
@@ -300,7 +299,7 @@ async function checkBattlePlayback(browser, errors) {
     await unsupported.locator('[data-danmaku-challenge="patchouli"]').click();
     assert.equal(
       await unsupported
-        .locator("#live2d-widget")
+        .locator("#site-arcade")
         .getAttribute("data-danmaku-state"),
       "playing"
     );

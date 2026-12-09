@@ -55,9 +55,7 @@
 .home-loading-screen .prayer-loader { --pitch: 10px; --count: 20; gap: 12px; }
 .home-loading-screen .prayer-loader__label { font-size: 16px; }
 
-#live2d-widget .companion-load-status { padding: 8px 0; }
-.no-js .home-loading-screen,
-#live2d-widget.has-live2d-error .prayer-loader__bar { display: none; }
+.no-js .home-loading-screen { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .prayer-loader__fill {

@@ -1,11 +1,13 @@
-/* Pages other than the Playground carry only the radio dock: no companion
-   runtime or model download, a compact receiver with its signal meter and no
-   station window, links into the Playground, rails that fit without a
-   scrollbar at full portrait size, and one dock that survives soft navigation. */
+/* Every page carries the radio dock: no companion runtime, model or arcade
+   download on load, a compact receiver with its signal meter and no station
+   window, buttons that open the arcade and weather windows, rails that fit
+   without a scrollbar at full portrait size, and one dock that survives soft
+   navigation. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
-const runtime = /pixi|live2d|cubism|model3\.json|danmaku\/|companion\/(dialogue|live2d-loader|speech)/i;
+// The arcade loads only when its window opens; danmaku/window.js just registers it.
+const runtime = /pixi|live2d-loader|cubism|model3\.json|danmaku\/(?!window\.js)|companion\/(dialogue|live2d-loader|speech)/i;
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
@@ -46,9 +48,9 @@ const runtime = /pixi|live2d|cubism|model3\.json|danmaku\/|companion\/(dialogue|
     assert.equal(await page.locator(".vn-radio-receiver").count(), 0, "No station window joins the page");
     assert(await dock.locator("[data-bgm-play]").isVisible());
     assert(await dock.locator("[data-bgm-mute]").isVisible());
-    const links = await dock.locator(".classic-radio-dock__links a").evaluateAll((anchors) =>
-      anchors.map((anchor) => new URL(anchor.href).pathname + new URL(anchor.href).search));
-    assert.deepEqual(links, ["/playground/?open=danmaku", "/playground/?open=weather"]);
+    const apps = await dock.locator(".classic-radio-dock__links button").evaluateAll((buttons) =>
+      buttons.map((button) => button.dataset.floatOpen));
+    assert.deepEqual(apps, ["arcade", "weather"]);
 
     // One dock follows soft navigation into the next page's rail.
     await dock.evaluate((element) => { element.dataset.marker = "kept"; });
@@ -61,10 +63,10 @@ const runtime = /pixi|live2d|cubism|model3\.json|danmaku\/|companion\/(dialogue|
     await page.locator('[data-classic-character="marisa"]').click();
     await page.waitForFunction(() => document.documentElement.dataset.live2dCharacter === "marisa");
 
-    // The arcade link opens the arcade on the Playground page.
-    await page.locator(".classic-radio-dock__links a").first().click();
-    await page.waitForURL(/\/playground\/$/);
-    await page.locator(".vn-danmaku-view:not([hidden])").waitFor();
+    // The arcade button opens the arcade window on this page.
+    await page.locator(".classic-radio-dock__links button").first().click();
+    await page.locator("#float-arcade #site-arcade .vn-danmaku-view:not([hidden])").waitFor();
+    assert(page.url().endsWith("/gallery/"), "The arcade opens without leaving the page");
     await page.close();
 
     // Phones: the dock follows the document.
@@ -73,7 +75,7 @@ const runtime = /pixi|live2d|cubism|model3\.json|danmaku\/|companion\/(dialogue|
     await phone.locator("[data-radio-dock-mobile] #site-radio").waitFor({ state: "attached" });
     assert.equal(await phone.locator("[data-radio-dock] #site-radio").count(), 0);
     await phone.close();
-    console.log("Radio dock passed: no companion runtime, compact receiver, fitted rails, soft navigation, Playground links and phones.");
+    console.log("Radio dock passed: no companion runtime, compact receiver, fitted rails, soft navigation, app buttons and phones.");
   } finally {
     await browser.close();
   }

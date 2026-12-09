@@ -1,5 +1,7 @@
-/* An inset, theme-tinted field display. Keep its contrast below the dialogue. */
-#live2d-widget .weather-dial {
+/* The 天気観測 window's terminal (#site-weather, weather/window.js): an inset,
+   theme-tinted field display. */
+#site-weather { padding: 10px 12px 12px; }
+#site-weather .weather-dial {
   --lcd-paper: var(--classic-desktop);
   --lcd-ink: color-mix(in srgb, var(--vn-light) 72%, var(--vn-ink));
   --lcd-rule: color-mix(in srgb, var(--vn-rule) 44%, transparent);
@@ -19,26 +21,6 @@
   width: 0;
   height: 0;
   overflow: hidden;
-}
-#live2d-widget.classic-companion .vn-panel[data-vn-panel="weather"] {
-  width: min(480px, calc(100% - 24px));
-}
-#live2d-widget .vn-weather-title {
-  margin: 0;
-  color: var(--classic-accent);
-  font: 16px/1.5 var(--vn-font);
-  letter-spacing: 1px;
-}
-#live2d-widget .vn-panel[data-vn-panel="weather"] > header {
-  margin-bottom: 10px;
-  padding-block: 10px;
-}
-#live2d-widget .vn-weather-brand {
-  flex-shrink: 0;
-  color: var(--classic-accent);
-}
-#live2d-widget .vn-weather-strip [data-vn-weather-summary] {
-  text-align: right;
 }
 .weather-terminal__header {
   display: flex;
@@ -271,7 +253,7 @@
   font-size: 9px;
   line-height: 1.5;
 }
-#live2d-widget .weather-terminal__metrics meter {
+#site-weather .weather-terminal__metrics meter {
   appearance: none;
   display: block;
   width: 100%;
@@ -281,17 +263,17 @@
   border-radius: 0;
   background: var(--lcd-rule);
 }
-#live2d-widget .weather-terminal__metrics meter::-webkit-meter-bar {
+#site-weather .weather-terminal__metrics meter::-webkit-meter-bar {
   height: 3px;
   border: 0;
   border-radius: 0;
   background: var(--lcd-rule);
 }
-#live2d-widget .weather-terminal__metrics meter::-webkit-meter-optimum-value {
+#site-weather .weather-terminal__metrics meter::-webkit-meter-optimum-value {
   background: var(--lcd-ink);
   opacity: 0.6;
 }
-#live2d-widget .weather-terminal__metrics meter::-moz-meter-bar {
+#site-weather .weather-terminal__metrics meter::-moz-meter-bar {
   background: var(--lcd-ink);
   opacity: 0.6;
 }
@@ -434,28 +416,28 @@
   gap: 6px;
   margin-top: 12px;
 }
-#live2d-widget .weather-dial__button {
+#site-weather .weather-dial__button {
   min-height: 36px;
   padding: 5px;
   background: color-mix(in srgb, var(--vn-panel) 85%, var(--vn-rule));
   border-color: var(--vn-rule) #080c10 #080c10 var(--vn-rule);
   box-shadow: inset 1px 1px #ffffff12, inset -1px -1px #0006;
 }
-#live2d-widget .weather-dial__button:hover {
+#site-weather .weather-dial__button:hover {
   background: var(--classic-soft);
 }
-#live2d-widget .weather-dial__button:active:not(:disabled) {
+#site-weather .weather-dial__button:active:not(:disabled) {
   border-color: #080c10 var(--vn-rule) var(--vn-rule) #080c10;
   box-shadow: inset 1px 1px #0008;
 }
-#live2d-widget .weather-dial__button:disabled {
+#site-weather .weather-dial__button:disabled {
   border-color: var(--lcd-rule);
   color: var(--vn-muted);
   background: var(--vn-panel);
   box-shadow: none;
   cursor: wait;
 }
-#live2d-widget .weather-dial__button:focus-visible {
+#site-weather .weather-dial__button:focus-visible {
   outline-offset: -4px;
 }
 .weather-dial__button > span {
@@ -472,24 +454,19 @@
   font-size: 10px;
   color: var(--vn-muted);
 }
-#live2d-widget .weather-dial__footer a {
+#site-weather .weather-dial__footer a {
   color: inherit;
 }
-#live2d-widget .weather-dial .weather-dial__status {
+#site-weather .weather-dial .weather-dial__status {
   margin: 10px 0 0;
   padding: 8px;
   border: 1px dashed var(--vn-rule);
   color: var(--vn-muted);
   overflow-wrap: anywhere;
 }
-#live2d-widget .vn-weather-talk {
-  width: 100%;
-  margin-top: 10px;
-  padding: 6px;
-}
 /* Give named stations the full width when a two-column display makes the
    projection too narrow to operate. Group the current reading above it. */
-@container vn-menu (max-width: 360px) {
+@container float-body (max-width: 360px) {
   .weather-terminal__overview { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .weather-terminal__reading {
     grid-template-columns: max-content minmax(0, 1fr);
@@ -504,7 +481,7 @@
   .weather-terminal__range { grid-area: range; }
   .weather-terminal__observed { grid-area: observed; justify-content: start; }
 }
-@container vn-menu (max-width: 280px) {
+@container float-body (max-width: 280px) {
   .weather-terminal__metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px 12px;
@@ -519,7 +496,7 @@
   .weather-terminal__metrics dt,
   .weather-terminal__metrics dd { white-space: nowrap; }
 }
-@container vn-menu (min-width: 390px) {
+@container float-body (min-width: 390px) {
   .weather-terminal__overview {
     grid-template-columns: minmax(104px, .58fr) minmax(0, 1fr);
     gap: 16px;
@@ -586,7 +563,7 @@
   font: 12px/1.15 ui-monospace, monospace;
 }
 .atlas-zoom__controls button,
-#live2d-widget .atlas-zoom__controls button {
+#site-weather .atlas-zoom__controls button {
   display: grid;
   place-items: center;
   flex: 1 1 26px;
@@ -599,18 +576,18 @@
   font: bold 15px/1 ui-monospace, monospace;
 }
 .atlas-zoom__controls button:hover:not(:disabled),
-#live2d-widget .atlas-zoom__controls button:hover:not(:disabled) {
+#site-weather .atlas-zoom__controls button:hover:not(:disabled) {
   border-color: var(--classic-accent);
   background: var(--classic-soft);
 }
 .atlas-zoom__controls button:focus-visible { outline: 2px solid var(--classic-accent); outline-offset: -2px; }
 .atlas-zoom__controls button:disabled,
-#live2d-widget .atlas-zoom__controls button:disabled {
+#site-weather .atlas-zoom__controls button:disabled {
   opacity: .45;
   cursor: default;
 }
 .atlas-zoom__controls output,
-#live2d-widget .weather-map .atlas-zoom__controls output {
+#site-weather .weather-map .atlas-zoom__controls output {
   display: grid;
   flex: 0 0 auto;
   white-space: nowrap;
@@ -625,7 +602,7 @@
 }
 @media (pointer: coarse) {
   .atlas-zoom__controls button,
-  #live2d-widget .atlas-zoom__controls button { min-width: 36px; min-height: 36px; }
+  #site-weather .atlas-zoom__controls button { min-width: 36px; min-height: 36px; }
   .visitor-map .atlas-zoom__controls button { min-width: 44px; min-height: 44px; }
 }
 

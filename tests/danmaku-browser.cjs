@@ -1,12 +1,12 @@
-/* Playground 弾幕 arcade end to end, plus the homepage #site-radio entry link. */
+/* The 弾幕遊戯 window end to end, plus its #site-radio entry and the old Playground link. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const out =
   process.env.QA_OUTPUT || require("node:os").tmpdir() + "/danmaku-qa";
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
-// The arcade only exists in the standalone Playground window.
-const playground = new URL("playground/", base).href;
+// The arcade lives in the 弾幕遊戯 float window on every page.
+const { openArcade, ARCADE_VIEW } = require("./helpers/open-arcade.cjs");
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({
@@ -33,36 +33,15 @@ fs.mkdirSync(out, { recursive: true });
           "\nconst createForQA = DanmakuEngine.create; DanmakuEngine.create = function(...args) { return window.gameForQA = createForQA(...args); };",
       });
     });
-    await page.route("**/companion/lighting.js*", async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({
-        response,
-        body:
-          (await response.text()) +
-          "\nconst lightForQA = CompanionLighting.create; CompanionLighting.create = function(app,widget) { window.modelAppForQA=app; return lightForQA(app,widget); };",
-      });
-    });
-    await page.goto(playground);
-    await page.waitForFunction(
-      () =>
-        document.querySelector("#live2d-widget")?.dataset.dialogueState ===
-        "typing",
-      null,
-      { timeout: 45000 }
-    );
-    await page.locator("[data-danmaku-open]").click();
+    await openArcade(page, base);
     assert(await page.locator("[data-danmaku-lobby]").isVisible());
-    assert.equal(await page.locator(".vn-main-view").isVisible(), false);
     assert.equal(
-      await page.evaluate(() => modelAppForQA.ticker.started),
-      false
+      await page.locator("#float-arcade [data-float-titlebar] h2").textContent(),
+      "弾幕遊戯"
     );
     await page
-      .locator("#live2d-widget")
+      .locator("#float-arcade")
       .screenshot({ path: out + "/lobby.png" });
-    const pausedDialogue = await page
-      .locator("[data-live2d-dialogue-text]")
-      .textContent();
     const pairs = [
       ["alice", "marisa"],
       ["marisa", "patchouli"],
@@ -102,7 +81,7 @@ fs.mkdirSync(out, { recursive: true });
         });
       assert(pixels > 600, "Real sprites and bullets must render");
       await page
-        .locator("#live2d-widget")
+        .locator("#float-arcade")
         .screenshot({ path: out + `/${player}-vs-${enemy}.png` });
       await page.keyboard.press("x");
       assert.equal(await page.evaluate(() => gameForQA.state.bombs), 1);
@@ -110,7 +89,7 @@ fs.mkdirSync(out, { recursive: true });
       assert.equal(await page.evaluate(() => gameForQA.state.spell.id), player);
       assert(await page.locator("[data-danmaku-bomb]").isDisabled());
       await page
-        .locator("#live2d-widget")
+        .locator("#float-arcade")
         .screenshot({ path: out + `/${player}-spell.png` });
       await page.keyboard.press("p");
       const t = await page.evaluate(() => gameForQA.state.time);
@@ -137,7 +116,7 @@ fs.mkdirSync(out, { recursive: true });
       });
       await page.waitForFunction(
         () =>
-          document.querySelector("#live2d-widget").dataset.danmakuState ===
+          document.querySelector("#site-arcade").dataset.danmakuState ===
           "over"
       );
       assert(await page.locator("[data-danmaku-retry]").isVisible());
@@ -237,29 +216,30 @@ fs.mkdirSync(out, { recursive: true });
     assert(autoRecords["alice:marisa:auto"] >= manualBest + 5000);
     await page.locator("[data-danmaku-menu]").click();
     await page.locator('[data-danmaku-challenge="patchouli"]').click();
-    assert.equal(
-      await page.locator("[data-live2d-dialogue-text]").textContent(),
-      pausedDialogue,
-      "The typewriter pauses during battle"
-    );
-    // Minimizing the Playground window to the taskbar pauses the battle.
-    await page.locator("[data-window-minimize]").click();
+    // Grabbing the arcade window's title bar (to drag it) pauses the battle.
+    await page.locator("#float-arcade [data-float-titlebar] h2").click();
     assert.equal(await page.evaluate(() => gameForQA.state.phase), "paused");
-    await page.locator("[data-window-task]").click();
     assert(await page.locator("[data-danmaku-resume]").isVisible());
     await page.locator("[data-danmaku-resume]").click();
     // Resizing pauses the battle; the paused arena must fit every width.
     for (const width of [320, 375, 600, 999, 1000, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(180);
-      await page.locator("#live2d-widget").scrollIntoViewIfNeeded();
+      // The game lays out from the window body, which may scroll vertically.
+      await page.locator("[data-danmaku-controls]").scrollIntoViewIfNeeded();
       const g = await page.evaluate(() => {
         const rect = (s) => document.querySelector(s).getBoundingClientRect(),
-          w = rect("#live2d-widget"),
+          body = document.querySelector("#float-arcade [data-float-body]"),
+          w = body.getBoundingClientRect(),
+          win = rect("#float-arcade"),
           c = rect("[data-danmaku-canvas]"),
           ctrl = rect("[data-danmaku-controls]");
         return {
-          overflow: document.documentElement.scrollWidth > innerWidth,
+          overflow:
+            document.documentElement.scrollWidth > innerWidth ||
+            body.scrollWidth > body.clientWidth + 1 ||
+            win.left < -1 ||
+            win.right > innerWidth + 1,
           inside:
             c.left >= w.left &&
             c.right <= w.right &&
@@ -281,33 +261,49 @@ fs.mkdirSync(out, { recursive: true });
       );
       if (width === 375)
         await page
-          .locator("#live2d-widget")
+          .locator("#float-arcade")
           .screenshot({ path: out + "/mobile-paused.png" });
     }
     await page.setViewportSize({ width: 600, height: 360 });
     await page.waitForTimeout(180);
-    // Short landscape: the full-window Playground arcade fits the viewport
-    // without page scrolling.
+    // Short landscape: the arcade window fills the screen and the arcade fits
+    // its body without scrolling.
+    const landscape = await page.evaluate(() => {
+      const view = document.querySelector(".vn-danmaku-view").getBoundingClientRect(),
+        body = document.querySelector("#float-arcade [data-float-body]"),
+        b = body.getBoundingClientRect(),
+        win = document.querySelector("#float-arcade").getBoundingClientRect();
+      return {
+        view: [view.top, view.bottom],
+        body: [b.top, b.bottom, body.scrollHeight, body.clientHeight],
+        win: [win.left, win.top, win.width, win.height],
+        // Full screen spans the layout viewport (the root's stable scrollbar
+        // gutter, when classic scrollbars show, stays outside it).
+        page: [innerWidth - 16, innerHeight],
+      };
+    });
     assert(
-      await page.evaluate(() => {
-        const view = document.querySelector(".vn-danmaku-view").getBoundingClientRect(),
-          widget = document.querySelector("#live2d-widget").getBoundingClientRect();
-        return (
-          view.top >= widget.top - 1 &&
-          view.bottom <= widget.bottom + 1 &&
-          widget.bottom <= innerHeight + 1 &&
-          document.documentElement.scrollHeight <= innerHeight + 1
-        );
-      }),
-      "short landscape arcade fits the Playground window"
+      landscape.view[0] >= landscape.body[0] - 1 &&
+        landscape.view[1] <= landscape.body[1] + 1 &&
+        landscape.body[2] <= landscape.body[3] + 1 &&
+        landscape.win[0] <= 1 && landscape.win[1] <= 1 &&
+        landscape.win[2] >= landscape.page[0] - 1 &&
+        Math.abs(landscape.win[3] - landscape.page[1]) <= 1,
+      "short landscape arcade fills the screen and fits its window: " +
+        JSON.stringify(landscape)
     );
+    // 閉じる closes the window and returns the radio to the page.
     await page.locator("[data-danmaku-exit]").click();
-    assert(await page.locator(".vn-main-view").isVisible());
+    await page.locator("#float-arcade").waitFor({ state: "hidden" });
+    assert.equal(await page.evaluate(() => SiteFloatWindow.isOpen("arcade")), false);
+    assert.equal(
+      await page.locator("#site-arcade").getAttribute("data-danmaku-state"),
+      "closed"
+    );
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.waitForTimeout(180);
-    assert.equal(await page.evaluate(() => modelAppForQA.ticker.started), true);
-    await page.reload();
-    await page.locator("[data-danmaku-open]").click();
+    // A fresh visit keeps the saved records.
+    await openArcade(page, base);
     await page.locator('[data-danmaku-player="alice"]').click();
     assert(
       Number(
@@ -319,23 +315,27 @@ fs.mkdirSync(out, { recursive: true });
     assert.deepEqual(errors, []);
     assert.deepEqual(bad, []);
     await page.close();
-    // The homepage has no companion: its #site-radio dock links to the arcade.
+    // The #site-radio dock opens the arcade window in place, without navigating.
     const home = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     home.on("pageerror", (e) => errors.push(e.message));
     await home.goto(base);
     assert.equal(await home.locator("#live2d-widget").count(), 0);
-    const radioLinks = home.locator("#site-radio nav.classic-radio-dock__links a");
-    assert.deepEqual(
-      await radioLinks.evaluateAll((items) =>
-        items.map((a) => new URL(a.href).pathname + new URL(a.href).search)
-      ),
-      ["/playground/?open=danmaku", "/playground/?open=weather"]
-    );
-    await radioLinks.first().click();
-    await home.waitForURL((url) => url.pathname === "/playground/");
+    assert.equal(await home.locator("#float-arcade:not([hidden])").count(), 0);
+    const homeUrl = home.url();
+    await home.locator('#site-radio [data-float-open="arcade"]').click();
+    await home.locator(ARCADE_VIEW).waitFor({ state: "visible" });
     await home.locator("[data-danmaku-lobby]").waitFor({ state: "visible" });
-    await home.waitForFunction(() => location.search === "");
-    assert.equal(await home.locator(".vn-main-view").isVisible(), false);
+    assert.equal(home.url(), homeUrl);
+    // The window's own close button also closes the arcade; reopening shows the lobby.
+    await home.locator("#float-arcade [data-float-close]").click();
+    await home.locator("#float-arcade").waitFor({ state: "hidden" });
+    await home.locator('#site-radio [data-float-open="arcade"]').click();
+    await home.locator("[data-danmaku-lobby]").waitFor({ state: "visible" });
+    // A former Playground link lands on the homepage with the arcade open.
+    await home.goto(new URL("playground/?open=danmaku", base).href);
+    await home.waitForURL((url) => url.pathname === "/" && url.search === "");
+    await home.locator(ARCADE_VIEW).waitFor({ state: "visible" });
+    await home.locator("[data-danmaku-lobby]").waitFor({ state: "visible" });
     await home.close();
     // The game works with blocked model CDN and localStorage, including real touch input.
     const mobile = await browser.newPage({
@@ -362,10 +362,15 @@ fs.mkdirSync(out, { recursive: true });
           "\nconst touchCreate = DanmakuEngine.create; DanmakuEngine.create = function(...args) { return window.touchGame = touchCreate(...args); };",
       });
     });
-    await mobile.goto(playground);
-    // The Playground companion appears even when storage is blocked.
-    assert(await mobile.locator("#live2d-widget").isVisible());
-    await mobile.locator("[data-danmaku-open]").click();
+    // The arcade window opens full screen even when storage is blocked.
+    await openArcade(mobile, base);
+    assert(
+      await mobile.locator("#float-arcade").evaluate((w) => {
+        const r = w.getBoundingClientRect();
+        return r.left <= 1 && r.width >= innerWidth - 16;
+      }),
+      "phones show the arcade window full screen"
+    );
     await mobile.locator('[data-danmaku-player="marisa"]').click();
     await mobile.locator('[data-danmaku-challenge="alice"]').click();
     await mobile.waitForFunction(() => touchGame.state.countdown <= 0);
@@ -409,13 +414,13 @@ fs.mkdirSync(out, { recursive: true });
         .evaluate((el) => el === document.activeElement)
     );
     await mobile
-      .locator("#live2d-widget")
+      .locator("#float-arcade")
       .screenshot({ path: out + "/mobile-touch.png" });
     await mobile.locator("[data-danmaku-pause]").click();
     assert(await mobile.locator("[data-danmaku-resume]").isVisible());
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: homepage radio link to the arcade, three live matchups, pickups/HUD, auto/keyboard takeover, separate records, keyboard/touch, pause/retry/results, reload, window minimize, seven widths, short landscape, blocked storage/CDN and L2D resume"
+      "PASS: radio dock opens the arcade window, old Playground link redirects, three live matchups, pickups/HUD, auto/keyboard takeover, separate records, keyboard/touch, pause/retry/results, fresh visit, title-bar pause, window close, seven widths, short landscape, blocked storage/CDN"
     );
   } finally {
     await browser.close();

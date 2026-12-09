@@ -99,7 +99,7 @@ async function selectStation(page, root, touch, forecasts) {
     const view = element.querySelector("[data-atlas-viewport]").getBoundingClientRect();
     const matrix = element.querySelector(".weather-map__overlay").getScreenCTM();
     // Start with a world coordinate and click its transformed on-screen pixel.
-    const coordinates = location.pathname.endsWith("/playground/")
+    const coordinates = element.closest("#float-weather")
       ? [[156, 49], [164, 58], [189, 61], [145, 40]]
       : [[212, 65], [194, 75], [175, 38], [200, 52]];
     for (const [x, y] of coordinates) {
@@ -133,7 +133,7 @@ async function selectStation(page, root, touch, forecasts) {
     const p = marker.transform.baseVal.getItem(0).matrix;
     return [p.e - 180, 90 - p.f];
   }));
-  assert.equal(projections.length, page.url().endsWith("/playground/") ? 1 : 2);
+  assert.equal(projections.length, 2, "the atlas and the weather window share one station");
   for (const [lon, lat] of projections) {
     assert(Math.abs(lon - longitude) < .015 && Math.abs(lat - latitude) < .015,
       "every view renders the selected forecast position");
@@ -141,7 +141,8 @@ async function selectStation(page, root, touch, forecasts) {
   const readings = await page.locator("[data-weather-temperature]").allTextContents();
   assert(readings.every(value => value === "26°C"), "all maps share the new observation");
   assert.equal(forecasts.length, count + 1, "a selection makes exactly one forecast request");
-  if (!touch && !page.url().endsWith("/playground/")) {
+  const inWindow = await root.evaluate(element => !!element.closest("#float-weather"));
+  if (!touch && !inWindow) {
     const viewport = root.locator("[data-atlas-viewport]");
     await viewport.press("Shift+ArrowLeft");
     assert.equal(await root.locator("[data-weather-cursor]").getAttribute("visibility"), "visible");
@@ -203,7 +204,8 @@ async function exerciseMap(page, root, native, touch, forecasts) {
     return text.getClientRects().length === 1;
   }), "the scale fits on one line even in a compact weather panel");
   if (shots) {
-    const name = native ? "visitors" : page.url().endsWith("/playground/") ? "standalone-weather" : "weather";
+    const inWindow = await root.evaluate(element => !!element.closest("#float-weather"));
+    const name = native ? "visitors" : inWindow ? "window-weather" : "weather";
     await page.screenshot({ path: path.join(shots, name + "-" + page.viewportSize().width + ".png") });
   }
   for (let i = 0; i < 4; i++) await viewport.press("=");
@@ -264,8 +266,9 @@ async function checkViewport(browser, touch) {
     await dialog.locator("#atlas-weather-tab").click();
     await exerciseMap(page, dialog.locator("#atlas-weather-panel [data-atlas-zoom]"), false, touch, forecasts);
     await dialog.locator(".visitor-map__close").click();
-    await page.locator('[data-vn-open="weather"]').click();
-    const monitor = page.locator("[data-weather-widget]");
+    await page.locator('#site-radio [data-float-open="weather"]').click();
+    const monitor = page.locator("#float-weather [data-weather-widget]");
+    await monitor.waitFor({ state: "visible" });
     await monitor.locator("[data-atlas-zoom-in]").click();
     await monitor.locator("[data-atlas-weather-open]").click();
     assert(await dialog.locator("#atlas-weather-panel").isVisible());
@@ -275,9 +278,9 @@ async function checkViewport(browser, touch) {
       "opening the larger atlas preserves the small map's zoom");
     assert.equal(vendorLoads, 1, "zooming and switching layers never records another visit");
 
-    await page.goto(site + "/playground/", { waitUntil: "domcontentloaded" });
-    await page.locator('[data-vn-open="weather"]').click();
-    const weather = page.locator("[data-weather-widget] [data-atlas-zoom]");
+    // The 天気観測 window's own terminal map, on the same page.
+    await monitor.locator("[data-atlas-zoom-out]").click();
+    const weather = monitor.locator("[data-atlas-zoom]");
     await exerciseMap(page, weather, false, touch, forecasts);
   } finally {
     await context.close();

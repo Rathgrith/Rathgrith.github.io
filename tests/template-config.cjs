@@ -198,8 +198,9 @@ let browser, server;
   assert(
     scripts.indexOf(scripts.find((src) => src.includes("site/assets.js"))) <
       scripts.indexOf(
-        scripts.find((src) => src.includes("companion/dialogue.js"))
-      )
+        scripts.find((src) => src.includes("weather/window.js"))
+      ),
+    "site/assets.js loads before the app windows that resolve asset URLs"
   );
   const manifest = await (await fetch(base + "images/site.webmanifest")).json();
   assert.equal(manifest.name, "A & B");
@@ -226,17 +227,14 @@ let browser, server;
     await page.locator(".gallery-container").getAttribute("data-original-dir"),
     "https://example.org/photographs/"
   );
-  await page.goto(base + "playground/");
-  await page.locator("[data-danmaku-open]").waitFor({ state: "visible" });
-  assert.deepEqual(await page.locator(".vn-cast img").evaluateAll(
-    (images) => images.map((image) => new URL(image.src).pathname).sort()
-  ), selectorIcons.slice().sort());
-  assert.equal(await page.title(), "Playground · A & B");
-  assert.equal(
-    await page.locator('script[src*="site/page-transition.js"]').count(),
-    0,
-    "Standalone uses its own shell"
-  );
+  // The retired Playground URL redirects within the project subpath, and its
+  // old arcade link opens the arcade window there.
+  await page.goto(base + "playground/?open=danmaku");
+  await page.waitForURL((url) => url.pathname === "/portfolio/");
+  await page
+    .locator("#site-arcade .vn-danmaku-view:not([hidden])")
+    .waitFor({ state: "visible", timeout: 15000 });
+  assert.equal(await page.title(), "A & B - Homepage");
   assert.equal(
     await page.evaluate(() => SiteAssets.url("/assets/example.svg")),
     "/portfolio/assets/example.svg"
@@ -254,7 +252,6 @@ let browser, server;
       await page.evaluate((id) => DanmakuScore.getTrack(id).src, id),
       "/portfolio/assets/music/danmaku/" + id + "-dbu.mp3"
     );
-  await page.locator("[data-danmaku-open]").click();
   // Exercise both renderer loaders, including their separate boss/player atlases.
   await page.evaluate(async () => {
     const a = document.createElement("canvas"),
@@ -295,7 +292,7 @@ let browser, server;
     "/portfolio/images/avatars/marisa-portrait.png"
   );
   console.log(
-    "PASS: customized project-subpath build, config switches, SEO/manifest, soft navigation, all game asset families and saved theme override"
+    "PASS: customized project-subpath build, config switches, SEO/manifest, soft navigation, /playground/ redirect, all game asset families and saved theme override"
   );
 })()
   .catch((error) => {

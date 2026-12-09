@@ -69,9 +69,10 @@
     {% include ascii-portraits.html %}
     {% include desktop-icons.html %}
     {% include taskbar.html %}
-    {% if site.classic.visitor_map_key and site.classic.visitor_map_key != empty %}{% include components/visitor-map.html %}
-    {%- comment -%} The atlas's Weather layer mirrors this hidden instrument (weather/widget.js). {%- endcomment -%}
-    <div hidden data-weather-source>{% include weather-widget.html %}</div>{% endif %}
+    {% if site.classic.visitor_map_key and site.classic.visitor_map_key != empty %}{% include components/visitor-map.html %}{% endif %}
+    {%- comment -%} The weather instrument (weather/widget.js): the 天気観測 window
+         shows it, and the visitor map's atlas mirrors it. {%- endcomment -%}
+    <div hidden data-weather-source>{% include weather-widget.html %}</div>
     {% include components/media-preview.html %}
     {% include components/control-icons.html %}
     {% include scripts.html %}

@@ -3,6 +3,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { openArcade } = require("./helpers/open-arcade.cjs");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 const source = (name) =>
   fs.readFileSync(path.join(__dirname, "../assets/js", name), "utf8");
@@ -62,8 +63,7 @@ function instrumentation(global) {
             body: source("danmaku/arcade.js"),
           })
         );
-        await page.goto(new URL("playground/", base).href);
-        await page.locator("[data-danmaku-open]").click();
+        await openArcade(page, base);
         if (mode === "flower")
           await page.locator('[data-danmaku-game-mode="flower"]').click();
         await page.locator('[data-danmaku-player="alice"]').click();

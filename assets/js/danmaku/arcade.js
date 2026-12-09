@@ -542,7 +542,6 @@
     view.hidden = true;
     root.dataset.danmakuState = "closed";
     hooks.activate(false);
-    root.querySelector("[data-danmaku-open]").focus({ preventScroll: true });
   }
   function start(enemyId) {
     if (!cast[enemyId] || !active) return;
@@ -603,11 +602,6 @@
       if (active && game) renderer.draw(game.state);
     });
     canvas.focus({ preventScroll: true });
-    // A docked homepage widget and its mixer fit together. Bringing only its
-    // canvas to the viewport edge can leave the controls on the other side.
-    if (!document.body.classList.contains("playground-page") && root.offsetHeight <= window.innerHeight)
-      root.scrollIntoView({block:"center", inline:"nearest", behavior:"instant"});
-    else canvas.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
     q("[data-danmaku-announcement]").textContent =
       cast[enemyId].name + "に挑戦。自機は" + cast[playerId].name;
     // Local sprites may finish decoding during the countdown; gameplay never awaits a CDN.
@@ -654,18 +648,13 @@
     }
     if (game && renderer) renderer.draw(game.state);
   }
-  function mount(widget, callbacks) {
+  // mount(host, hooks): the arcade fills host (the 弾幕遊戯 window,
+  // danmaku/window.js). hooks: character() → the default pilot, activate(on)
+  // while a run is open, close() to leave, titlebar → the window's caption.
+  function mount(host, callbacks) {
     if (root) return;
-    root = widget;
+    root = host;
     hooks = callbacks;
-    var entry = document.createElement("button");
-    entry.type = "button";
-    entry.className = "vn-arcade-entry";
-    entry.dataset.danmakuOpen = "";
-    entry.innerHTML =
-      '<span aria-hidden="true">✦</span> 弾幕に挑戦 <span aria-hidden="true">▸</span>';
-    root.querySelector(".vn-weather-strip").before(entry);
-    entry.addEventListener("click", open);
     view = document.createElement("section");
     view.className = "vn-danmaku-view";
     view.hidden = true;
@@ -673,7 +662,7 @@
     view.setAttribute("aria-label", "弾幕遊戯");
     var ids = Object.keys(cast);
     view.innerHTML =
-      '<header class="danmaku-header"><strong data-danmaku-heading>弾幕遊戯</strong><button type="button" data-danmaku-exit>会話へ</button></header>' +
+      '<header class="danmaku-header"><strong data-danmaku-heading>弾幕遊戯</strong><button type="button" data-danmaku-exit>閉じる</button></header>' +
       '<div class="danmaku-lobby" data-danmaku-lobby><div class="danmaku-game-modes" role="group" aria-label="遊戯の種類"><button type="button" data-danmaku-game-mode="score" aria-pressed="true" aria-labelledby="danmaku-score-title" aria-describedby="danmaku-score-rules"><strong id="danmaku-score-title">スコアアタック</strong><small id="danmaku-score-rules">遠征・素材回収と機体改造</small></button><button type="button" data-danmaku-game-mode="flower" aria-pressed="false" aria-labelledby="danmaku-flower-title" aria-describedby="danmaku-flower-rules"><strong id="danmaku-flower-title">花映塚式対戦</strong><small id="danmaku-flower-rules">対CPU・2本先取</small></button></div><div class="danmaku-loadout"><section class="danmaku-hangar"><h3>自機を選ぶ</h3><div class="danmaku-pilots">' +
       ids
         .map(function (id) {
@@ -720,8 +709,8 @@
       '<section class="danmaku-draft" data-run-draft role="dialog" aria-modal="true" aria-labelledby="run-draft-title" hidden><div><h3 id="run-draft-title">改造をひとつ選ぶ</h3><p data-run-build></p><div data-run-choices></div><button type="button" data-run-back>あとで選ぶ</button></div></section><section class="danmaku-round-panel" data-danmaku-round hidden aria-label="一曲終了"><div class="danmaku-round-dialogue"><span class="danmaku-round-portrait" data-danmaku-round-portrait aria-hidden="true"></span><div><h3 data-danmaku-round-title></h3><p data-danmaku-round-line></p></div></div><p data-danmaku-round-score></p><button type="button" data-danmaku-round-next>もう一戦</button><button type="button" data-danmaku-round-finish>ここで終わる</button></section>' +
       '<div class="danmaku-overlay" data-danmaku-overlay hidden><h3 data-danmaku-overlay-title></h3><p data-danmaku-result></p><button type="button" data-danmaku-resume>続ける</button><button type="button" data-danmaku-retry>もう一度</button><button type="button" data-danmaku-menu>相手を選ぶ</button></div></div>' +
       '<div class="danmaku-controls" data-danmaku-controls><button type="button" data-danmaku-slow aria-pressed="false">低速</button><button type="button" data-flower-charge aria-pressed="false" hidden>溜め Z</button><button type="button" data-danmaku-bomb>霊撃 X</button><button type="button" data-danmaku-auto aria-pressed="false">自動</button><button type="button" data-danmaku-pause>一時停止</button></div></div><span class="visually-hidden" data-danmaku-announcement aria-live="polite" aria-atomic="true"></span>';
-    root.querySelector("[data-companion-content]").appendChild(view);
-    // Battle audio defaults on; the arcade only runs on the Playground page.
+    root.appendChild(view);
+    // Battle audio defaults on; it unlocks only on a real interaction.
     audio = DanmakuAudio.create(view, { enabled: true });
     canvas = q("[data-danmaku-canvas]");
     new ResizeObserver(resizeCanvas).observe(q("[data-danmaku-canvas-wrap]"));
@@ -731,7 +720,7 @@
       if (b.hasAttribute("data-run-draft-open")) openDraft();
       if (b.dataset.runPick) leaveDraft(b.dataset.runPick);
       if (b.hasAttribute("data-run-back")) leaveDraft();
-      if (b.hasAttribute("data-danmaku-exit")) close();
+      if (b.hasAttribute("data-danmaku-exit")) hooks.close();
       if (b.dataset.danmakuGameMode && !game) {
         battleMode = b.dataset.danmakuGameMode;
         renderSelection();
@@ -961,9 +950,7 @@
       if (document.hidden) pause();
     });
     document.addEventListener("site:before-content-replace", pause);
-    root
-      .querySelector("[data-companion-titlebar]")
-      .addEventListener("pointerdown", pause);
+    if (hooks.titlebar) hooks.titlebar.addEventListener("pointerdown", pause);
     view.addEventListener("focusout", function (e) {
       if (!view.contains(e.relatedTarget)) pause();
     });
@@ -976,6 +963,8 @@
   }
   window.CompanionDanmaku = {
     mount: mount,
+    open: open,
+    close: close,
     setVisible: function (value) {
       visible = value;
       if (audio) audio.setVisible(value);

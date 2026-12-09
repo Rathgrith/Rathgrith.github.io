@@ -41,11 +41,17 @@ header:
     url: /gallery/
     page: gallery
     icon: gallery.svg
-  - title: Playground
-    url: /playground/
-    full_navigation: true
-    icon: playground.svg
   - title: CV
     url: /assets/resume.pdf
     preview: pdf
     icon: address_book_card_copy-1.png
+
+# Apps open as floating windows (site/float-window.js) from the desktop icons,
+# the Start menu and the radio dock.
+apps:
+  - title: 弾幕遊戯
+    open: arcade
+    icon: arcade.svg
+  - title: 天気観測
+    open: weather
+    icon: weather.svg

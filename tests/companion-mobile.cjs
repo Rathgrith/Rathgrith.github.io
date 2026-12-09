@@ -1,7 +1,8 @@
 /* Phone radio dock: regular pages load no companion; #site-radio sits in
    [data-radio-dock-mobile] after the document, keeps its controls reachable,
-   links into /playground/?open=…, moves to the desktop rail and back, and
-   survives soft navigation as one node. */
+   opens the arcade / weather floating windows ([data-float-open]) in place
+   (full screen on phones), moves to the desktop rail and back, and survives
+   soft navigation as one node. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -75,11 +76,10 @@ fs.mkdirSync(out, { recursive: true });
         control + " is an unobstructed touch target"
       );
     }
-    const links = await radio.locator(".classic-radio-dock__links a").evaluateAll((anchors) =>
-      anchors.map((a) => new URL(a.href).pathname + new URL(a.href).search)
+    const apps = await radio.locator(".classic-radio-dock__links [data-float-open]").evaluateAll((buttons) =>
+      buttons.map((button) => button.dataset.floatOpen)
     );
-    const root = new URL(base).pathname;
-    assert.deepEqual(links, [root + "playground/?open=danmaku", root + "playground/?open=weather"]);
+    assert.deepEqual(apps, ["arcade", "weather"]);
     await p.screenshot({ path: out + "/mobile-bottom.png" });
 
     // Crossing the desktop breakpoint moves the same dock into the rail and back.
@@ -109,15 +109,25 @@ fs.mkdirSync(out, { recursive: true });
         .evaluate((e) => e.parentElement.hasAttribute("data-mobile-page-index"))
     );
 
-    // The arcade link opens the Playground with the arcade showing.
-    await radio.locator('.classic-radio-dock__links a[href*="open=danmaku"]').tap();
-    await p.waitForURL("**/playground/**");
-    await p.locator(".vn-danmaku-view").waitFor({ state: "visible" });
-    await p.waitForFunction(() => !location.search);
-    assert.equal(modelRequests > 0, true, "The Playground itself loads the model");
+    // The arcade button opens the arcade window full screen, without leaving the page.
+    const arcadeButton = radio.locator('.classic-radio-dock__links [data-float-open="arcade"]');
+    await arcadeButton.tap();
+    await p.locator("#site-arcade .vn-danmaku-view:not([hidden])").waitFor({ state: "visible", timeout: 15000 });
+    assert.equal(new URL(p.url()).href, base, "the arcade opens in place");
+    const win = await p.locator("#float-arcade").evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, width: innerWidth };
+    });
+    assert(Math.abs(win.left) <= 1 && Math.abs(win.right - win.width) <= 1 && Math.abs(win.top) <= 1,
+      "a phone shows the arcade window full screen: " + JSON.stringify(win));
+    await p.locator("#float-arcade [data-float-close]").tap();
+    await p.locator("#float-arcade").waitFor({ state: "hidden" });
+    await p.waitForFunction(() => document.activeElement?.matches('#site-radio [data-float-open="arcade"]'));
+    assert.equal(await p.locator("#site-radio").count(), 1);
+    assert.equal(modelRequests, 0, "No page fetches a Live2D model");
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: phone radio dock after the article with no companion or model load, reachable play/mute/prev/next, Playground deep links, breakpoint moves and one persistent dock across navigation"
+      "PASS: phone radio dock after the article with no companion or model load, reachable play/mute/prev/next, full-screen arcade window from the dock, breakpoint moves and one persistent dock across navigation"
     );
   } finally {
     await b.close();

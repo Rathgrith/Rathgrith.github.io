@@ -1,6 +1,6 @@
 # Reusing the classic template
 
-The academic content, visual theme and Playground runtime are separate. You can change profile information and navigation without editing JavaScript, and change component styling without changing dialogue or game rules. The defaults reproduce the current homepage.
+The academic content, visual theme and the radio/app windows are separate. You can change profile information and navigation without editing JavaScript, and change component styling without changing game rules. The defaults reproduce the current homepage.
 
 ## Start with site information
 
@@ -29,13 +29,13 @@ classic:
 
 Jekyll merges custom configuration files, so a local override can contain only the keys you want to change. Restart `jekyll serve` after configuration changes. `default_character` accepts `alice`, `marisa` or `patchouli`; an invalid value falls back to Alice, and a visitor's saved selection takes precedence.
 
-`home_loading: false` removes both the homepage loading screen and its script. `math: false` omits MathJax. `runtime: false` omits the uptime footer and its timer. These are independent of Playground, which keeps its own character-loading state. Existing pages can opt out of the homepage loader with `disable_home_loading: true` in front matter. The Playground is a separate full-page app at `/playground/`; other pages carry only the radio dock.
+`home_loading: false` removes both the homepage loading screen and its script. `math: false` omits MathJax. `runtime: false` omits the uptime footer and its timer. Existing pages can opt out of the homepage loader with `disable_home_loading: true` in front matter. The Playground is a separate full-page app at `/playground/`; other pages carry only the radio dock.
 
 `site_started_at` controls the uptime date; remove or replace the original author's date and commit when reusing the site. Optional contact fields remain in the author profile include for compatibility; empty entries produce no link.
 
 ## Visitor map
 
-**Visitor map** opens the Visitors tab of the World atlas from the profile card or the Options menu. The Weather tab displays the current Playground observing station and shares its forecast request and cache. The Visitors tab uses this site’s MapMyVisitors widget key. For a different site, obtain its own key from the [MapMyVisitors widget setup](https://mapmyvisitors.com/add). Set `classic.visitor_map_key` to an empty string to remove the widget and both entries.
+**Visitor map** opens the Visitors tab of the World atlas from the profile card or the Options menu. The Weather tab displays the 天気観測 window's observing station and shares its forecast request and cache. The Visitors tab uses this site’s MapMyVisitors widget key. For a different site, obtain its own key from the [MapMyVisitors widget setup](https://mapmyvisitors.com/add). Set `classic.visitor_map_key` to an empty string to remove the widget and both entries.
 
 Set `classic.visitor_map_host` to the public hostname and `classic.visitor_map_report` to that site’s public MapMyVisitors report URL. The widget loads once on that host. Local builds and preview hosts display the themed map without counting a visit.
 
@@ -47,16 +47,15 @@ For a 30-day view, open the provider’s statistics report and select **Last 30 
 | --- | --- |
 | Biography, education, publications and other homepage sections | `_pages/about.md` |
 | Header tabs and in-page index | `_data/navigation.yml` (`header` and `main`) |
-| Header character icons, profile portraits, Live2D model URLs | `_data/characters.yml` |
+| Header character icons and profile portraits | `_data/characters.yml` |
 | Gallery collections and captions | `_data/gallery_groups.yml`, `_data/gallery_captions.yml` |
 | Gallery introduction and page structure | `assets/gallery.html` |
 | Theme colors, wallpaper and fonts | `assets/css/theme.css` |
 | Component styles and responsive behavior | See [style ownership](architecture.md#style-ownership) |
-| Dialogue topics, branches, friend remarks and readings | `assets/js/data/companion-*.js` (see [companion guide](companion.md)) |
 | Radio catalog, LRC metadata and cue points | `assets/js/companion/data/radio-catalog.js` |
 | Battle music timing and spell phases | `assets/js/danmaku/score.js` (see [game guide](danmaku.md)) |
 
-Header items accept `title`, `url`, optional `icon` (a filename in `assets/images/icons/16/`), optional `page` for current-page highlighting, and `full_navigation: true` when crossing into another page shell. Keep Playground's full-navigation flag. The section index uses the `main` entries with `/#section-id` URLs; those IDs must exist in the homepage content.
+Header items accept `title`, `url`, optional `icon` (a filename in `assets/images/icons/16/`), and optional `page` for current-page highlighting. `apps` entries (`title`, `open`: `arcade` or `weather`, `icon`) appear as desktop icons and Start menu items that open the app windows. The section index uses the `main` entries with `/#section-id` URLs; those IDs must exist in the homepage content.
 
 The three character IDs are also used by palettes, conversations, save data, scene art and games. Replacing an existing portrait or model URL is configurable; adding a fourth character requires those corresponding modules and art. Models need the existing Cubism expression/pose conventions. The header, theme menu and conversation cast share each character’s configured icon. The bundled 32px pixel portraits also appear in the arcade opponent picker. In-game sprites and the large profile illustrations use their own assets. The full-size profile link uses `portrait`. The optional `portrait_preview` prefix points to WebP copies at `-160.webp`, `-320.webp`, `-640.webp` and `-960.webp`. Remove that setting to display the configured original directly.
 
@@ -68,7 +67,7 @@ Set `gallery.originals_url` to the folder containing your full-size images, endi
 
 ## Project-subpath hosting
 
-Shared template links, script/style URLs, portraits, the manifest and canonical URLs use Jekyll's `relative_url` / `absolute_url` filters. Dynamic companion icons, battle sprites and battle MP3s use the mount path supplied to `site/assets.js`. Font and scene CSS URLs are relative to their stylesheet. There is no need to set an HTML `<base>` element.
+Shared template links, script/style URLs, portraits, the manifest and canonical URLs use Jekyll's `relative_url` / `absolute_url` filters. Dynamic character icons, battle sprites and battle MP3s use the mount path supplied to `site/assets.js`. Font and scene CSS URLs are relative to their stylesheet. There is no need to set an HTML `<base>` element.
 
 Use the same pattern when adding content:
 
@@ -83,7 +82,7 @@ New runtime code can use `SiteAssets.url('/assets/images/example.png')`. It pref
 
 `_data/frontend.yml` is the ordered asset manifest for the two page shells. `_includes/asset-scripts.html` renders script tags and local asset-base attributes, while `_includes/frontend-context.html` resolves shared configuration and the cache version once. The standalone shell omits the homepage/gallery styles and navigation scripts. Preserve dependency order when adding modules; the manifest is deliberately a plain list, not a bundler or automatic dependency resolver.
 
-Homepage/Gallery navigation retains the singleton Playground and swaps only `#main`. Initialize page-owned UI on `site:content-updated`, release listeners or overlays on `site:before-content-replace`, and never duplicate the companion or its audio contexts. Full navigation is required for a different page shell. Motion tokens live in `theme.css`; shared transitions live in `motion.css`, loaded last in both shells. Honor `prefers-reduced-motion`, avoid animating text/canvas scale and reserve layout space before media decode.
+Soft navigation keeps the radio dock and any open app windows and swaps only `#main`. Initialize page-owned UI on `site:content-updated`, release listeners or overlays on `site:before-content-replace`, and never duplicate the radio or the app windows and their audio contexts. Full navigation is required for a different page shell. Motion tokens live in `theme.css`; shared transitions live in `motion.css`, loaded last in both shells. Honor `prefers-reduced-motion`, avoid animating text/canvas scale and reserve layout space before media decode.
 
 ## Verification and publication
 

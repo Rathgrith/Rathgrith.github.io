@@ -1,4 +1,5 @@
-/* Homepage entrance (prayer progress bar, minimum and bounded deadline, keyboard and script-free fallbacks) and the standalone Playground model loader. */
+/* Homepage entrance (prayer progress bar, minimum and bounded deadline, keyboard and script-free fallbacks),
+   and the retired /playground/ URL redirecting to the homepage (?open=danmaku opens the arcade window). */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -40,31 +41,6 @@ async function checkGraphic(page, host, reduced) {
   if (reduced) assert.equal(after.n, before.n, "reduced motion shows a still bar");
   else assert(after.n > before.n && after.fill > before.fill, "the bar fills while waiting");
 }
-async function checkFastModel(page) {
-  // Use the same status notifications the model promise sends while the SDK request is held.
-  const stage = page.locator("[data-companion-stage]");
-  // Let initial layout and visibility notifications settle before simulating a completed request.
-  await page.clock.runFor(150);
-  await page.evaluate(() => {
-    SiteCompanion.setReady("error");
-    SiteCompanion.setReady("loading");
-    SiteCompanion.setReady("ready");
-    const loader = document.querySelector("#live2d-widget .prayer-loader");
-    window.__fillAtReveal = null;
-    new MutationObserver(() => {
-      if (window.__fillAtReveal || document.querySelector("#live2d-widget").classList.contains("is-loading")) return;
-      window.__fillAtReveal = [Number(loader.style.getPropertyValue("--filled")),
-        Number(getComputedStyle(loader).getPropertyValue("--count"))];
-    }).observe(document.querySelector("#live2d-widget"), { attributes: true, attributeFilter: ["class"] });
-  });
-  await page.clock.runFor(299);
-  assert.equal(await stage.getAttribute("aria-busy"), "true", "a cached model still shows its loader briefly");
-  await page.clock.runFor(800);
-  assert.equal(await stage.getAttribute("aria-busy"), "false", "a ready model appears once the bar completes");
-  const [filled, count] = await page.evaluate(() => window.__fillAtReveal);
-  assert.equal(filled, count, "the bar is full when the model appears");
-}
-
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   const errors = [];
@@ -85,14 +61,8 @@ async function checkFastModel(page) {
       // Inspect the entrance at deterministic points within its actual 0.9s lifetime.
       await pauseClock(page);
       // Delay the local portrait indefinitely (the homepage must still dismiss
-      // by its bounded deadline) and hold the Playground's remote model loader.
+      // by its bounded deadline).
       await page.route("**/images/avatars/alice-portrait-*.webp", () => {});
-      let failModel;
-      const heldModel = new Promise(resolve => { failModel = resolve; });
-      await page.route("**/live2dcubismcore.min.js", async route => {
-        await heldModel;
-        await route.abort();
-      });
       await page.goto(base, { waitUntil: "domcontentloaded" });
       const overlay = page.locator("#home-loading-screen");
       assert(await overlay.isVisible(), "the entrance is shown on a fresh homepage load");
@@ -130,27 +100,7 @@ async function checkFastModel(page) {
         const fills = await page.evaluate(() => window.__homeFill);
         assert.equal(fills[fills.length - 1], 20, "the entrance bar completes before it is dismissed");
       }
-      // The homepage no longer loads the companion at all; its model loader
-      // lives on the standalone Playground.
       assert.equal(await page.locator("#live2d-widget").count(), 0, "the homepage has no companion window");
-      assert.equal(await page.evaluate(() => typeof window.SiteCompanion), "undefined");
-
-      // A direct Playground visit has no homepage overlay; the model loader
-      // shows the same bar while the SDK request is held.
-      await page.goto(new URL("playground/", base).href, { waitUntil: "domcontentloaded" });
-      const model = page.locator("#live2d-widget.is-loading .companion-load-status");
-      await model.waitFor({ state: "visible" });
-      assert.equal(await page.locator("#home-loading-screen").count(), 0);
-      assert.equal(await model.locator("[data-vn-load-label]").textContent(), "少女祈祷中…");
-      await checkGraphic(page, model, options.reducedMotion === "reduce");
-      await model.screenshot({ path: out + "/playground-prayer-" + options.width + ".png" });
-      if (options.width === 390) await checkFastModel(page);
-      failModel();
-      const errorPanel = page.locator("#live2d-widget.has-live2d-error .companion-load-status");
-      await errorPanel.waitFor();
-      assert(await errorPanel.locator(".prayer-loader__bar").isHidden());
-      assert.equal(await errorPanel.locator("[data-vn-load-label]").textContent(), "接続できませんでした");
-      assert(await errorPanel.locator("[data-vn-retry]").isVisible());
       await page.close();
     }
     for (const readyAt of [0, 600]) {
@@ -215,9 +165,23 @@ async function checkFastModel(page) {
         .evaluate((el) => getComputedStyle(el).pointerEvents),
       "none"
     );
+    // The retired Playground URL lands on the homepage; its old arcade link
+    // opens the arcade window there.
+    const legacy = await browser.newPage({ reducedMotion: "reduce" });
+    legacy.on("pageerror", (e) => errors.push(e.message));
+    await legacy.goto(new URL("playground/", base).href);
+    await legacy.waitForURL((url) => url.pathname === new URL(base).pathname);
+    assert.equal(new URL(legacy.url()).search, "");
+    assert.equal(await legacy.locator("#float-arcade").count(), 0, "a bare redirect opens no window");
+    await legacy.goto(new URL("playground/?open=danmaku", base).href);
+    await legacy.waitForURL((url) => url.pathname === new URL(base).pathname);
+    await legacy.locator("#site-arcade .vn-danmaku-view:not([hidden])").waitFor({ timeout: 15000 });
+    assert(await legacy.locator("#float-arcade").isVisible(), "?open=danmaku lands with the arcade window open");
+    await legacy.waitForFunction(() => location.search === "");
+    await legacy.close();
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: themed progress bar that fills while waiting and always completes before dismissal, still reduced-motion bar, no companion on the homepage, standalone Playground model loader, error and retry, 0.3s minimum, 0.9s bounded entrance, keyboard dismissal and script-free fallback"
+      "PASS: themed progress bar that fills while waiting and always completes before dismissal, still reduced-motion bar, no companion on the homepage, 0.3s minimum, 0.9s bounded entrance, keyboard dismissal, script-free fallback and /playground/ redirects to the homepage (arcade window for ?open=danmaku)"
     );
   } finally {
     await browser.close();

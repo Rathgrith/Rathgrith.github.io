@@ -79,8 +79,7 @@ html[data-document-transition] {
   }
 }
 
-.classic-document[data-document-entry]::before,
-.playground-page .companion-titlebar::after {
+.classic-document[data-document-entry]::before {
   content: "";
   position: absolute;
   inset: 1px 2px auto;
@@ -110,32 +109,6 @@ html[data-document-transition] {
   }
   .document-entry-heading {
     animation: classic-document-title var(--motion-panel) var(--motion-ease);
-  }
-}
-
-/* The standalone stage keeps its canvas fixed. Starting styles run only when
-   the title bar first appears, including when the model is still loading. */
-.playground-page .companion-titlebar {
-  position: relative;
-}
-.playground-page .companion-titlebar::after {
-  clip-path: inset(0);
-}
-@media screen and (prefers-reduced-motion: no-preference) {
-  .playground-page .companion-titlebar::after {
-    transition: clip-path var(--motion-panel) var(--motion-ease), opacity 90ms linear 150ms;
-  }
-  .playground-page .companion-title {
-    transition: transform var(--motion-panel) var(--motion-ease);
-  }
-  @starting-style {
-    .playground-page .companion-titlebar::after {
-      clip-path: inset(0 0 0 90%);
-      opacity: 1;
-    }
-    .playground-page .companion-title {
-      transform: translateX(8px);
-    }
   }
 }
 

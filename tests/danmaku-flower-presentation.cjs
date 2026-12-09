@@ -1,6 +1,7 @@
 /* Exercise card rendering, not just the headless rules: a render exception stops RAF. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
+const { openArcade } = require("./helpers/open-arcade.cjs");
 const fs = require("node:fs");
 const out = process.env.QA_OUTPUT || require("node:path").join(require("node:os").tmpdir(), "flower-presentation");
 fs.mkdirSync(out, { recursive: true });
@@ -21,10 +22,7 @@ fs.mkdirSync(out, { recursive: true });
           "\nconst originalCreate=DanmakuFlower.create;DanmakuFlower.create=(...args)=>window.flowerGame=originalCreate(...args);",
       });
     });
-    await p.goto(
-      (process.env.PREVIEW_URL || "http://127.0.0.1:4100/") + "playground/"
-    );
-    await p.locator("[data-danmaku-open]").click();
+    await openArcade(p, process.env.PREVIEW_URL || "http://127.0.0.1:4100/");
     await p.locator('[data-danmaku-game-mode="flower"]').click();
     await p.locator('[data-danmaku-player="patchouli"]').click();
     await p.locator('[data-danmaku-challenge="alice"]').click();

@@ -11,7 +11,7 @@
 </script>
 
 <script>
-  // The palettes (site/character-theme.js) and the Playground's models.
+  // The palettes (site/character-theme.js).
   window.__siteCharacters = {
     defaultCharacter: {{ classic_character | jsonify }},
     characters: {{ site.data.characters | jsonify }}
@@ -35,15 +35,9 @@
 
 <!-- Start the local UI fonts before optional remote widgets request their assets. -->
 <link rel="preload" href="{{ '/assets/fonts/system/w95fa.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
-{% if page.layout == 'playground' %}
-<link rel="preload" href="{{ '/assets/fonts/fusion-pixel/fusion-pixel-12px-proportional-ja.ttf.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
-{% else %}
 <link rel="preload" href="{{ '/assets/fonts/fa-solid-900.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{ '/assets/fonts/fa-brands-400.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
-{% endif %}
-<!-- Order is shared with the standalone shell in _data/frontend.yml. -->
 {% assign stylesheets = site.data.frontend.site_styles %}
-{% if page.layout == 'playground' %}{% assign stylesheets = site.data.frontend.playground_styles %}{% endif %}
 {% for stylesheet in stylesheets %}<link rel="stylesheet" href="{{ '/assets/css/' | append: stylesheet | relative_url }}?v={{ asset_version | url_encode }}">
 {% endfor %}
 <meta http-equiv="cleartype" content="on">

@@ -1,8 +1,12 @@
 {% include asset-scripts.html assets=site.data.frontend.shared_scripts %}
-{% unless page.layout == 'playground' %}{% include asset-scripts.html assets=site.data.frontend.site_scripts %}{% endunless %}
-{%- assign weather_needed = false -%}
-{%- if page.layout == 'playground' -%}{%- assign weather_needed = true -%}{%- endif -%}
-{%- if site.classic.visitor_map_key and site.classic.visitor_map_key != '' -%}{%- assign weather_needed = true -%}{%- endif -%}
-{% if weather_needed %}{% include asset-scripts.html assets=site.data.frontend.weather_scripts %}{% endif %}
-{% if page.layout == 'playground' %}{% include asset-scripts.html assets=site.data.frontend.companion_scripts %}{% else %}{% include asset-scripts.html assets=site.data.frontend.radio_scripts %}{% endif %}
-{% unless page.layout == 'playground' %}{% include asset-scripts.html assets=site.data.frontend.navigation_scripts %}{% endunless %}
+{% include asset-scripts.html assets=site.data.frontend.site_scripts %}
+{% include asset-scripts.html assets=site.data.frontend.weather_scripts %}
+{% include asset-scripts.html assets=site.data.frontend.radio_scripts %}
+{%- comment -%} The arcade's scripts load when its window first opens (danmaku/window.js). {%- endcomment -%}
+<script type="application/json" id="arcade-scripts">[
+{%- for asset in site.data.frontend.arcade_scripts -%}
+{"src": {{ asset.path | relative_url | append: "?v=" | append: asset_version | jsonify }}{% if asset.attribute %}, "attribute": {{ asset.attribute | jsonify }}, "base": {{ asset.base | relative_url | jsonify }}{% endif %}}{% unless forloop.last %},{% endunless %}
+{%- endfor -%}
+]</script>
+<script src="{{ site.data.frontend.arcade_window | relative_url }}?v={{ asset_version | url_encode }}"></script>
+{% include asset-scripts.html assets=site.data.frontend.navigation_scripts %}

@@ -1,6 +1,27 @@
 ---
-layout: playground
-title: Playground
+layout: null
 permalink: /playground/
-description: A Touhou-inspired playground with Live2D conversations, a music radio and danmaku challenges.
+sitemap: false
 ---
+<!doctype html>
+{%- comment -%} The Playground page is retired: its arcade and weather open as
+     windows on any page. Old links land on the homepage; ?open=arcade|weather
+     (and the former ?open=danmaku) still open a window there. {%- endcomment -%}
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Playground</title>
+<link rel="canonical" href="{{ '/' | absolute_url }}">
+<meta http-equiv="refresh" content="0; url={{ '/' | relative_url }}">
+<script>
+  (function () {
+    var params = new URLSearchParams(location.search);
+    if (params.get("open") === "danmaku") params.set("open", "arcade");
+    var query = params.toString();
+    location.replace({{ '/' | relative_url | jsonify }} + (query ? "?" + query : "") + location.hash);
+  })();
+</script>
+</head>
+<body><p><a href="{{ '/' | relative_url }}">Home</a></p></body>
+</html>

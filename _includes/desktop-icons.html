@@ -1,6 +1,6 @@
 {%- comment -%}
-  Win98 desktop icons, shown when the window is minimized: the header pages and
-  the profile links that have a pixel icon. Single click selects, double click
+  Win98 desktop icons: the header pages, the apps (floating windows, see
+  site/float-window.js) and the profile links that have a pixel icon. Single click selects, double click
   (Enter, or one tap on touch) opens; see window-chrome.js.
 {%- endcomment -%}
 <nav class="classic-desktop" aria-label="Desktop">
@@ -8,6 +8,12 @@
   <a class="classic-desktop__icon" href="{{ link.url | relative_url }}">
     <img src="{{ '/assets/images/icons/16/' | append: link.icon | relative_url }}" alt="" width="32" height="32">
     <span>{{ link.title | escape }}</span>
+  </a>
+  {%- endfor -%}
+  {%- for app in site.data.navigation.apps -%}
+  <a class="classic-desktop__icon" href="{{ '/' | relative_url }}?open={{ app.open | url_encode }}" data-float-open="{{ app.open | escape }}">
+    <img src="{{ '/assets/images/icons/16/' | append: app.icon | relative_url }}" alt="" width="32" height="32">
+    <span>{{ app.title | escape }}</span>
   </a>
   {%- endfor -%}
   {%- assign author = site.author -%}

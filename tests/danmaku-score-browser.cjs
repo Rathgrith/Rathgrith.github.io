@@ -3,8 +3,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
-// The arcade only exists in the standalone Playground window.
-const playground = new URL("playground/", base).href;
+// The arcade lives in the 弾幕遊戯 float window on every page.
+const { openArcade } = require("./helpers/open-arcade.cjs");
 const out =
   process.env.QA_OUTPUT || require("node:os").tmpdir() + "/danmaku-score";
 fs.mkdirSync(out, { recursive: true });
@@ -19,7 +19,7 @@ fs.mkdirSync(out, { recursive: true });
     await page.route(base + "score-test", (r) =>
       r.fulfill({
         contentType: "text/html",
-        body: `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/assets/css/companion.css"><style>body{margin:20px;background:#111a28;color:#ddd;font:14px 'Fusion Pixel';}#cards{display:grid;grid-template-columns:repeat(3,320px);gap:18px;}figure{margin:0}canvas{width:320px;height:480px}figcaption{height:38px;line-height:18px}#flights{margin-top:28px}#flights img{width:1080px;height:288px;image-rendering:pixelated}header{display:flex;width:1080px;}header span{width:120px;text-align:center}</style><div id="cards"></div><div id="flights"></div><script src="/assets/js/danmaku/score.js"></script><script src="/assets/js/danmaku/patterns-alice.js"></script><script src="/assets/js/danmaku/patterns-marisa.js"></script><script src="/assets/js/danmaku/patterns-patchouli.js"></script><script src="/assets/js/danmaku/patterns.js"></script><script src="/assets/js/danmaku/scroll.js"></script><script src="/assets/js/danmaku/run.js"></script><script src="/assets/js/danmaku/pilot.js"></script><script src="/assets/js/danmaku/engine.js"></script><script src="/assets/js/danmaku/boss-sprites.js"></script><script src="/assets/js/danmaku/scenery.js"></script><script src="/assets/js/danmaku/player-sprites.js"></script><script src="/assets/js/danmaku/renderer.js"></script>`,
+        body: `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/assets/css/danmaku.css"><style>@font-face{font-family:"Fusion Pixel";src:url("/assets/fonts/fusion-pixel/fusion-pixel-12px-proportional-ja.ttf.woff2") format("woff2");}body{margin:20px;background:#111a28;color:#ddd;font:14px 'Fusion Pixel';}#cards{display:grid;grid-template-columns:repeat(3,320px);gap:18px;}figure{margin:0}canvas{width:320px;height:480px}figcaption{height:38px;line-height:18px}#flights{margin-top:28px}#flights img{width:1080px;height:288px;image-rendering:pixelated}header{display:flex;width:1080px;}header span{width:120px;text-align:center}</style><div id="cards"></div><div id="flights"></div><script src="/assets/js/danmaku/score.js"></script><script src="/assets/js/danmaku/patterns-alice.js"></script><script src="/assets/js/danmaku/patterns-marisa.js"></script><script src="/assets/js/danmaku/patterns-patchouli.js"></script><script src="/assets/js/danmaku/patterns.js"></script><script src="/assets/js/danmaku/scroll.js"></script><script src="/assets/js/danmaku/run.js"></script><script src="/assets/js/danmaku/pilot.js"></script><script src="/assets/js/danmaku/engine.js"></script><script src="/assets/js/danmaku/boss-sprites.js"></script><script src="/assets/js/danmaku/scenery.js"></script><script src="/assets/js/danmaku/player-sprites.js"></script><script src="/assets/js/danmaku/renderer.js"></script>`,
       })
     );
     await page.goto(base + "score-test");
@@ -163,11 +163,10 @@ fs.mkdirSync(out, { recursive: true });
           "\nconst realCreate=DanmakuEngine.create;DanmakuEngine.create=(...args)=>window.scoreGame=realCreate(...args);",
       });
     });
-    await p.goto(playground);
-    await p.locator("[data-danmaku-open]").click();
+    await openArcade(p, base);
     await p.locator('[data-danmaku-challenge="marisa"]').click();
     const music = p.locator("[data-danmaku-music]");
-    // Playground battle music defaults on (armed); turn it on only if it is not.
+    // Arcade battle music defaults on (armed); turn it on only if it is not.
     if ((await music.getAttribute("aria-pressed")) !== "true") await music.click();
     await p.waitForTimeout(900);
     assert(
@@ -278,7 +277,7 @@ fs.mkdirSync(out, { recursive: true });
     await p.locator("[data-danmaku-round-next]").waitFor({ state: "visible" });
     const total = await p.evaluate(() => scoreGame.state.score);
     await p
-      .locator("#live2d-widget")
+      .locator("#float-arcade")
       .screenshot({ path: out + "/round-rest.png" });
     await p.locator("[data-danmaku-pause]").click();
     const restTime = await p.evaluate(

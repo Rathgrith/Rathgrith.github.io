@@ -1,5 +1,6 @@
 /* The worldwide batch is independent of individual station forecasts.
-   Covers the homepage World atlas Weather layer and the Playground terminal map. */
+   Covers the homepage World atlas Weather layer, the 天気観測 window's terminal map
+   and the terminal's 地図帳 link back into the atlas on the same page. */
 const assert = require("node:assert/strict");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
@@ -211,22 +212,44 @@ async function verify(browser) {
   await phone.goto(base);
   await openWeather(phone);
   await checkTouchNearBadge(phone);
-  await phone.goto(new URL("playground/", base).href);
-  await phone.locator('[data-vn-open="weather"]').click();
-  const compact = phone.locator("[data-weather-widget] .weather-map");
+  await phone.goto(new URL("?open=weather", base).href);
+  await phone.locator("#float-weather").waitFor({ state: "visible" });
+  const compact = phone.locator("#float-weather [data-weather-widget] .weather-map");
   await compact.locator('[data-weather-sample][visibility="visible"]').first().waitFor();
+  // The terminal's 地図帳 opens the atlas Weather layer, sharing the same batch.
+  const batchesBefore = batches;
+  await phone.locator("#float-weather [data-atlas-weather-open]").tap();
+  const phoneAtlas = phone.locator("#visitor-map-dialog");
+  await phoneAtlas.waitFor({ state: "visible" });
+  assert.equal(await phoneAtlas.locator("#atlas-weather-tab").getAttribute("aria-selected"), "true");
+  await phoneAtlas.locator('[data-atlas-weather] [data-weather-sample][visibility="visible"]').first().waitFor();
+  assert.equal(batches, batchesBefore, "the atlas reuses the terminal's regional batch");
+  await phoneAtlas.locator(".visitor-map__close").tap();
+  await phoneAtlas.waitFor({ state: "hidden" });
   assert.equal(await labelsFit(compact), 6, "the full-width phone map fits the six fixture conditions");
-  assert(await compact.evaluate(el => {
+  // The terminal lays out from the window body (container float-body): a body
+  // of 360px or less stacks the map beneath the reading, wider sits beside it.
+  const overview = () => compact.evaluate(el => {
+    const body = el.closest("[data-float-body]");
+    const style = getComputedStyle(body);
     const reading = el.closest(".weather-terminal__overview").querySelector(".weather-terminal__reading");
-    return el.getBoundingClientRect().top >= reading.getBoundingClientRect().bottom;
-  }), "a narrow terminal places its map beneath the reading");
+    const map = el.getBoundingClientRect(), read = reading.getBoundingClientRect();
+    return {
+      inline: body.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+      stacked: map.top >= read.bottom, beside: map.left >= read.right,
+    };
+  });
+  const wide = await overview();
+  assert(wide.inline > 360 && wide.beside, "a 390px phone window keeps the map beside the reading: " + JSON.stringify(wide));
   await compact.locator("[data-atlas-zoom-in]").click();
   await labelsFit(compact);
   await phone.setViewportSize({ width: 320, height: 600 });
   offline = true;
   await phone.evaluate(() => sessionStorage.removeItem("site-weather-map-samples-v1"));
   await phone.reload();
-  await phone.locator('[data-vn-open="weather"]').click();
+  await phone.locator('#site-radio [data-float-open="weather"]').tap();
+  const narrow = await overview();
+  assert(narrow.inline <= 360 && narrow.stacked, "a narrow terminal places its map beneath the reading: " + JSON.stringify(narrow));
   const notice = compact.locator('[data-weather-sample-status]');
   await notice.filter({ hasText: "取得できません" }).waitFor();
   assert(await notice.isVisible(), "a missing sample map is explained even in the narrowest terminal");

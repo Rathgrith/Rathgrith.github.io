@@ -1,6 +1,7 @@
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict"),
   fs = require("node:fs");
+const { openArcade } = require("./helpers/open-arcade.cjs");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 const out =
   process.env.QA_OUTPUT || require("node:os").tmpdir() + "/danmaku-rounds";
@@ -26,13 +27,12 @@ fs.mkdirSync(out, { recursive: true });
             "\nconst realEngine=DanmakuEngine.create;DanmakuEngine.create=(...args)=>window.roundGame=realEngine(...args);",
         });
       });
-      // The arcade lives in the standalone Playground window.
-      await page.goto(new URL("playground/", base).href);
-      await page.locator("[data-danmaku-open]").click();
+      // The arcade lives in the 弾幕遊戯 float window.
+      await openArcade(page, base);
       await page.locator('[data-danmaku-challenge="' + id + '"]').click();
       await page.waitForFunction(() => roundGame.state.intro?.age > 1.15);
       await page
-        .locator("#live2d-widget")
+        .locator("#float-arcade")
         .screenshot({
           path: out + "/" + id + "-" + width + "x" + height + "-intro.png",
         });
@@ -100,7 +100,7 @@ fs.mkdirSync(out, { recursive: true });
         id + " rest panel fits"
       );
       await page
-        .locator("#live2d-widget")
+        .locator("#float-arcade")
         .screenshot({
           path:
             out + "/" + id + "-" + width + "x" + height + "-boss-question.png",

@@ -1,7 +1,9 @@
+/* Expedition (score attack) stage drafts in the 弾幕遊戯 window at desktop, phone and short-landscape sizes. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const { openArcade } = require("./helpers/open-arcade.cjs");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 const out = process.env.QA_OUTPUT;
 if (out) fs.mkdirSync(out, { recursive: true });
@@ -18,8 +20,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
         await route.fulfill({response, body: await response.text() +
           "\nconst expeditionCreate = DanmakuEngine.create; DanmakuEngine.create = (p, e, seed, sound) => window.expeditionGame = expeditionCreate(p, e, 773, sound);"});
       });
-      await page.goto(new URL("playground/", base).href);
-      await page.locator("[data-danmaku-open]").click();
+      await openArcade(page, base);
       if (out) await page.screenshot({path: path.join(out, "lobby-" + width + ".png")});
       await page.locator('[data-danmaku-challenge="' + enemy + '"]').click();
       await page.evaluate(async id => {
@@ -49,7 +50,10 @@ if (out) fs.mkdirSync(out, { recursive: true });
       assert(await draft.locator("button").first().evaluate(el=>el===document.activeElement));
       if (width > height) {
         assert(await draft.locator("[data-run-back]").evaluate(el => {
-          const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight;
+          // Measured against the arcade window's body, which the game lays out from.
+          const r = el.getBoundingClientRect(),
+            body = document.querySelector("#float-arcade [data-float-body]").getBoundingClientRect();
+          return r.top >= body.top && r.bottom <= body.bottom;
         }), "landscape can read all cards and leave without scrolling");
       }
       if (out) await page.screenshot({path: path.join(out, "draft-" + width + ".png")});

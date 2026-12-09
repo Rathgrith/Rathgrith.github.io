@@ -1,14 +1,14 @@
 /* Deterministic weather terminal integration without Live2D/CDN dependencies.
-   The terminal lives in the standalone Playground (/playground/); the homepage
-   reaches it through the #site-radio dock link (/playground/?open=weather), and
-   the homepage World atlas keeps its own Weather layer. */
+   The terminal lives in the 天気観測 floating window (#float-weather), opened
+   with ?open=weather or the #site-radio dock button; its 地図帳 button opens the
+   World atlas Weather layer, which mirrors the same observation. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 const output =
-  process.env.WEATHER_SCREENSHOTS || require("node:path").join(require("node:os").tmpdir(), "playground-weather");
+  process.env.WEATHER_SCREENSHOTS || require("node:path").join(require("node:os").tmpdir(), "float-weather");
 fs.mkdirSync(output, { recursive: true });
 
 function forecast(mode = "normal") {
@@ -75,9 +75,10 @@ async function withinPanel(page, panel, width, height) {
   await settle(page);
   const geometry = await panel.evaluate((element) => {
     const box = element.getBoundingClientRect();
-    const close = element.querySelector("header button");
+    const close = element.querySelector("[data-float-close]");
     const control = close.getBoundingClientRect();
     const target = document.elementFromPoint(control.x + control.width / 2, control.y + control.height / 2);
+    const body = element.querySelector("[data-float-body]");
     return {
       closeReachable: close.contains(target),
       x: box.x,
@@ -86,8 +87,8 @@ async function withinPanel(page, panel, width, height) {
       height: box.height,
       right: box.right,
       bottom: box.bottom,
-      clientWidth: element.clientWidth,
-      scrollWidth: element.scrollWidth,
+      clientWidth: body.clientWidth,
+      scrollWidth: body.scrollWidth,
     };
   });
   assert(
@@ -98,7 +99,7 @@ async function withinPanel(page, panel, width, height) {
     geometry.y >= -1 && geometry.bottom <= height + 1,
     `panel vertical bounds: ${JSON.stringify(geometry)}`
   );
-  assert(geometry.closeReachable, "the sticky page index leaves the weather close button clickable");
+  assert(geometry.closeReachable, "nothing covers the weather window's close button");
   assert(
     geometry.scrollWidth <= geometry.clientWidth + 1,
     "weather sheet has no horizontal scroll"
@@ -269,13 +270,6 @@ async function terminalCase(
       stylesheetFailures.push(`${response.status()} ${response.url()}`);
   });
   await page.addInitScript(() => {
-    localStorage.setItem(
-      "site-companion-v1",
-      JSON.stringify({
-        speed: 0,
-        affinity: { alice: 35, marisa: 35, patchouli: 35 },
-      })
-    );
     window.__weatherLocateDenied = true;
     Object.defineProperty(navigator, "geolocation", {
       configurable: true,
@@ -322,7 +316,7 @@ async function terminalCase(
     else await route.abort();
   });
   try {
-    await page.goto(viaRadio || homeAtlas ? base : new URL("playground/", base).href, {
+    await page.goto(viaRadio || homeAtlas ? base : new URL("?open=weather", base).href, {
       waitUntil: "domcontentloaded",
     });
     await page.waitForLoadState("load");
@@ -333,20 +327,16 @@ async function terminalCase(
       return;
     }
     if (viaRadio) {
-      // The homepage has no companion; its radio dock links into the Playground.
-      assert.equal(await page.locator("#live2d-widget").count(), 0);
+      // The radio dock's app buttons open the floating windows in place.
       const radio = page.locator("#site-radio");
       await radio.waitFor({ state: "visible" });
-      const links = radio.locator("nav.classic-radio-dock__links a");
+      const buttons = radio.locator(".classic-radio-dock__links [data-float-open]");
       assert.deepEqual(
-        await links.evaluateAll((items) =>
-          items.map((a) => new URL(a.href).pathname + new URL(a.href).search)
-        ),
-        ["/playground/?open=danmaku", "/playground/?open=weather"]
+        await buttons.evaluateAll((items) => items.map((button) => button.dataset.floatOpen)),
+        ["arcade", "weather"]
       );
-      await links.nth(1).click();
-      await page.waitForURL((url) => url.pathname === "/playground/");
-      await page.waitForLoadState("load");
+      assert.equal(await page.locator("#float-weather").count(), 0, "the window is built on first open");
+      await radio.locator('[data-float-open="weather"]').click();
     }
     assert.deepEqual(
       stylesheetFailures,
@@ -361,11 +351,13 @@ async function terminalCase(
       null,
       { timeout: 15000 }
     );
-    if (viaRadio) {
-      // ?open=weather opens the panel on arrival, then leaves the URL clean.
-      await page.waitForFunction(() => location.search === "");
-    } else await page.locator('[data-vn-open="weather"]').click();
-    const panel = page.locator('[data-vn-panel="weather"]');
+    // ?open=weather opens the window on arrival, then leaves the URL clean.
+    if (!viaRadio) await page.waitForFunction(() => location.search === "");
+    const panel = page.locator("#float-weather");
+    await panel.waitFor({ state: "visible" });
+    assert.equal(await panel.locator("[data-float-titlebar] h2").textContent(), "天気観測");
+    assert.equal(await page.locator("[data-weather-widget]").count(), 1, "one shared instrument");
+    assert.equal(await page.locator("#site-weather [data-weather-widget]").count(), 1, "the terminal moved into the window");
     const widget = panel.locator("[data-weather-widget]");
     await widget.waitFor({ state: "visible" });
     await page.waitForFunction(
@@ -655,22 +647,37 @@ async function terminalCase(
     );
     await refresh.click({ trial: true });
     await locate.click({ trial: true });
-    await panel.locator(".vn-weather-talk").click({ trial: true });
     await withinPanel(page, panel, width, height);
-    await panel.evaluate((element) => {
+    await panel.locator("[data-float-body]").evaluate((element) => {
       element.scrollTop = 0;
     });
     await settle(page);
     await page.screenshot({
       path: path.join(
         output,
-        `${viaRadio ? "radio-link" : failFirst ? "recovered" : "standalone"}-${width}${zone === "America/Los_Angeles" ? "" : "-" + zone.replace("/", "-")}.png`
+        `${viaRadio ? "radio-link" : failFirst ? "recovered" : "window"}-${width}${zone === "America/Los_Angeles" ? "" : "-" + zone.replace("/", "-")}.png`
       ),
     });
+    // The terminal's 地図帳 button opens the atlas on its Weather layer,
+    // mirroring the same station; closing it returns focus to the button.
+    const atlasOpen = widget.locator("[data-atlas-weather-open]");
+    const dialog = page.locator("#visitor-map-dialog");
+    await atlasOpen.click();
+    await dialog.waitFor({ state: "visible" });
+    assert.equal(await dialog.locator("#atlas-weather-tab").getAttribute("aria-selected"), "true");
+    assert.equal(
+      await dialog.locator("[data-atlas-weather] [data-weather-coordinates]").textContent(),
+      await widget.locator("[data-weather-coordinates]").textContent(),
+      "the atlas mirrors the terminal's station"
+    );
+    await dialog.locator(".visitor-map__close").click();
+    await dialog.waitFor({ state: "hidden" });
+    await page.waitForFunction((el) => document.activeElement === el, await atlasOpen.elementHandle());
+    assert(await panel.isVisible(), "the weather window stays open behind the atlas");
     assert.deepEqual(
       errors,
       [],
-      "weather UI raises no page errors with unavailable model/CDN"
+      "weather UI raises no page errors"
     );
     console.log("PASS weather terminal", {
       width,
@@ -684,7 +691,7 @@ async function terminalCase(
     await page.screenshot({
       path: path.join(
         output,
-        `failure-${viaRadio || homeAtlas ? "home" : "standalone"}-${width}.png`
+        `failure-${viaRadio || homeAtlas ? "home" : "window"}-${width}.png`
       ),
     });
     const stylesheetDiagnostic = {
@@ -716,7 +723,7 @@ async function terminalCase(
     };
     const diagnosticPath = path.join(
       output,
-      `failure-styles-${viaRadio || homeAtlas ? "home" : "standalone"}-${width}.json`
+      `failure-styles-${viaRadio || homeAtlas ? "home" : "window"}-${width}.json`
     );
     fs.writeFileSync(
       diagnosticPath,
@@ -726,7 +733,7 @@ async function terminalCase(
     console.error(
       "Weather layout diagnostic",
       await page
-        .locator('[data-vn-panel="weather"]')
+        .locator("#float-weather")
         .evaluate((element) => {
           const list = [];
           while (element) {

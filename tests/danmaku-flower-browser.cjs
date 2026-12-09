@@ -1,6 +1,8 @@
+/* Flower duel in the 弾幕遊戯 window: real keyboard/touch charge, fit at five sizes, pause, music, rounds and records. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const { openArcade } = require("./helpers/open-arcade.cjs");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 const out = process.env.QA_OUTPUT || require("node:path").join(require("node:os").tmpdir(), "dbu-danmaku/flower-browser");
 fs.mkdirSync(out, { recursive: true });
@@ -46,9 +48,8 @@ fs.mkdirSync(out, { recursive: true });
             "\nconst flowerCreate=DanmakuFlower.create;DanmakuFlower.create=(...args)=>window.flowerGame=flowerCreate(...args);",
         });
       });
-      // The arcade lives in the standalone Playground window.
-      await p.goto(new URL("playground/", base).href);
-      await p.locator("[data-danmaku-open]").click();
+      // The arcade lives in the 弾幕遊戯 float window.
+      await openArcade(p, base);
       await p.locator('[data-danmaku-game-mode="flower"]').click();
       await p.locator('[data-danmaku-challenge="marisa"]').click();
       await p.waitForFunction(() => window.flowerGame);
@@ -134,19 +135,19 @@ fs.mkdirSync(out, { recursive: true });
           overflow: view.scrollHeight > view.clientHeight + 1,
           internal: canvas.width,
           phase: flowerGame.state.phase,
-          widgetHeight: document.querySelector("#live2d-widget").getBoundingClientRect().height,
+          windowHeight: document.querySelector("#float-arcade").getBoundingClientRect().height,
         };
       });
       assert(fit.fit && !fit.overflow, JSON.stringify({ width, height, fit }));
       assert.equal(fit.phase, "playing");
       if (height < 500)
-        assert(fit.widgetHeight <= height, "Playground arcade fits the landscape screen");
+        assert(fit.windowHeight <= height, "arcade window fits the landscape screen");
       assert(
         fit.canvas.h > 150,
         "landscape must retain a playable arena, not merely avoid overflow"
       );
       await p
-        .locator("#live2d-widget")
+        .locator("#float-arcade")
         .screenshot({ path: out + `/flower-${width}x${height}.png` });
       await p.keyboard.press("ArrowLeft");
       await p.evaluate(() => {
@@ -159,7 +160,7 @@ fs.mkdirSync(out, { recursive: true });
         py = canvasBox.y + (canvasBox.height * 326) / 412;
       await p.mouse.move(px, py);
       await p.mouse.down();
-      // Drag ~25 logical units: the full-window Playground arena can be
+      // Drag ~25 logical units: the arcade window's arena can be
       // larger on screen than the logical field, so scale the screen delta.
       const scale = canvasBox.width / logicalWidth;
       await p.mouse.move(px + 25 * Math.max(1, scale), py - 10 * Math.max(1, scale), { steps: 8 });
@@ -187,7 +188,7 @@ fs.mkdirSync(out, { recursive: true });
         await p.evaluate(() => {
           flowerGame.state.countdown = 0;
         });
-        // Playground battle music defaults on; enable it only if it is not.
+        // Arcade battle music defaults on; enable it only if it is not.
         if ((await p.locator("[data-danmaku-music]").getAttribute("aria-pressed")) !== "true")
           await p.locator("[data-danmaku-music]").click();
         await p.waitForFunction(() => {
@@ -232,7 +233,7 @@ fs.mkdirSync(out, { recursive: true });
         .locator("[data-danmaku-round-next]")
         .waitFor({ state: "visible" });
       await p
-        .locator("#live2d-widget")
+        .locator("#float-arcade")
         .screenshot({ path: out + `/round-${width}x${height}.png` });
       await p.locator("[data-danmaku-round-next]").click();
       assert(await p.evaluate(() => flowerGame.state.round === 2));
@@ -259,7 +260,7 @@ fs.mkdirSync(out, { recursive: true });
       await p.locator("[data-danmaku-menu]").click();
       await p.locator('[data-danmaku-game-mode="flower"]').click();
       await p.locator('[data-danmaku-challenge="patchouli"]').click();
-      // The standalone Playground keeps the flower HUD at every size; short
+      // The arcade window keeps the flower HUD at every size; short
       // landscape screens move it into a side column beside the arena.
       assert(await p.locator(".flower-hud").isVisible());
       // The mixer selection carries across challenges: on by default, and

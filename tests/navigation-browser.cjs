@@ -1,4 +1,5 @@
-/* Navigation intent, accessibility and persistent widgets across real page swaps. */
+/* Navigation intent, accessibility and persistent widgets across real page swaps,
+   including the app windows (Start menu / desktop icon [data-float-open]). */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -12,11 +13,6 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
       viewport: { width: 1280, height: 900 },
     });
     await page.addInitScript(() => {
-      window.__playgroundTitleEntries = 0;
-      document.addEventListener("transitionrun", (event) => {
-        if (event.propertyName === "transform" && event.target.matches(".companion-title"))
-          window.__playgroundTitleEntries++;
-      });
       window.__documentEntries = [];
       document.addEventListener("animationstart", (event) => {
         if (event.animationName !== "classic-document-enter") return;
@@ -313,16 +309,43 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
     assert.equal(new URL(page.url()).hash, "#%E0%A4%A");
     await page.goForward();
     await page.waitForFunction(() => location.hash === "#publications" && !!document.querySelector("#publications"));
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto(base + "playground/");
-    await page.waitForFunction(() => window.__playgroundTitleEntries === 1);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.reload();
-    await page.waitForSelector(".companion-title");
-    assert.equal(await page.evaluate(() => window.__playgroundTitleEntries), 0);
+
+    // Apps are no navigation tab: they are Start menu entries and desktop icons
+    // that open floating windows, which outlive a document swap.
+    await page.unroute(base + "gallery/**"); // Drop the failing fetch from the fallback check.
+    await page.goto(base);
+    await page.waitForFunction(() => !document.body.classList.contains("home-loading"));
+    assert.equal(await page.locator(".classic-navigation a[href*='playground']").count(), 0, "No Playground tab");
+    assert.deepEqual(
+      await page.locator(".classic-start__links [data-float-open]").evaluateAll((items) => items.map((a) => a.dataset.floatOpen)),
+      ["arcade", "weather"]
+    );
+    await page.locator(".classic-start__button").click();
+    await page.locator(".classic-start__links [data-float-open='weather']").click();
+    const weatherWindow = page.locator("#float-weather");
+    await weatherWindow.waitFor({ state: "visible" });
+    assert.equal(new URL(page.url()).href, base, "A Start menu app opens in place");
+    await page.evaluate(() => (window.__weatherWindow = document.querySelector("#float-weather")));
+    await page.locator("[data-classic-page='gallery']").evaluate((e) => e.click());
+    await page.waitForSelector("#gallery");
+    assert(await page.evaluate(() => document.querySelector("#float-weather") === window.__weatherWindow),
+      "The app window survives the document swap");
+    assert(await weatherWindow.isVisible());
+    await weatherWindow.locator("[data-float-close]").click();
+    await weatherWindow.waitFor({ state: "hidden" });
+    // A minimized page window shows the desktop; double-clicking an app icon
+    // restores the page and opens the app.
+    await page.locator("[data-window-minimize]").click();
+    const icon = page.locator(".classic-desktop [data-float-open='weather']");
+    await icon.waitFor({ state: "visible" });
+    await icon.click();
+    assert(await weatherWindow.isHidden(), "A single click only selects the icon");
+    await icon.dblclick();
+    await weatherWindow.waitFor({ state: "visible" });
+    await page.waitForFunction(() => !document.documentElement.classList.contains("is-window-minimized"));
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: forward/back document motion, persistent masthead and radio dock, latest intent, Back during fetch, scroll and focus, reduced motion, fragment fallback, standalone title entry, keyboard options, theme cycling and preview"
+      "PASS: forward/back document motion, persistent masthead and radio dock, latest intent, Back during fetch, scroll and focus, reduced motion, fragment fallback, app windows from the Start menu and desktop icons, keyboard options, theme cycling and preview"
     );
   } finally {
     await browser.close();

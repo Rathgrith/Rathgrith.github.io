@@ -18,9 +18,9 @@
   function q(selector) {
     return document.querySelector(selector);
   }
-  // The page's window: the site frame, or the Playground surface on its own page.
+  // The page's window.
   function frame() {
-    return q(".classic-frame") || q(".playground-page .playground-surface");
+    return q(".classic-frame");
   }
   // Win98's zoom: a window outline with a title strip travels between two
   // rectangles. One fixed element animates its box; nothing else re-lays out.
@@ -205,7 +205,7 @@
     var top = q("[data-window-top]");
     var status = q(".classic-statusbar");
     var taskbar = q(".classic-taskbar");
-    if (!top || !status || innerWidth < 1000 || document.body.classList.contains("playground-page")) {
+    if (!top || !status || innerWidth < 1000) {
       root.style.removeProperty("--desk-top");
       root.style.removeProperty("--desk-bottom");
       return;
@@ -227,8 +227,7 @@
     var task = q("[data-window-task]");
     var masthead = q(".classic-masthead");
     var start = q(".classic-start");
-    // Delegated: the Playground page's Minimize button is built at mount
-    // (companion/live2d-loader.js).
+    // Delegated: the caption buttons.
     document.addEventListener("click", function (event) {
       if (event.target.closest("[data-window-minimize]")) {
         setMinimized(true, { animate: true });

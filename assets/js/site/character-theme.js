@@ -1,7 +1,6 @@
 /* The character palette on every page: the saved choice, the iris swap from a
    theme button, the profile portrait and every theme control (taskbar Quick
-   Launch, options menu). The Playground (companion/live2d-loader.js) loads the
-   matching model on "site:character-change". */
+   Launch, options menu), announced as "site:character-change". */
 (function () {
   var storageKey = "site-live2d-character";
   var config = window.__siteCharacters || { characters: [], defaultCharacter: "alice" };

@@ -1,6 +1,6 @@
-# Companion score attack
+# The arcade (弾幕遊戯)
 
-Open **弾幕に挑戦** in the Live2D window. Choose a pilot, then click one of the three opponent buttons to enter that character's battle. All nine pilot/opponent combinations are available, including mirror matches. **会話へ** restores the existing conversation. The game has its own pixel sprites, so it also runs when the remote Live2D model/CDN is unavailable.
+Open **弾幕遊戯** from the radio dock's ✦ button, the desktop icon, the Start menu or a `?open=arcade` link; it opens as a free Win98 window on the current page (see [radio and apps](apps.md)), loading the game's scripts on first open. Choose a pilot, then click one of the three opponent buttons to enter that character's battle. All nine pilot/opponent combinations are available, including mirror matches. **閉じる** (or the window's close button) closes the window. The game has its own pixel sprites, so it also runs when the remote Live2D model/CDN is unavailable.
 
 | Pilot | Weapon | Expedition route |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Open **弾幕に挑戦** in the Live2D window. Choose a pilot, then click one of
 - Each opponent has two illustrated environments. In score attack the scenery changes after two musical sections. In a duel each field changes every 36 seconds. Atmospheric layers stay near the edges: loose thread and cool haze in the theatre, slanting dust in the observatory, pages and violet mist in the archives. Dense bullet fields dim the effects. Reduced motion holds the scenery still and changes the illustration without a dissolve.
 - The rear-view pilot leans and banks with actual movement. Cloth, hair and equipment continue to move between atlas poses. Focus and reduced-motion settings preserve a steady, readable hitbox.
 - Records are stored locally for each pilot/opponent pair in `site-danmaku-records-v3`. Existing records are retained. Manual keys use `pilot:opponent`; automatic runs use a separate `:auto` suffix. Once auto has been used, the rest of that run remains in the automatic category even after manual takeover. Game over, leaving the battle and page hide retain the best score. Failed/blocked storage uses session memory; there is no server leaderboard or score verification. Each live run receives a fresh random seed; explicit engine seeds reproduce drops in tests.
-- Minimizing/closing the companion, tab hiding, losing window focus, leaving the game with keyboard focus, scrolling the canvas mostly out of view, resizing, title-bar dragging and soft navigation pause the run. None silently resume it. Returning to the conversation stops the game loop and resumes the Live2D renderer and typewriter.
+- Closing the window, tab hiding, losing window focus, leaving the game with keyboard focus, scrolling the canvas mostly out of view, resizing, title-bar dragging and soft navigation pause the run. None silently resume it. Closing the window stops the game loop and lets the page radio resume.
 
 ## Musical timing
 
@@ -57,8 +57,7 @@ Every 20 seconds of active play award a rank. Ranks 1 through 25 shorten the int
 ## Battle audio
 
 The mixer beneath the battle title has independent **BGM：切 / SE：切** buttons
-and a shared volume fader. The arcade runs only on the `/playground/` page, which
-starts with both enabled, as requested, but unlocks
+and a shared volume fader. The arcade starts with both enabled, as requested, but unlocks
 audio only on a real user interaction; the browser autoplay policy is respected.
 The conversation radio stays stopped on page entry and requires explicit playback; ordinary page gestures do not start it. Neither battle mixer setting is persisted. Enabling a switch in the lobby arms it for the next
 challenge. Radio playback yields before battle starts and resumes only if still
@@ -95,7 +94,7 @@ contexts or duplicate listeners; a full reload restores the defaults for the cur
 - `assets/js/danmaku/renderer.js`: bounded Canvas 2D rendering at 480 × 720 over a 240 × 360 logical arena, cached local pixel sprites, low-contrast scrolling scenery, character-specific spell effects and readable bullet shapes. Reduced-motion preference disables decorative particles/background motion; essential gameplay movement remains.
 - `assets/js/danmaku/audio.js`: lazy battle BGM and Web Audio soundbank, independent opt-in switches, local sample mixing, failure/retry and lifecycle.
 - `assets/js/danmaku/arcade.js`: lobby/battle/result screens, 60Hz fixed-step animation, relative pointer controls, lifecycle, records and accessibility status announcements. Only the active game owns an animation frame. Pauses discard accumulated elapsed time.
-- `assets/css/danmaku.css`: UI styles isolated inside the existing companion. The field keeps its 2:3 ratio, fits short windows and does not change the site's columns or global palette.
+- `assets/css/danmaku.css`: UI styles scoped to the arcade window (`#site-arcade`). Its layout uses container queries on the window body, so resizing or maximizing the window re-lays out the lobby and the field; the field keeps its 2:3 ratio.
 - `assets/images/danmaku/portraits/*-expressions.png`: generated transparent 2×2 bust atlases (neutral, casting, victory, hurt). Enemy entry uses neutral, declarations/Bombs use casting, clean timed results use victory, and misses use hurt. They are rendered only in event cut-ins, not as oversized boss sprites. [Exact prompts and built-in generator mode](../assets/images/danmaku/portraits/artwork.json).
 - `assets/js/danmaku/boss-sprites.js`: shared atlas loading, 48px runtime cells, four idle and four casting frames, frame selection and staggered child-unit deployment. The three generated source sheets live in `assets/images/danmaku/bosses/`; each is sampled once onto the small runtime atlas, then drawn with nearest-neighbour scaling. The visible body is approximately 30×34 logical pixels. The child units use separately drawn pixel artwork. Alice’s thread dolls, Marisa’s brass lenses, and Patchouli’s elemental lanterns show preparation, emission and recovery at their actual casting positions. Deployment completes before the first dangerous volley. Both battle modes use these sprites; reduced motion keeps a stable pose and immediate deployment. [Generation mode and exact prompts](../assets/images/danmaku/bosses/artwork.json).
 - `assets/images/danmaku/*-flight.svg`: player atlases with nine columns and two rows. Rebuild with `python3 scripts/build-danmaku-flight-sprites.py`. The unused front-view boss prototypes have been removed; the small character glyphs remain as loading fallbacks and child units.
@@ -114,7 +113,7 @@ Generate the current coverage figures with the measurement script rather than ma
 
 `node tests/danmaku-browser.cjs` checks canvas output and keyboard/touch input, all three opponents, pickup HUD updates, automatic/manual switching, separate record persistence, score/results/retry, saved pair records/reload, conversation/render pause and resume, minimize and soft navigation, seven widths (320–1920px), short landscape, and blocked model CDN/storage. It captures test-only engine/renderer references through intercepted script responses; production code exposes no testing backdoor.
 
-`node tests/danmaku-presentation.cjs` compares actual rendered pixels for all three scenes, wrap-boundary continuity, substantial X effects and reduced-motion behavior. `node tests/loading-browser.cjs` checks the shared homepage/companion prayer loaders, bounded waits, delayed assets, mobile sizing, keyboard dismissal, reduced motion, no JavaScript and the CSS fail-safe.
+`node tests/danmaku-presentation.cjs` compares actual rendered pixels for all three scenes, wrap-boundary continuity, substantial X effects and reduced-motion behavior. `node tests/loading-browser.cjs` checks the homepage prayer loader, bounded waits, delayed assets, mobile sizing, keyboard dismissal, reduced motion, no JavaScript and the CSS fail-safe.
 
 `node tests/danmaku-audio.cjs` checks real music playback and nonzero Web Audio
 output, actual event cues, independent switches, three pilots/opponents, volume,
@@ -205,7 +204,7 @@ On a miss, every enemy bullet, active laser and warning laser disappears across 
 
 The firing range in `tests/danmaku-score.cjs` checks rail penetration, partial focus discharge, distinct melee hit geometry, a missed charge and a limited shield parry, bookmark chains and the shot budget at power 32. The player-sprite browser check covers continuous flutter, all eight flight directions, stable collision anchors and reduced motion.
 
-## The Playground spell catalogue
+## The spell catalogue
 
 Each opponent runs six original cards on their existing recording. A card's first legal emission starts at its own tick zero, so its signature opening is the same after a declaration or a round change. Interludes begin with a fresh clock after the timed clear. The following cues describe the attacks from the player's side of the field.
 
