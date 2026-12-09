@@ -1,5 +1,6 @@
 /* Real Cannonball rigs: inspect values at render time, not Cubism's saved
- * neutral baseline restored after drawing. Screenshots use the docked size. */
+ * neutral baseline restored after drawing. Runs on /playground/, where the
+ * companion lives; screenshots capture its stage. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,7 +9,6 @@ const out = process.env.QA_OUTPUT || path.join(require('node:os').tmpdir(), 'com
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--disable-gpu'] });
-  require("./helpers/docked-stage.cjs")(browser);
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     const errors = [];
@@ -43,7 +43,7 @@ fs.mkdirSync(out, { recursive: true });
           return expressionMount(widget, hooks);
         };` });
     });
-    await page.goto(process.env.PREVIEW_URL || 'http://127.0.0.1:4100/', { waitUntil: 'domcontentloaded' });
+    await page.goto(new URL('playground/', process.env.PREVIEW_URL || 'http://127.0.0.1:4100/').href, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.expressionTest && document.querySelector('#live2d-widget').dataset.dialogueState === 'typing', null, { timeout: 45000 });
     await page.locator('[data-vn-open="settings"]').click();
     await page.locator('[data-vn-speed]').selectOption('0');
@@ -112,6 +112,6 @@ fs.mkdirSync(out, { recursive: true });
     assert.deepEqual(errors, []);
     fs.writeFileSync(path.join(out, 'rendered-values.json'), JSON.stringify(results, null, 2));
     console.log('PASS: all 24 real-rig faces retain visible eye/mouth differences within authored bounds; spoken nasal, silence, neutral reset and reduced motion compose correctly');
-    console.log(`Docked expression screenshots: ${out}`);
+    console.log(`Playground expression screenshots: ${out}`);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

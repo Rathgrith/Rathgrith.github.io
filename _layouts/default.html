@@ -10,7 +10,7 @@
   {% if classic_home_loading %}
     {% assign body_classes = body_classes | append: " home-loading" %}
   {% endif %}
-  <body{% if body_classes != "" %} class="{{ body_classes | strip }}"{% endif %}{% if page.disable_live2d %} data-disable-live2d="true"{% endif %}{% if page.disable_mouse_firework %} data-disable-mouse-firework="true"{% endif %}>
+  <body{% if body_classes != "" %} class="{{ body_classes | strip }}"{% endif %}{% if page.disable_mouse_firework %} data-disable-mouse-firework="true"{% endif %}>
 
     {% include browser-upgrade.html %}
     {% if classic_home_loading %}
@@ -58,12 +58,10 @@
           <a class="classic-button" href="#{{ section.id | escape }}">{{ section.title | escape }}</a>
           {% endfor %}
         </nav>
-        <div class="classic-companion-dock" data-companion-dock></div>
+        <div class="classic-radio-slot" data-radio-dock></div>
       </aside>
       {% endif %}
-      <div class="classic-mobile-footer">
-        <div class="classic-companion-mobile-dock" data-companion-mobile-dock></div>
-      </div>
+      <div class="classic-radio-slot classic-radio-slot--mobile" data-radio-dock-mobile></div>
     </main>
 
     <div class="classic-statusbar" aria-hidden="true"><span data-status-text>Done</span><span data-status-page></span></div>
@@ -71,12 +69,11 @@
     {% include ascii-portraits.html %}
     {% include desktop-icons.html %}
     {% include taskbar.html %}
-    <button class="classic-reading-playground" data-reading-playground type="button" aria-expanded="false" aria-controls="live2d-widget" hidden>
-      <img src="{{ '/assets/images/icons/16/playground.svg' | relative_url }}" alt="" width="16" height="16">Playground
-    </button>
-    {% if site.classic.visitor_map_key and site.classic.visitor_map_key != empty %}{% include components/visitor-map.html %}{% endif %}
+    {% if site.classic.visitor_map_key and site.classic.visitor_map_key != empty %}{% include components/visitor-map.html %}
+    {%- comment -%} The atlas's Weather layer mirrors this hidden instrument (weather/widget.js). {%- endcomment -%}
+    <div hidden data-weather-source>{% include weather-widget.html %}</div>{% endif %}
     {% include components/media-preview.html %}
-    {% include companion-runtime.html %}
+    {% include components/control-icons.html %}
     {% include scripts.html %}
   </body>
 

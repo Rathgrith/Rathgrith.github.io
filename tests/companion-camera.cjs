@@ -1,4 +1,4 @@
-// Check the painted room and the actual WebGL rig in the same coordinates.
+// Check the painted room and the actual WebGL rig in the same coordinates on /playground/.
 const assert = require("node:assert/strict");
 const captureRenderer = require("./helpers/companion-renderer.cjs");
 const checkSceneChoices = require("./helpers/scene-choices.cjs");
@@ -7,7 +7,6 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
-  require("./helpers/docked-stage.cjs")(browser);
   try {
     const reference = new Map();
     for (const dpr of [1, 2]) {
@@ -212,33 +211,19 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
           await checkSceneChoices(page.locator("#live2d-widget"));
         }
       }
+      // A fresh visit switched from the taskbar Quick Launch, then lighting off.
       await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto(base);
-      await page.locator('button[data-vn-character="alice"]').click();
-      await check("alice", "home dock");
-      await page.setViewportSize({ width: 320, height: 740 });
-      await page.waitForFunction(() => document.querySelector("[data-companion-mobile-dock] #live2d-widget"));
-      await check("alice", "phone dock");
-      await page.setViewportSize({ width: 960, height: 720 });
-      await page.waitForFunction(() => document.querySelector(".companion-stage").clientWidth > 355);
-      await check("alice", "tablet dock");
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await page.waitForFunction(() => document.querySelector("[data-companion-dock] #live2d-widget"));
-      await page.locator("[data-companion-maximize]").click();
-      await check("alice", "floating");
-      await page.setViewportSize({ width: 3840, height: 1080 });
-      await page.waitForFunction(() => document.querySelector("#live2d-widget").getBoundingClientRect().width > 2000);
-      await check("alice", "ultrawide floating");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.locator('[data-classic-character="alice"]').click();
+      await check("alice", "quick launch switch");
       await page.evaluate(() => {
         const lighting = document.querySelector("[data-vn-lighting]");
         lighting.checked = false;
         lighting.dispatchEvent(new Event("change", { bubbles: true }));
       });
       await check("alice", "lighting disabled");
-      await page.goto(new URL("gallery/", base).href);
-      await check("alice", "gallery dock");
       console.log(
-        "PASS: cold start with a selected reply branch, three full-bleed room/rig registrations, eight viewport shapes, phone/tablet/desktop docks, floating and disabled lighting at DPR " +
+        "PASS: cold start with a selected reply branch, three full-bleed room/rig registrations, eight viewport shapes, Quick Launch switch and disabled lighting at DPR " +
           dpr
       );
       await page.close();

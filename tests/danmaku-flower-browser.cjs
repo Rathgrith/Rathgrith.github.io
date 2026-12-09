@@ -46,10 +46,9 @@ fs.mkdirSync(out, { recursive: true });
             "\nconst flowerCreate=DanmakuFlower.create;DanmakuFlower.create=(...args)=>window.flowerGame=flowerCreate(...args);",
         });
       });
-      await p.goto(base);
+      // The arcade lives in the standalone Playground window.
+      await p.goto(new URL("playground/", base).href);
       await p.locator("[data-danmaku-open]").click();
-      if (width >= 768 && await p.locator("[data-companion-maximize]").getAttribute("aria-pressed") !== "true")
-        await p.locator("[data-companion-maximize]").click();
       await p.locator('[data-danmaku-game-mode="flower"]').click();
       await p.locator('[data-danmaku-challenge="marisa"]').click();
       await p.waitForFunction(() => window.flowerGame);
@@ -141,7 +140,7 @@ fs.mkdirSync(out, { recursive: true });
       assert(fit.fit && !fit.overflow, JSON.stringify({ width, height, fit }));
       assert.equal(fit.phase, "playing");
       if (height < 500)
-        assert(fit.widgetHeight <= height, "docked arcade fits the landscape screen");
+        assert(fit.widgetHeight <= height, "Playground arcade fits the landscape screen");
       assert(
         fit.canvas.h > 150,
         "landscape must retain a playable arena, not merely avoid overflow"
@@ -160,7 +159,10 @@ fs.mkdirSync(out, { recursive: true });
         py = canvasBox.y + (canvasBox.height * 326) / 412;
       await p.mouse.move(px, py);
       await p.mouse.down();
-      await p.mouse.move(px + 25, py - 10, { steps: 8 });
+      // Drag ~25 logical units: the full-window Playground arena can be
+      // larger on screen than the logical field, so scale the screen delta.
+      const scale = canvasBox.width / logicalWidth;
+      await p.mouse.move(px + 25 * Math.max(1, scale), py - 10 * Math.max(1, scale), { steps: 8 });
       await p.waitForTimeout(150);
       await p.mouse.up();
       assert(
@@ -185,7 +187,9 @@ fs.mkdirSync(out, { recursive: true });
         await p.evaluate(() => {
           flowerGame.state.countdown = 0;
         });
-        await p.locator("[data-danmaku-music]").click();
+        // Playground battle music defaults on; enable it only if it is not.
+        if ((await p.locator("[data-danmaku-music]").getAttribute("aria-pressed")) !== "true")
+          await p.locator("[data-danmaku-music]").click();
         await p.waitForFunction(() => {
           const a = document.querySelector("[data-danmaku-audio]");
           return a && !a.paused && a.currentTime > 0;
@@ -255,14 +259,18 @@ fs.mkdirSync(out, { recursive: true });
       await p.locator("[data-danmaku-menu]").click();
       await p.locator('[data-danmaku-game-mode="flower"]').click();
       await p.locator('[data-danmaku-challenge="patchouli"]').click();
-      assert.equal(await p.locator(".flower-hud").isVisible(), height > 500);
+      // The standalone Playground keeps the flower HUD at every size; short
+      // landscape screens move it into a side column beside the arena.
+      assert(await p.locator(".flower-hud").isVisible());
+      // The mixer selection carries across challenges: on by default, and
+      // music stays off where the 1440 pass muted it.
       assert.equal(
         await p.locator("[data-danmaku-music]").getAttribute("aria-pressed"),
-        "false"
+        width === 1440 ? "false" : "true"
       );
       assert.equal(
         await p.locator("[data-danmaku-sfx]").getAttribute("aria-pressed"),
-        "false"
+        "true"
       );
       assert.deepEqual(errors, []);
       console.log("PASS:", width, height, fit);

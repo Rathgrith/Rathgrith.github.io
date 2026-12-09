@@ -16,7 +16,7 @@
     return base + path;
   }
   function characterIcon(id) {
-    var config = scope.__siteLive2DConfig || {};
+    var config = scope.__siteCharacters || {};
     var character = (config.characters || []).find(function (entry) {
       return entry.id === id;
     });

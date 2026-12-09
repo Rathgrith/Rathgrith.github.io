@@ -129,7 +129,7 @@ const originals = require("node:vm").runInNewContext(
   "(" +
     loader
       .split("var CHARACTER_INTERACTIONS = ")[1]
-      .split(";\n  var preferenceStorageKey")[0] +
+      .split(";\n  var companionWidget")[0] +
     ")"
 );
 for (const [id, entries] of Object.entries(originals)) {

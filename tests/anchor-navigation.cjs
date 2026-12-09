@@ -30,12 +30,12 @@ async function activate(page, selector) {
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    // Taller than 900px: shorter desktops drop the homepage section index from
+    // the pinned rail (window-chrome.css), and this test drives that index.
+    const page = await browser.newPage({ viewport: { width: 1280, height: 960 } });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.addInitScript(() => {
-      localStorage.setItem("site-live2d-enabled", "false");
-      localStorage.setItem("site-live2d-mobile-enabled", "false");
       window.__anchorSamples = [];
       addEventListener("scroll", () => window.__anchorSamples.push(scrollY), { passive: true });
     });
@@ -129,6 +129,19 @@ async function activate(page, selector) {
     // The sticky strip (portrait and name above the section tabs) stays at the top.
     assert(compact.strip.top >= 0 && compact.strip.top < 20, "Compact navigation stays available while reading");
     assert(compact.nav.top >= compact.strip.top && compact.nav.bottom <= compact.strip.bottom + 1, "The section tabs ride in the sticky strip");
+    // Once stuck, the strip shows its compact identity row (site/navigation.js);
+    // back at the top the profile card carries it and the row folds away.
+    await page.waitForFunction(() => {
+      const strip = document.querySelector("[data-mobile-page-index]");
+      const identity = strip && strip.querySelector(".classic-mobile-identity");
+      return strip && strip.classList.contains("is-stuck") && identity && identity.getBoundingClientRect().height > 0;
+    });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForFunction(() => {
+      const strip = document.querySelector("[data-mobile-page-index]");
+      return !strip.classList.contains("is-stuck") &&
+        strip.querySelector(".classic-mobile-identity").getBoundingClientRect().height === 0;
+    });
     // Reduced motion must reach its destination in the same task, without animation.
     const reduced = await page.evaluate(() => {
       window.scrollTo({ top: 0, behavior: "instant" });

@@ -1,4 +1,7 @@
-/* Deterministic weather terminal integration without Live2D/CDN dependencies. */
+/* Deterministic weather terminal integration without Live2D/CDN dependencies.
+   The terminal lives in the standalone Playground (/playground/); the homepage
+   reaches it through the #site-radio dock link (/playground/?open=weather), and
+   the homepage World atlas keeps its own Weather layer. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -133,12 +136,13 @@ async function checkMap(page) {
   assert.equal(geometry.halo, "0", "reduced motion keeps the transient halo hidden");
 }
 
-async function checkAtlas(page, widget, compact, refreshAs, requestCount) {
+// Homepage World atlas: layer tabs (keyboard/touch), both openers, focus return,
+// and a live Weather layer reading the (mocked) Open-Meteo observation.
+async function checkHomeAtlas(page, compact, requestCount) {
   const dialog = page.locator("#visitor-map-dialog");
   const visitor = dialog.locator("#atlas-visitors-tab");
   const weather = dialog.locator("#atlas-weather-tab");
   const atlas = dialog.locator("[data-atlas-weather]");
-  const monitor = widget.locator("[data-atlas-weather-open]");
   const options = page.locator("[data-site-options-trigger]");
   const profile = page.locator(".profile-map-trigger");
 
@@ -158,30 +162,7 @@ async function checkAtlas(page, widget, compact, refreshAs, requestCount) {
     await dialog.waitFor({ state: "hidden" });
     await page.waitForFunction((el) => document.activeElement === el, await opener.elementHandle());
   }
-  async function sameStation(fix, coordinates) {
-    for (const root of [widget, atlas]) {
-      assert.equal(await root.locator("[data-weather-map-marker]").getAttribute("transform"), fix);
-    }
-    assert.equal(await atlas.locator("[data-weather-coordinates]").textContent(), coordinates);
-    for (const field of ["coordinates", "location", "name", "temperature", "signal"]) {
-      const selector = "[data-weather-" + field + "]";
-      const reading = (await widget.locator(selector).textContent()).trim();
-      assert(reading.length > 0);
-      assert.equal((await atlas.locator(selector).textContent()).trim(), reading, field);
-    }
-    const overlay = atlas.locator(".weather-map__overlay");
-    const sharedProjection = await overlay.evaluate((svg) => {
-      const map = svg.closest(".classic-map-surface");
-      const a = svg.getBoundingClientRect(), b = map.getBoundingClientRect();
-      return a.width > 0 && Math.abs(a.width / a.height - 2) < 0.03 &&
-        Math.abs(a.left - b.left) < 2 && Math.abs(a.top - b.top) < 2 &&
-        Math.abs(a.right - b.right) < 2 && Math.abs(a.bottom - b.bottom) < 2;
-    });
-    assert(sharedProjection, "the atlas marker overlay fills the map at the native 2:1 projection");
-  }
 
-  if (compact) await page.setViewportSize({ width: 390, height: 844 });
-  const activations = requestCount();
   await profile.click();
   await selected(visitor, weather);
   if (compact) {
@@ -196,27 +177,41 @@ async function checkAtlas(page, widget, compact, refreshAs, requestCount) {
     assert(await weather.evaluate(el => el === document.activeElement));
   }
   await selected(weather, visitor);
-  await sameStation("translate(178.11 37.51)", "52.49°N / 1.89°W");
+  assert.equal(await atlas.locator("[data-weather-coordinates]").textContent(), "52.49°N / 1.89°W");
+  const sharedProjection = await atlas.locator(".weather-map__overlay").evaluate((svg) => {
+    const map = svg.closest(".classic-map-surface");
+    const a = svg.getBoundingClientRect(), b = map.getBoundingClientRect();
+    return a.width > 0 && Math.abs(a.width / a.height - 2) < 0.03 &&
+      Math.abs(a.left - b.left) < 2 && Math.abs(a.top - b.top) < 2 &&
+      Math.abs(a.right - b.right) < 2 && Math.abs(a.bottom - b.bottom) < 2;
+  });
+  assert(sharedProjection, "the atlas marker overlay fills the map at the native 2:1 projection");
+  // The Weather layer must show a live observation, not the static placeholder.
+  try {
+    await page.waitForFunction(() => {
+      const root = document.querySelector("[data-atlas-weather]");
+      return (
+        !/--/.test(root.querySelector("[data-weather-temperature]").textContent) &&
+        root.querySelector("[data-weather-signal]").textContent.trim() !== "受信待機"
+      );
+    }, null, { timeout: 8000 });
+  } catch (error) {
+    const reading = await atlas.evaluate((root) => ({
+      name: root.querySelector("[data-weather-name]").textContent,
+      temperature: root.querySelector("[data-weather-temperature]").textContent,
+      signal: root.querySelector("[data-weather-signal]").textContent,
+    }));
+    throw new Error(
+      "homepage atlas Weather layer never receives an observation (requests: " +
+        requestCount() + ", reading: " + JSON.stringify(reading) + ")"
+    );
+  }
+  await page.screenshot({ path: path.join(output, "atlas-weather-" + page.viewportSize().width + ".png") });
   await closeAndCheckFocus(profile, !compact);
   await options.click();
   await page.locator("[data-site-options-menu] [data-visitor-map-open]").click();
   await selected(visitor, weather);
   await closeAndCheckFocus(options);
-  assert.equal(requestCount(), activations, "switching atlas layers reuses the terminal observation");
-
-  await page.evaluate(() => { window.__weatherLocateDenied = false; });
-  await widget.locator('[data-weather-action="locate"]').click();
-  await widget.locator('[data-weather-map-marker][transform="translate(319.65 54.32)"]').waitFor({ state: "attached" });
-  await page.waitForFunction(() => document.querySelector("[data-weather-widget]").getAttribute("aria-busy") === "false");
-  const beforeRefresh = requestCount();
-  await refreshAs(82);
-  await monitor.click();
-  await selected(weather, visitor);
-  await sameStation("translate(319.65 54.32)", "35.68°N / 139.65°E");
-  assert.equal(await widget.getAttribute("data-weather-phase"), "storm");
-  assert.equal(requestCount(), beforeRefresh + 1, "a single refresh updates both views");
-  await page.screenshot({ path: path.join(output, "atlas-weather-" + page.viewportSize().width + ".png") });
-  await closeAndCheckFocus(monitor);
 }
 
 async function terminalCase(
@@ -224,7 +219,8 @@ async function terminalCase(
   {
     width,
     height,
-    home = false,
+    viaRadio = false,
+    homeAtlas = false,
     failFirst = false,
     zone = "America/Los_Angeles",
   }
@@ -232,7 +228,7 @@ async function terminalCase(
   const context = await browser.newContext({
     viewport: { width, height },
     timezoneId: zone,
-    hasTouch: home && width < 1000,
+    hasTouch: (viaRadio || homeAtlas) && width < 1000,
     reducedMotion: "reduce",
   });
   const page = await context.newPage();
@@ -280,7 +276,6 @@ async function terminalCase(
         affinity: { alice: 35, marisa: 35, patchouli: 35 },
       })
     );
-    localStorage.setItem("site-live2d-enabled", "true");
     window.__weatherLocateDenied = true;
     Object.defineProperty(navigator, "geolocation", {
       configurable: true,
@@ -327,10 +322,32 @@ async function terminalCase(
     else await route.abort();
   });
   try {
-    await page.goto(base + (home ? "" : "playground/"), {
+    await page.goto(viaRadio || homeAtlas ? base : new URL("playground/", base).href, {
       waitUntil: "domcontentloaded",
     });
     await page.waitForLoadState("load");
+    if (homeAtlas) {
+      await checkHomeAtlas(page, width < 1000, () => calls);
+      assert.deepEqual(errors, [], "homepage atlas raises no page errors");
+      console.log("PASS homepage atlas", { width, height, requests: calls });
+      return;
+    }
+    if (viaRadio) {
+      // The homepage has no companion; its radio dock links into the Playground.
+      assert.equal(await page.locator("#live2d-widget").count(), 0);
+      const radio = page.locator("#site-radio");
+      await radio.waitFor({ state: "visible" });
+      const links = radio.locator("nav.classic-radio-dock__links a");
+      assert.deepEqual(
+        await links.evaluateAll((items) =>
+          items.map((a) => new URL(a.href).pathname + new URL(a.href).search)
+        ),
+        ["/playground/?open=danmaku", "/playground/?open=weather"]
+      );
+      await links.nth(1).click();
+      await page.waitForURL((url) => url.pathname === "/playground/");
+      await page.waitForLoadState("load");
+    }
     assert.deepEqual(
       stylesheetFailures,
       [],
@@ -344,7 +361,10 @@ async function terminalCase(
       null,
       { timeout: 15000 }
     );
-    await page.locator('[data-vn-open="weather"]').click();
+    if (viaRadio) {
+      // ?open=weather opens the panel on arrival, then leaves the URL clean.
+      await page.waitForFunction(() => location.search === "");
+    } else await page.locator('[data-vn-open="weather"]').click();
     const panel = page.locator('[data-vn-panel="weather"]');
     const widget = panel.locator("[data-weather-widget]");
     await widget.waitFor({ state: "visible" });
@@ -523,7 +543,7 @@ async function terminalCase(
       "translate(178.11 37.51)"
     );
 
-    if (width === 1440 && !home) {
+    if (width === 1440 && !viaRadio) {
       for (const [code, phase] of [[80, "rain"], [81, "rain"], [82, "storm"], [85, "snow"], [86, "snow"]]) {
         await refreshAs(code);
         assert.equal(await widget.getAttribute("data-weather-phase"), phase, "Weather code " + code);
@@ -644,10 +664,9 @@ async function terminalCase(
     await page.screenshot({
       path: path.join(
         output,
-        `${home ? "docked" : failFirst ? "recovered" : "standalone"}-${width}${zone === "America/Los_Angeles" ? "" : "-" + zone.replace("/", "-")}.png`
+        `${viaRadio ? "radio-link" : failFirst ? "recovered" : "standalone"}-${width}${zone === "America/Los_Angeles" ? "" : "-" + zone.replace("/", "-")}.png`
       ),
     });
-    if (home) await checkAtlas(page, widget, width < 1000, refreshAs, () => calls);
     assert.deepEqual(
       errors,
       [],
@@ -656,7 +675,7 @@ async function terminalCase(
     console.log("PASS weather terminal", {
       width,
       height,
-      home,
+      viaRadio,
       failFirst,
       zone,
       requests: calls,
@@ -665,7 +684,7 @@ async function terminalCase(
     await page.screenshot({
       path: path.join(
         output,
-        `failure-${home ? "docked" : "standalone"}-${width}.png`
+        `failure-${viaRadio || homeAtlas ? "home" : "standalone"}-${width}.png`
       ),
     });
     const stylesheetDiagnostic = {
@@ -697,7 +716,7 @@ async function terminalCase(
     };
     const diagnosticPath = path.join(
       output,
-      `failure-styles-${home ? "docked" : "standalone"}-${width}.json`
+      `failure-styles-${viaRadio || homeAtlas ? "home" : "standalone"}-${width}.json`
     );
     fs.writeFileSync(
       diagnosticPath,
@@ -737,7 +756,6 @@ async function terminalCase(
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
-  require("./helpers/docked-stage.cjs")(browser);
   try {
     for (const [width, height] of [
       [1440, 1000],
@@ -747,8 +765,8 @@ async function terminalCase(
     ]) {
       await terminalCase(browser, { width, height });
     }
-    await terminalCase(browser, { width: 1440, height: 1000, home: true });
-    await terminalCase(browser, { width: 844, height: 390, home: true });
+    await terminalCase(browser, { width: 1440, height: 1000, viaRadio: true });
+    await terminalCase(browser, { width: 844, height: 390, viaRadio: true });
     await terminalCase(browser, { width: 375, height: 812, failFirst: true });
     await terminalCase(browser, {
       width: 375,
@@ -760,6 +778,8 @@ async function terminalCase(
       height: 812,
       zone: "Asia/Tokyo",
     });
+    await terminalCase(browser, { width: 1440, height: 1000, homeAtlas: true });
+    await terminalCase(browser, { width: 390, height: 844, homeAtlas: true });
   } finally {
     await browser.close();
   }

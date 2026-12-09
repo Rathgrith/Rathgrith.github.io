@@ -192,7 +192,6 @@
 
     document.body.className = nextClasses;
 
-    syncBodyDataAttribute(nextBody, "data-disable-live2d");
     syncBodyDataAttribute(nextBody, "data-disable-mouse-firework");
   }
 

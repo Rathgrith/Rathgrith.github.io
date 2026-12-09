@@ -539,13 +539,6 @@
 /* On a short landscape screen, keep the combat area usable. Life and meter
    remain visible inside both fields, so the duplicate HUD can yield its space. */
 @media (max-height: 500px) {
-  /* The arcade already supplies its own title. Reclaim the companion title
-     row during a docked battle so the arena and its controls fit together. */
-  .classic-site:not(.playground-page)
-    #live2d-widget.is-docked:is([data-danmaku-state="playing"], [data-danmaku-state="paused"], [data-danmaku-state="over"])
-    .companion-title {
-    display: none;
-  }
   #live2d-widget .vn-danmaku-view[data-mode="flower"] .flower-hud,
   #live2d-widget .vn-danmaku-view[data-mode="flower"] .danmaku-pattern {
     display: none;

@@ -1,4 +1,5 @@
-/* The worldwide batch is independent of individual station forecasts. */
+/* The worldwide batch is independent of individual station forecasts.
+   Covers the homepage World atlas Weather layer and the Playground terminal map. */
 const assert = require("node:assert/strict");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
@@ -76,7 +77,6 @@ async function verify(browser) {
   const waitFirst = new Promise((resolve) => { firstBatch = resolve; });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem("site-live2d-enabled", "false"));
   async function forecastRoute(route) {
     const url = new URL(route.request().url());
     if (url.origin === origin) return route.continue();
@@ -118,6 +118,10 @@ async function verify(browser) {
   const atlas = page.locator("[data-atlas-weather]");
   const sample = atlas.locator("[data-weather-sample]");
   await page.goto(base);
+  assert(
+    await page.evaluate(() => [...document.scripts].some((s) => /weather\/map-samples\.js/.test(s.src))),
+    "the homepage atlas Weather layer needs weather/map-samples.js (and weather/widget.js) on the page"
+  );
   assert.equal(batches, 0, "hidden maps never fetch the regional forecast");
   await openWeather();
   await page.waitForFunction(() => document.querySelector("[data-atlas-weather] [data-weather-sample-status]").textContent.includes("受信中"));
@@ -127,7 +131,6 @@ async function verify(browser) {
   await sample.first().waitFor({ state: "attached" });
   assert.equal(batches, 1);
   assert.equal(await sample.count(), 6);
-  assert.equal(await page.locator("[data-weather-widget] [data-weather-sample]").count(), 6);
   const fingerprint = () => sample.evaluateAll(groups => groups.map(g => [g.dataset.sampleName, g.dataset.label]));
   const original = await fingerprint();
   assert.equal(new Set(original.map(([name]) => name)).size, original.length, "each weather type has one representative");

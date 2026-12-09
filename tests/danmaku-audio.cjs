@@ -3,6 +3,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
+// The arcade only exists in the standalone Playground window.
+const playground = new URL("playground/", base).href;
 const out =
   process.env.QA_OUTPUT || require("node:os").tmpdir() + "/danmaku-audio";
 fs.mkdirSync(out, { recursive: true });
@@ -69,7 +71,7 @@ async function instrument(page) {
         requests.push(r.url());
     });
     await instrument(page);
-    await page.goto(base);
+    await page.goto(playground);
     await page.locator("[data-danmaku-open]").click();
     const music = page.locator("[data-danmaku-music]"),
       sfx = page.locator("[data-danmaku-sfx]");
@@ -95,6 +97,12 @@ async function instrument(page) {
             .querySelector("[data-danmaku-sfx]")
             .getAttribute("aria-busy") === "false"
       );
+    // On the Playground page battle audio defaults on; switch both off to
+    // check that a silenced mixer requests nothing.
+    assert.equal(await music.getAttribute("aria-pressed"), "true");
+    assert.equal(await sfx.getAttribute("aria-pressed"), "true");
+    await music.click();
+    await sfx.click();
     assert.equal(await music.getAttribute("aria-pressed"), "false");
     assert.equal(await sfx.getAttribute("aria-pressed"), "false");
     await page.locator("[data-danmaku-volume]").fill("45");
@@ -199,10 +207,12 @@ async function instrument(page) {
     await silent();
     await music.click();
     await playing("marisa");
-    await page.locator("[data-companion-minimize]").click();
+    // Minimizing the Playground window to the taskbar pauses the battle.
+    await page.locator("[data-window-minimize]").click();
     await silent();
     await page.waitForFunction(() => battleContext.state === "suspended");
-    await page.locator("[data-companion-minimize]").click();
+    await page.locator("[data-window-task]").click();
+    await page.waitForFunction(() => !document.documentElement.classList.contains("is-window-minimized"));
     await silent();
     assert.equal(await page.evaluate(() => audioGame.state.phase), "paused");
     await page.locator("[data-danmaku-resume]").click();
@@ -271,8 +281,10 @@ async function instrument(page) {
     await silent();
     await page.reload();
     await page.locator("[data-danmaku-open]").click();
-    assert.equal(await music.getAttribute("aria-pressed"), "false");
-    assert.equal(await sfx.getAttribute("aria-pressed"), "false");
+    // A fresh visit starts with the Playground default (on) but nothing loaded
+    // until a battle starts.
+    assert.equal(await music.getAttribute("aria-pressed"), "true");
+    assert.equal(await sfx.getAttribute("aria-pressed"), "true");
     assert(await page.evaluate(() => !window.battleContext));
     assert.equal(await track.count(), 0);
     await page.locator('[data-danmaku-challenge="alice"]').click();
@@ -298,7 +310,7 @@ async function instrument(page) {
     }
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: opt-in/no-request default, real BGM+Web Audio output, all event cues, 3 pilots/opponents, independent switches, mute/volume, pause/minimize/hidden/game-over, battle exit/reentry, reload, 5 layouts."
+      "PASS: Playground on-by-default, silenced/no-request mixer, real BGM+Web Audio output, all event cues, 3 pilots/opponents, independent switches, mute/volume, pause/window minimize/hidden/game-over, battle exit/reentry, reload, 5 layouts."
     );
   } finally {
     await browser.close();

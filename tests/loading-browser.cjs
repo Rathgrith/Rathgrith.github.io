@@ -1,3 +1,4 @@
+/* Homepage entrance (prayer progress bar, minimum and bounded deadline, keyboard and script-free fallbacks) and the standalone Playground model loader. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -66,7 +67,6 @@ async function checkFastModel(page) {
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
-  require("./helpers/docked-stage.cjs")(browser);
   const errors = [];
   try {
     for (const options of [
@@ -84,8 +84,8 @@ async function checkFastModel(page) {
       page.on("pageerror", (e) => errors.push(e.message));
       // Inspect the entrance at deterministic points within its actual 0.9s lifetime.
       await pauseClock(page);
-      // Delay the local portrait indefinitely and hold the remote model loader.
-      // The homepage must still dismiss independently by its bounded deadline.
+      // Delay the local portrait indefinitely (the homepage must still dismiss
+      // by its bounded deadline) and hold the Playground's remote model loader.
       await page.route("**/images/avatars/alice-portrait-*.webp", () => {});
       let failModel;
       const heldModel = new Promise(resolve => { failModel = resolve; });
@@ -130,11 +130,20 @@ async function checkFastModel(page) {
         const fills = await page.evaluate(() => window.__homeFill);
         assert.equal(fills[fills.length - 1], 20, "the entrance bar completes before it is dismissed");
       }
+      // The homepage no longer loads the companion at all; its model loader
+      // lives on the standalone Playground.
+      assert.equal(await page.locator("#live2d-widget").count(), 0, "the homepage has no companion window");
+      assert.equal(await page.evaluate(() => typeof window.SiteCompanion), "undefined");
+
+      // A direct Playground visit has no homepage overlay; the model loader
+      // shows the same bar while the SDK request is held.
+      await page.goto(new URL("playground/", base).href, { waitUntil: "domcontentloaded" });
       const model = page.locator("#live2d-widget.is-loading .companion-load-status");
-      await model.scrollIntoViewIfNeeded();
-      await checkGraphic(page, model, options.reducedMotion === "reduce");
+      await model.waitFor({ state: "visible" });
+      assert.equal(await page.locator("#home-loading-screen").count(), 0);
       assert.equal(await model.locator("[data-vn-load-label]").textContent(), "少女祈祷中…");
-      await model.screenshot({ path: out + "/companion-prayer-" + options.width + ".png" });
+      await checkGraphic(page, model, options.reducedMotion === "reduce");
+      await model.screenshot({ path: out + "/playground-prayer-" + options.width + ".png" });
       if (options.width === 390) await checkFastModel(page);
       failModel();
       const errorPanel = page.locator("#live2d-widget.has-live2d-error .companion-load-status");
@@ -142,17 +151,6 @@ async function checkFastModel(page) {
       assert(await errorPanel.locator(".prayer-loader__bar").isHidden());
       assert.equal(await errorPanel.locator("[data-vn-load-label]").textContent(), "接続できませんでした");
       assert(await errorPanel.locator("[data-vn-retry]").isVisible());
-
-      // A direct Playground visit has no homepage overlay.
-      await page.unroute("**/live2dcubismcore.min.js");
-      await page.route("**/live2dcubismcore.min.js", () => {});
-      await page.goto(new URL("playground/", base).href, { waitUntil: "domcontentloaded" });
-      await model.waitFor({ state: "visible" });
-      assert.equal(await page.locator("#home-loading-screen").count(), 0);
-      assert.equal(await model.locator("[data-vn-load-label]").textContent(), "少女祈祷中…");
-      await checkGraphic(page, model, options.reducedMotion === "reduce");
-      await model.screenshot({ path: out + "/playground-prayer-" + options.width + ".png" });
-      if (options.width === 390) await checkFastModel(page);
       await page.close();
     }
     for (const readyAt of [0, 600]) {
@@ -219,7 +217,7 @@ async function checkFastModel(page) {
     );
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: themed progress bar that fills while waiting and always completes before dismissal, still reduced-motion bar, compact dock and standalone Playground, model error and retry, 0.3s minimum, 0.9s bounded entrance, keyboard dismissal and script-free fallback"
+      "PASS: themed progress bar that fills while waiting and always completes before dismissal, still reduced-motion bar, no companion on the homepage, standalone Playground model loader, error and retry, 0.3s minimum, 0.9s bounded entrance, keyboard dismissal and script-free fallback"
     );
   } finally {
     await browser.close();

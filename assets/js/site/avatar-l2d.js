@@ -956,11 +956,7 @@
     if (this.destroyed) return;
     var next = document.documentElement.getAttribute("data-live2d-character") || "alice";
     if (next === this.characterId && this.loaded && this.loaded.id === next) {
-      if (document.documentElement.classList.contains("media-preview-open")) {
-        this._stopLoop();
-      } else {
-        this._maybeStartLoop();
-      }
+      this._maybeStartLoop();
       return;
     }
 
@@ -1289,8 +1285,7 @@
       this.reducedMotion ||
       !this.loaded ||
       !this.inView ||
-      document.hidden ||
-      document.documentElement.classList.contains("media-preview-open")
+      document.hidden
     ) {
       return;
     }
@@ -1309,8 +1304,7 @@
         !self.reducedMotion &&
         self.loaded &&
         self.inView &&
-        !document.hidden &&
-        !document.documentElement.classList.contains("media-preview-open")
+        !document.hidden
       ) {
         self.rafId = requestAnimationFrame(tick);
       }

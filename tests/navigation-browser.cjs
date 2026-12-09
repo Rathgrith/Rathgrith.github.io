@@ -12,8 +12,6 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
       viewport: { width: 1280, height: 900 },
     });
     await page.addInitScript(() => {
-      localStorage.setItem("site-live2d-enabled", "false");
-      localStorage.setItem("site-live2d-mobile-enabled", "false");
       window.__playgroundTitleEntries = 0;
       document.addEventListener("transitionrun", (event) => {
         if (event.propertyName === "transform" && event.target.matches(".companion-title"))
@@ -30,7 +28,7 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
           offset: motion?.effect.getKeyframes()[0].transform,
           duration: motion?.effect.getTiming().duration,
           frameLine: getComputedStyle(panel, "::before").animationName,
-          includesWidget: !!panel.querySelector("#live2d-widget"),
+          includesRadio: !!panel.querySelector("#site-radio"),
         });
       });
     });
@@ -70,8 +68,9 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
     assert.equal(await options.getAttribute("aria-expanded"), "true");
     assert(
       await page
-        .locator("[data-live2d-toggle]")
-        .evaluate((e) => e === document.activeElement)
+        .locator("[data-theme-cycle]")
+        .evaluate((e) => e === document.activeElement),
+      "ArrowDown from the trigger should open on the first action (the theme button)"
     );
     await page.keyboard.press("Escape");
     assert.equal(await options.getAttribute("aria-expanded"), "false");
@@ -85,14 +84,23 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
       "ArrowUp from the trigger should open on the last action"
     );
     await page.keyboard.press("Escape");
-    const toggle = page.locator("[data-live2d-toggle]");
-    for (const expanded of ["true", "false"]) {
+    // The theme button cycles every character and returns to the first; each
+    // click closes the menu and hands focus back to the trigger.
+    const themeButton = page.locator("[data-theme-cycle]");
+    const character = () => page.evaluate(() => document.documentElement.dataset.live2dCharacter);
+    const firstCharacter = await character();
+    const seen = new Set([firstCharacter]);
+    const characterCount = await page.evaluate(() => window.SiteCharacterTheme.list().length);
+    for (let step = 1; step <= characterCount; step++) {
       await options.click();
-      await toggle.locator(".site-options-fab__action-label").click();
-      assert.equal(await toggle.getAttribute("aria-expanded"), expanded);
+      await themeButton.locator(".site-options-fab__action-label").click();
+      seen.add(await character());
+      assert.match(await themeButton.getAttribute("aria-label"), /^テーマ：/);
       assert.equal(await options.getAttribute("aria-expanded"), "false");
       assert(await options.evaluate((e) => e === document.activeElement));
     }
+    assert.equal(seen.size, characterCount, "The theme button visits every character");
+    assert.equal(await character(), firstCharacter, "A full cycle returns to the first theme");
     await options.click();
     await page.locator("[data-classic-page='home']").focus();
     await page.waitForFunction(
@@ -143,8 +151,9 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.evaluate(() => window.scrollTo(0, 0));
 
+    await page.waitForSelector("#site-radio", { state: "attached" });
     await page.evaluate(() => {
-      window.__persistentNodes = [".classic-masthead", "#live2d-widget", "#live2dcanvas", ".vn-radio-receiver"]
+      window.__persistentNodes = [".classic-masthead", "#site-radio"]
         .map((s) => [s, document.querySelector(s)]);
     });
     async function expectEntry(direction) {
@@ -154,10 +163,10 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
       assert.equal(entry.offset, direction === "back" ? "translateX(-8px)" : "translateX(8px)");
       assert(entry.duration > 0 && entry.duration <= 250);
       assert.equal(entry.frameLine, "classic-document-rule");
-      assert.equal(entry.includesWidget, false, "The Gallery companion stays outside the animated panel");
+      assert.equal(entry.includesRadio, false, "The radio dock stays outside the animated panel");
       assert(await page.evaluate(() =>
         window.__persistentNodes.every(([s, node]) => node && document.querySelector(s) === node)
-      ), "Masthead, model canvas and radio survive the document change");
+      ), "Masthead and radio dock survive the document change");
     }
 
     let delayGallery = true;
@@ -270,10 +279,11 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
       new URL(base + "gallery/").pathname
     );
     assert.equal(
-      await page.locator("#live2d-widget").count(),
+      await page.locator("#site-radio").count(),
       1,
-      "Navigation keeps a single Playground instance"
+      "Navigation keeps a single radio dock"
     );
+    assert.equal(await page.locator("#live2d-widget").count(), 0, "Regular pages carry no companion window");
 
     delayGallery = false;
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -312,7 +322,7 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
     assert.equal(await page.evaluate(() => window.__playgroundTitleEntries), 0);
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: forward/back document motion, persistent masthead/canvas/radio, latest intent, Back during fetch, scroll and focus, reduced motion, fragment fallback, standalone title entry, keyboard options and preview"
+      "PASS: forward/back document motion, persistent masthead and radio dock, latest intent, Back during fetch, scroll and focus, reduced motion, fragment fallback, standalone title entry, keyboard options, theme cycling and preview"
     );
   } finally {
     await browser.close();

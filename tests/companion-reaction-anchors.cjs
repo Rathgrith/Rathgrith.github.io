@@ -1,4 +1,4 @@
-// Check the rendered overlay against independent, moving cheek and mouth meshes.
+// Check the rendered overlay on /playground/ against independent, moving cheek and mouth meshes.
 const assert = require("node:assert/strict");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
@@ -10,7 +10,6 @@ const meshes = {
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
-  require("./helpers/docked-stage.cjs")(browser);
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
     const errors = [];
@@ -114,27 +113,24 @@ const meshes = {
         await check(id, "blush", "reply menu " + width + "x" + height);
       }
     }
+    // A fresh visit: accents stay anchored while the window is resized mid-effect.
     await page.setViewportSize({width:1440, height:900});
-    await page.goto(base);
+    await page.reload();
     for (const id of Object.keys(meshes)) {
       await select(id);
       await perform("blush","2");
-      await check(id, "blush", "dock");
+      await check(id, "blush", "fresh visit");
       await perform("anger","4");
-      await page.locator("[data-companion-maximize]").click();
-      await check(id, "anger", "maximize during effect");
       await page.setViewportSize({width:390, height:844});
       await check(id, "anger", "rotate during effect");
       await perform("sigh","3");
-      await check(id, "sigh", "narrow floating");
+      await check(id, "sigh", "narrow");
       await page.setViewportSize({width:1440, height:900});
-      // Restoring the maximized window returns it to its dock.
-      await page.locator("[data-companion-maximize]").click();
     }
     await page.emulateMedia({reducedMotion: "reduce"});
     await perform("blush", "2");
     assert(await page.locator(".vn-reaction").isHidden());
     assert.deepEqual(errors, []);
-    console.log("PASS: three animated rigs, nine effects, moving facial anchors, four standalone sizes, dock, live maximize/rotate, narrow floating and reduced motion.");
+    console.log("PASS: three animated rigs, nine effects, moving facial anchors, four Playground sizes, reply menu, live rotate during an effect, narrow and reduced motion.");
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

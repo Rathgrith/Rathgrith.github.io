@@ -57,8 +57,8 @@ Every 20 seconds of active play award a rank. Ranks 1 through 25 shorten the int
 ## Battle audio
 
 The mixer beneath the battle title has independent **BGM：切 / SE：切** buttons
-and a shared volume fader. Embedded windows start with both switches off. The
-standalone `/playground/` page starts with both enabled, as requested, but unlocks
+and a shared volume fader. The arcade runs only on the `/playground/` page, which
+starts with both enabled, as requested, but unlocks
 audio only on a real user interaction; the browser autoplay policy is respected.
 The conversation radio stays stopped on page entry and requires explicit playback; ordinary page gestures do not start it. Neither battle mixer setting is persisted. Enabling a switch in the lobby arms it for the next
 challenge. Radio playback yields before battle starts and resumes only if still

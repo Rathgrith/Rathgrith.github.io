@@ -22,22 +22,6 @@
   function frame() {
     return q(".classic-frame") || q(".playground-page .playground-surface");
   }
-  // On the dedicated Playground page the window has a Minimize caption button
-  // beside Home / Fullscreen; live2d-loader.js builds that title bar at mount.
-  function addPlaygroundMinimize() {
-    if (!document.body.classList.contains("playground-page")) return;
-    var controls = q("#live2d-widget .companion-controls");
-    if (!controls || controls.querySelector("[data-window-minimize]")) return;
-    var button = document.createElement("button");
-    button.type = "button";
-    button.className = "classic-caption-button";
-    button.setAttribute("data-window-minimize", "");
-    button.setAttribute("aria-label", "最小化");
-    button.title = "最小化";
-    button.innerHTML = '<svg viewBox="0 0 10 9" width="10" height="9" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 7h6v1h-6zM2 8h6v1h-6z"/></svg>';
-    controls.appendChild(button);
-  }
-
   // Win98's zoom: a window outline with a title strip travels between two
   // rectangles. One fixed element animates its box; nothing else re-lays out.
   function zoom(from, to) {
@@ -136,74 +120,6 @@
   }
 
 
-  // Playground opens as a large window on the desktop: the page window folds
-  // into the taskbar and the docked Playground (companion/live2d-loader.js)
-  // lifts to its maximized view. Closing it returns both. Without the embedded
-  // Playground the link still goes to the dedicated page.
-  var playgroundOpen = false;
-  // A reader who had closed the Playground gets that choice back afterwards.
-  var playgroundWasHidden = false;
-  function playgroundApi() {
-    var api = window.SiteCompanionWindow;
-    return api && api.available() ? api : null;
-  }
-  function isPlaygroundLink(anchor) {
-    if (!anchor || !anchor.href || document.body.classList.contains("playground-page")) return false;
-    var config = window.__siteLive2DConfig || {};
-    var target = new URL(config.playgroundPath || "/playground/", location.href);
-    var url = new URL(anchor.href, location.href);
-    return url.origin === target.origin && url.pathname === target.pathname;
-  }
-  function syncPlaygroundTask() {
-    var task = q("[data-companion-task]");
-    if (task) task.hidden = !playgroundOpen;
-  }
-  function openPlayground(origin) {
-    var api = playgroundApi();
-    if (!api) return false;
-    closeStart(false);
-    playgroundWasHidden = document.body.classList.contains("live2d-is-hidden");
-    if (playgroundWasHidden && window.SiteCompanionVisibility) window.SiteCompanionVisibility.set(true);
-    var widget = q("#live2d-widget");
-    var from = origin || (widget && widget.getBoundingClientRect());
-    playgroundOpen = true;
-    setMinimized(true, { animate: false });
-    api.setMaximized(true);
-    syncPlaygroundTask();
-    if (widget) {
-      zoom(from, widget.getBoundingClientRect());
-      var title = widget.querySelector("[data-companion-titlebar]");
-      if (title) title.focus({ preventScroll: true });
-    }
-    return true;
-  }
-  function closePlayground() {
-    if (!playgroundOpen) return;
-    playgroundOpen = false;
-    syncPlaygroundTask();
-    var api = playgroundApi();
-    var widget = q("#live2d-widget");
-    var task = q("[data-companion-task]");
-    // Leave the arcade or an open panel, so the dock returns to its tools.
-    if (widget) {
-      var exit = widget.querySelector(".vn-danmaku-view:not([hidden]) [data-danmaku-exit]") ||
-        widget.querySelector(".vn-panel:not([hidden]) [data-vn-close]");
-      if (exit) exit.click();
-    }
-    if (api && api.isMaximized()) {
-      var before = widget && widget.getBoundingClientRect();
-      api.setMaximized(false);
-      if (before && task) zoom(before, task.getBoundingClientRect());
-    }
-    restoreHiddenChoice();
-    setMinimized(false, { animate: true });
-  }
-  function restoreHiddenChoice() {
-    if (!playgroundWasHidden) return;
-    playgroundWasHidden = false;
-    if (window.SiteCompanionVisibility) window.SiteCompanionVisibility.set(false);
-  }
-
   function closeStart(focusButton) {
     var start = q(".classic-start[open]");
     if (!start) return;
@@ -243,10 +159,6 @@
       });
     }
     function open(icon) {
-      if (isPlaygroundLink(icon) && openPlayground(icon.querySelector("img").getBoundingClientRect())) {
-        select(null);
-        return;
-      }
       var url = new URL(icon.href, location.href);
       var external = url.origin !== location.origin || /\.pdf$/i.test(url.pathname) || url.protocol === "mailto:";
       select(null);
@@ -304,8 +216,6 @@
     if (root.style.getPropertyValue("--desk-top") === deskTop && root.style.getPropertyValue("--desk-bottom") === deskBottom) return;
     root.style.setProperty("--desk-top", deskTop);
     root.style.setProperty("--desk-bottom", deskBottom);
-    // The docked Playground sizes itself from the rail's height: let it re-measure.
-    window.dispatchEvent(new Event("resize"));
   }
 
   function boot() {
@@ -317,7 +227,8 @@
     var task = q("[data-window-task]");
     var masthead = q(".classic-masthead");
     var start = q(".classic-start");
-    // Delegated: the Playground page's Minimize button is added after mount.
+    // Delegated: the Playground page's Minimize button is built at mount
+    // (companion/live2d-loader.js).
     document.addEventListener("click", function (event) {
       if (event.target.closest("[data-window-minimize]")) {
         setMinimized(true, { animate: true });
@@ -326,48 +237,8 @@
         setMaximized(!root.classList.contains("is-window-maximized"), { persist: true, animate: true });
       }
     });
-    addPlaygroundMinimize();
-    document.addEventListener("site:companion-window", addPlaygroundMinimize);
     if (task) task.addEventListener("click", function () {
-      if (playgroundOpen) closePlayground();
-      else setMinimized(!root.classList.contains("is-window-minimized"), { animate: true });
-    });
-    var playgroundTask = q("[data-companion-task]");
-    if (playgroundTask) playgroundTask.addEventListener("click", closePlayground);
-    // From a tools-only dock the arcade and the weather open in the Playground
-    // window; the same click then opens them there.
-    window.addEventListener("click", function (event) {
-      var tool = event.target.closest && event.target.closest('#live2d-widget.is-tools-only :is([data-danmaku-open], [data-vn-open="weather"])');
-      if (tool && !playgroundOpen) openPlayground(tool.getBoundingClientRect());
-    }, true);
-    // Links to the Playground page (tabs, Start menu) open its window instead.
-    // Capture on window, ahead of page-transition.js; modified clicks still
-    // open the page in a new tab.
-    window.addEventListener("click", function (event) {
-      var anchor = event.target.closest && event.target.closest("a[href]");
-      if (!anchor || anchor.closest(".classic-desktop") || !isPlaygroundLink(anchor)) return;
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (openPlayground(anchor.getBoundingClientRect())) event.preventDefault();
-    }, true);
-    // Restoring or closing the Playground window from its own caption.
-    document.addEventListener("site:companion-window", function () {
-      var api = playgroundApi();
-      if (playgroundOpen && api && !api.isMaximized()) {
-        playgroundOpen = false;
-        syncPlaygroundTask();
-        restoreHiddenChoice();
-        setMinimized(false, { animate: true });
-      }
-    });
-    document.addEventListener("site:live2d-toggle", function () {
-      if (playgroundOpen && document.body.classList.contains("live2d-is-hidden")) {
-        var api = playgroundApi();
-        playgroundOpen = false;
-        playgroundWasHidden = false;
-        syncPlaygroundTask();
-        if (api && api.isMaximized()) api.setMaximized(false);
-        setMinimized(false, { animate: true });
-      }
+      setMinimized(!root.classList.contains("is-window-minimized"), { animate: true });
     });
     // Double-clicking the bare title bar toggles maximize, as in Win98.
     if (masthead) masthead.addEventListener("dblclick", function (event) {
@@ -445,8 +316,6 @@
   document.addEventListener("site:content-updated", function () {
     syncTaskTitle();
     closeStart(false);
-    playgroundOpen = false;
-    syncPlaygroundTask();
     setMinimized(false);
   });
 

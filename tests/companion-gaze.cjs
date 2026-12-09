@@ -1,3 +1,4 @@
+/* Gaze on /playground/: the real models follow the cursor page-wide, ease back to neutral over the dialogue, look up at active menu/BGM controls, and stay centred under reduced motion. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -5,7 +6,6 @@ const out = process.env.QA_OUTPUT || require("node:os").tmpdir() + "/companion-g
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--disable-gpu"] });
-  require("./helpers/docked-stage.cjs")(browser);
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [];
@@ -17,7 +17,7 @@ fs.mkdirSync(out, { recursive: true });
         CompanionLighting.create = function(app, widget) { window.gazeApp = app; return originalLighting(app, widget); };
       ` });
     });
-    await page.goto(process.env.PREVIEW_URL || "http://127.0.0.1:4100/", { waitUntil: "domcontentloaded" });
+    await page.goto(new URL("playground/", process.env.PREVIEW_URL || "http://127.0.0.1:4100/").href, { waitUntil: "domcontentloaded" });
     const focus = () => page.evaluate(() => {
       const f = gazeApp.stage.children[0].internalModel.focusController;
       return { x: f.x, y: f.y, tx: f.targetX, ty: f.targetY };
@@ -49,15 +49,19 @@ fs.mkdirSync(out, { recursive: true });
       const returning = await focus();
       assert(Math.abs(returning.x) > .01, "return should be interpolated");
       await centred();
-      await page.locator("[data-vn-home-radio]").hover();
-      await page.waitForFunction(() => Math.abs(gazeApp.stage.children[0].internalModel.focusController.targetY) > .1);
+      // The BGM strip sits beside the stage on /playground/, so the model looks sideways at it.
+      await page.locator(".vn-bgm [data-bgm-play]").hover();
+      await page.waitForFunction(() => {
+        const f = gazeApp.stage.children[0].internalModel.focusController;
+        return Math.hypot(f.targetX, f.targetY) > .1;
+      });
       await page.locator("[data-vn-open='settings']").hover();
       await page.waitForFunction(() => Math.abs(gazeApp.stage.children[0].internalModel.focusController.targetY) > .1);
       await page.mouse.move(rect.x + rect.width * .1, rect.y + rect.height * .8);
       await page.waitForFunction(() => gazeApp.stage.children[0].internalModel.focusController.x < -.2);
       const left = await focus();
       assert(left.tx < 0, JSON.stringify(left));
-      // Outside the entire window still uses the unmodified SDK target mapping.
+      // Outside the character stage (the Playground fills the viewport) still uses the unmodified SDK target mapping.
       await page.mouse.move(1300, 100);
       await page.waitForFunction(() => gazeApp.stage.children[0].internalModel.focusController.targetX > .5);
       await page.locator("[data-vn-reading]").hover();

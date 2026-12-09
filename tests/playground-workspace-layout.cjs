@@ -1,50 +1,18 @@
-// The dock and standalone workspace keep their controls reachable as the radio opens and closes.
+// The standalone /playground/ workspace keeps its controls reachable as the radio receiver opens and closes;
+// back on the homepage the radio dock (#site-radio) replaces the companion.
 const assert = require("node:assert/strict");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 
-async function checkDock(page, touch) {
+async function checkStandalone(page, touch) {
   const widget = page.locator("#live2d-widget");
   const radio = widget.locator(".vn-bgm");
-  const drawer = widget.locator("[data-vn-home-radio]");
   const activate = locator => touch ? locator.tap() : locator.click();
   const ready = () => page.waitForFunction(() => {
     const widget = document.querySelector("#live2d-widget");
     return widget?.dataset.live2dCharacter && !widget.classList.contains("is-loading") &&
       widget.dataset.dialogueState === "ready";
   }, null, { timeout: 60000 });
-  async function compactHeight() {
-    await widget.scrollIntoViewIfNeeded();
-    const fit = await widget.evaluate(widget => {
-      const main = widget.querySelector(".vn-main-view");
-      const body = widget.querySelector(".vn-dialogue-body");
-      const text = document.createRange();
-      text.selectNodeContents(widget.querySelector("[data-live2d-dialogue-text]"));
-      const line = text.getBoundingClientRect();
-      const inside = (child, parent) => child.top >= parent.top - 1 && child.bottom <= parent.bottom + 1;
-      const controls = Array.from(main.querySelectorAll(
-        ".companion-footer button, [data-vn-home-radio], [data-danmaku-open], [data-vn-open=weather]"));
-      return {
-        height: widget.getBoundingClientRect().height,
-        viewport: innerHeight,
-        client: main.clientHeight,
-        content: main.scrollHeight,
-        scroll: main.scrollTop,
-        dialogueOverflow: body.scrollHeight - body.clientHeight,
-        lineFits: line.height > 0 && inside(line, body.getBoundingClientRect()),
-        clipped: controls.filter(control => !inside(control.getBoundingClientRect(), main.getBoundingClientRect()))
-          .map(control => control.textContent.trim()),
-      };
-    });
-    const info = JSON.stringify(fit);
-    assert(fit.height <= fit.viewport + 1, "The whole folded dock fits on screen: " + info);
-    assert(fit.content <= fit.client + 1 && fit.scroll === 0,
-      "Ordinary home content fits without scrolling the dock: " + info);
-    assert(fit.lineFits, "The complete greeting is readable: " + info);
-    assert(fit.dialogueOverflow <= 1, "An ordinary greeting needs no inner scrollbar: " + info);
-    assert.deepEqual(fit.clipped, [], "Footer controls fit inside the real panel: " + info);
-    return fit.height;
-  }
   async function useRadio() {
     assert.equal(await radio.count(), 1, "The mounted radio is unique");
     await activate(radio.locator("[data-radio-open]"));
@@ -58,55 +26,44 @@ async function checkDock(page, touch) {
     await activate(page.locator("[data-radio-close]"));
     assert(await picker.isHidden());
   }
-  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.goto(new URL("playground/", base).href, { waitUntil: "domcontentloaded" });
   await ready();
   await page.evaluate(() => document.fonts.ready);
-  const initial = await compactHeight();
-  assert.equal(await drawer.getAttribute("aria-expanded"), "false");
-  assert(await radio.isHidden());
   assert.equal(await widget.locator("[data-vn-lens-toggle], [data-lens-dial]").count(), 0);
   await activate(widget.locator('button[data-vn-character="marisa"]'));
   await page.waitForFunction(() => document.querySelector("#live2d-widget").dataset.live2dCharacter === "marisa");
   await ready();
-  await compactHeight();
   await activate(widget.locator('[data-vn-open="weather"]'));
   await activate(widget.locator('[data-vn-panel="weather"] [data-vn-close]'));
   await activate(widget.locator("[data-danmaku-open]"));
   await activate(widget.locator("[data-danmaku-exit]"));
 
-  await activate(drawer);
-  assert.equal(await drawer.getAttribute("aria-expanded"), "true");
-  await useRadio();
-  const station = await radio.getAttribute("data-radio-track");
-  await activate(drawer);
-  assert.equal(await drawer.getAttribute("aria-expanded"), "false");
-  assert(await radio.isHidden());
-  assert.equal(await radio.getAttribute("data-radio-track"), station, "Folding retains the selected station");
-  assert(Math.abs((await compactHeight()) - initial) <= 1, "Folding restores the original dock height");
-
-  await page.goto(new URL("playground/", base).href);
-  await ready();
   const standalone = widget.locator(".pg-radio");
   if (!(await standalone.evaluate(details => details.open))) await activate(standalone.locator("summary"));
   await useRadio();
-  await page.setViewportSize(touch ? { width: 320, height: 568 } : { width: 1280, height: 720 });
+  const station = await radio.getAttribute("data-radio-track");
+  await activate(standalone.locator("summary"));
+  await activate(standalone.locator("summary"));
+  assert.equal(await radio.getAttribute("data-radio-track"), station, "Folding the receiver retains the selected station");
+
+  // Back home: regular pages carry the radio dock, not the companion.
   await activate(widget.locator("[data-playground-home]"));
   await page.waitForURL(base);
-  await ready();
-  await compactHeight();
-  await activate(drawer);
-  await useRadio();
+  const dock = page.locator(touch ? "[data-radio-dock-mobile] #site-radio" : "[data-radio-dock] #site-radio");
+  await dock.waitFor({ state: "attached" });
+  assert.equal(await page.locator("#live2d-widget").count(), 0, "The homepage has no companion window");
+  await dock.scrollIntoViewIfNeeded();
+  await dock.locator("[data-bgm-play]").click({ trial: true });
   await page.close();
 }
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
-  require("./helpers/docked-stage.cjs")(browser);
   try {
     for (const [width, height, touch] of [[1366, 768, false], [390, 844, true]]) {
       const home = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
-      await checkDock(home, touch);
-      console.log("PASS default home dock, scene controls, arcade, weather and round-trip radio", width, height);
+      await checkStandalone(home, touch);
+      console.log("PASS standalone scene controls, arcade, weather, receiver and home radio dock", width, height);
     }
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(new URL("playground/", base).href, { waitUntil: "domcontentloaded" });

@@ -1,12 +1,5 @@
+{%- comment -%} The Playground page's runtime pieces: control icons, the loading
+     indicator and the weather instrument (the Playground layout only). {%- endcomment -%}
 {% include components/control-icons.html %}
-    <script>
-      window.__siteLive2DConfig = window.__siteLive2DConfig || {
-        defaultCharacter: {{ classic_character | jsonify }},
-        playgroundPath: {{ "/playground/" | relative_url | jsonify }},
-        homePath: {{ "/" | relative_url | jsonify }},
-        sourceRepository: {{ site.classic.model_repository | jsonify }},
-        characters: {{ site.data.characters | jsonify }}
-      };
-    </script>
     <template id="prayer-loader-template">{% include prayer-loader.html place="companion" %}</template>
-    <div hidden data-companion-weather-source>{% include weather-widget.html %}</div>
+    <div hidden data-weather-source>{% include weather-widget.html %}</div>

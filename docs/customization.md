@@ -29,7 +29,7 @@ classic:
 
 Jekyll merges custom configuration files, so a local override can contain only the keys you want to change. Restart `jekyll serve` after configuration changes. `default_character` accepts `alice`, `marisa` or `patchouli`; an invalid value falls back to Alice, and a visitor's saved selection takes precedence.
 
-`home_loading: false` removes both the homepage loading screen and its script. `math: false` omits MathJax. `runtime: false` omits the uptime footer and its timer. These are independent of Playground, which keeps its own character-loading state. Existing pages can opt out of the homepage loader with `disable_home_loading: true`, or hide the embedded companion with `disable_live2d: true` in front matter. The standalone Playground is a separate full-page app.
+`home_loading: false` removes both the homepage loading screen and its script. `math: false` omits MathJax. `runtime: false` omits the uptime footer and its timer. These are independent of Playground, which keeps its own character-loading state. Existing pages can opt out of the homepage loader with `disable_home_loading: true` in front matter. The Playground is a separate full-page app at `/playground/`; other pages carry only the radio dock.
 
 `site_started_at` controls the uptime date; remove or replace the original author's date and commit when reusing the site. Optional contact fields remain in the author profile include for compatibility; empty entries produce no link.
 

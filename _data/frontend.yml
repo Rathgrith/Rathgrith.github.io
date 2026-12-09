@@ -9,10 +9,7 @@ site_styles:
   - gallery-viewer.css
   - media-preview.css
   - weather.css
-  - companion.css
-  - companion-atmosphere.css
   - radio.css
-  - danmaku.css
   - loading.css
   - ornaments.css
   - window-chrome.css
@@ -37,6 +34,7 @@ shared_scripts:
   - path: "/assets/js/site/atlas-zoom.js"
   - path: "/assets/js/site/prayer-loader.js"
   - path: "/assets/js/site/window-chrome.js"
+  - path: "/assets/js/site/character-theme.js"
 site_scripts:
   - path: "/assets/js/site/panel-motion.js"
   - path: "/assets/js/site/home-loading.js"
@@ -53,12 +51,13 @@ site_scripts:
   - path: "/assets/js/site/publication-filter.js"
   - path: "/assets/js/site/motion.js"
   - path: "/assets/js/site/photo-hover-preview.js"
-companion_scripts:
+# The weather instrument: the Playground's terminal and the visitor map's atlas.
+weather_scripts:
   - path: "/assets/js/weather/kyureki-years.js"
   - path: "/assets/js/weather/calendar.js"
   - path: "/assets/js/weather/widget.js"
   - path: "/assets/js/weather/map-samples.js"
-  - path: "/assets/js/companion/live2d-toggle.js"
+companion_scripts:
   - path: "/assets/js/companion/data/dialogues.js"
   - path: "/assets/js/companion/data/remarks.js"
   - path: "/assets/js/companion/data/branches.js"
@@ -100,5 +99,15 @@ companion_scripts:
     base: "/assets/audio/danmaku/"
   - path: "/assets/js/danmaku/arcade.js"
   - path: "/assets/js/companion/live2d-loader.js"
+# Pages other than the Playground carry only the radio dock.
+radio_scripts:
+  - path: "/assets/js/companion/radio-signal.js"
+  - path: "/assets/js/companion/radio-audio.js"
+  - path: "/assets/js/companion/data/radio-catalog.js"
+    attribute: "data-audio-base"
+    base: "/assets/music/radio/"
+  - path: "/assets/js/companion/radio-lyrics.js"
+  - path: "/assets/js/companion/radio.js"
+  - path: "/assets/js/companion/radio-dock.js"
 navigation_scripts:
   - path: "/assets/js/site/navigation.js"

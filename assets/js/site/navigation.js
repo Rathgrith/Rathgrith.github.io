@@ -23,7 +23,7 @@
     var parent = window.innerWidth < 1000 ? footer : rail;
     var focused = index.contains(document.activeElement) ? document.activeElement : null;
     if (parent === rail) {
-      var dock = rail.querySelector("[data-companion-dock]");
+      var dock = rail.querySelector("[data-radio-dock]");
       if (index.parentNode !== rail || index.nextElementSibling !== dock)
         rail.insertBefore(index, dock);
     } else if (index.parentNode !== parent) parent.appendChild(index);
@@ -31,6 +31,34 @@
     // Moving the index between rail and sticky slot changes its threshold.
     if (sectionGroups) sectionGroups.forEach(function (group) { group.threshold = null; });
   }
+  // Phones: the strip's portrait and name appear only once the strip sticks,
+  // when the profile card (with its own portrait) has scrolled away. The page
+  // is moved by the row's height so the text under the strip stays put.
+  var identityWatch = null;
+  function watchIdentity() {
+    if (identityWatch) identityWatch.disconnect();
+    identityWatch = null;
+    var strip = document.querySelector("[data-mobile-page-index]");
+    if (!strip || !strip.querySelector(".classic-mobile-identity") || !window.IntersectionObserver) return;
+    // Stuck at its 8px inset, the strip pokes above a root inset by 9px.
+    identityWatch = new IntersectionObserver(function (entries) {
+      var entry = entries[entries.length - 1];
+      var stuck = entry.intersectionRatio < 1 && entry.boundingClientRect.top <= 9 &&
+        getComputedStyle(strip).position === "sticky";
+      if (stuck === strip.classList.contains("is-stuck")) return;
+      var root = document.scrollingElement || document.documentElement;
+      var before = strip.offsetHeight;
+      root.style.overflowAnchor = "none";
+      strip.classList.toggle("is-stuck", stuck);
+      var shift = strip.offsetHeight - before;
+      if (shift) window.scrollBy(0, shift);
+      requestAnimationFrame(function () { root.style.overflowAnchor = ""; });
+    }, { rootMargin: "-9px 0px 0px 0px", threshold: [0, 1] });
+    identityWatch.observe(strip);
+  }
+  document.addEventListener("site:content-updated", watchIdentity);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchIdentity, { once: true });
+  else watchIdentity();
   matchMedia("(max-width: 999px)").addEventListener("change", placePageIndex);
   document.addEventListener("site:content-updated", placePageIndex);
   document.addEventListener("DOMContentLoaded", placePageIndex);

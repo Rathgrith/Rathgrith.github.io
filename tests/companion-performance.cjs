@@ -1,9 +1,11 @@
+// Real-model poses, faces and motion queue on /playground/, plus homepage radio-dock ordering.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const out =
   process.env.QA_OUTPUT || require("node:os").tmpdir() + "/performance-qa";
 fs.mkdirSync(out, { recursive: true });
+const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 
 // Visible left/right hand layers in the five authored Cannonball poses.
 const hands = {
@@ -35,7 +37,6 @@ const hands = {
     headless: true,
     args: ["--disable-gpu"],
   });
-  require("./helpers/docked-stage.cjs")(browser);
   try {
     const page = await browser.newPage({
       viewport: { width: 1440, height: 1100 },
@@ -70,7 +71,7 @@ const hands = {
         };`,
       });
     });
-    await page.goto(process.env.PREVIEW_URL || "http://127.0.0.1:4100/", { waitUntil: "domcontentloaded" });
+    await page.goto(new URL("playground/", base).href, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(
       () =>
         document.querySelector("#live2d-widget")?.dataset.dialogueState ===
@@ -312,12 +313,12 @@ const hands = {
           const manager = performanceTestApp.stage.children[0].internalModel.motionManager;
           return manager.playing && !manager.isFinished();
         });
-        await page.locator("[data-companion-close]").click();
+        // Minimizing the Playground window hides the stage mid-motion; the
+        // taskbar button restores it and the motion finishes there.
+        await page.locator("#live2d-widget [data-window-minimize]").click();
         await page.waitForTimeout(1300);
         assert.notEqual(await page.locator("#live2d-widget").getAttribute("data-live2d-resting"), "true");
-        await page.locator("[data-site-options-trigger]").click();
-        await page.locator("[data-live2d-toggle]").click();
-        await page.keyboard.press("Escape");
+        await page.locator("[data-window-task]").click();
         await page.waitForFunction(() => {
           const widget = document.querySelector("#live2d-widget");
           return widget.dataset.live2dResting === "true" &&
@@ -326,23 +327,6 @@ const hands = {
       }
     }
 
-    // Reparenting after responsive changes must still put the index first.
-    for (const width of [1440, 999, 1280, 1920]) {
-      await page.setViewportSize({ width, height: 1100 });
-      await page.waitForTimeout(150);
-      if (width >= 1000)
-        assert(
-          await page.evaluate(() => {
-            const nav = document.querySelector(".classic-page-index");
-            const dock = document.querySelector("[data-companion-dock]");
-            return (
-              nav.nextElementSibling === dock &&
-              nav.getBoundingClientRect().bottom <=
-                dock.getBoundingClientRect().top
-            );
-          })
-        );
-    }
     // Reduced motion still gets the authored expression and static pose.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await select("alice");
@@ -357,12 +341,33 @@ const hands = {
         .getAttribute("data-live2d-motion-id"),
       "static"
     );
-    await page.setViewportSize({ width: 1440, height: 1100 });
-    await page.locator(".author__avatar").scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${out}/alice-home.png` });
+    await page.screenshot({ path: `${out}/alice-playground.png` });
+
+    // The homepage no longer hosts the companion. Responsive reparenting of
+    // its radio dock must still put the page index first on desktop rails.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(base, { waitUntil: "load" });
+    for (const width of [1440, 999, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 1100 });
+      if (width >= 1000)
+        await page.waitForFunction(() => {
+          const nav = document.querySelector(".classic-page-index");
+          const dock = document.querySelector("[data-radio-dock]");
+          return (
+            nav.nextElementSibling === dock &&
+            dock.contains(document.querySelector("#site-radio")) &&
+            nav.getBoundingClientRect().bottom <=
+              dock.getBoundingClientRect().top
+          );
+        });
+      else
+        await page.waitForFunction(() =>
+          document.querySelector("[data-radio-dock-mobile]").contains(document.querySelector("#site-radio")));
+    }
+    assert.equal(await page.locator("#live2d-widget").count(), 0, "The homepage does not load the companion");
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: 15 real model poses, continuous head handoffs, paused motion completion, directed friend remarks, sustained faces, latest-line motion queue, reduced motion and desktop index ordering"
+      "PASS: 15 real model poses, continuous head handoffs, paused motion completion, directed friend remarks, sustained faces, latest-line motion queue, reduced motion on /playground/ and homepage radio-dock index ordering"
     );
   } finally {
     await browser.close();

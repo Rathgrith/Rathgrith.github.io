@@ -7,7 +7,6 @@
     bgm,
     voiceReactions,
     motion,
-    standalone,
     currentId = "",
     story,
     index = 0,
@@ -194,11 +193,6 @@
     if (panel) {
       var focus = q('[data-vn-panel="' + panel + '"] button');
       if (focus) focus.focus({ preventScroll: true });
-      if (root.classList.contains("is-docked"))
-        q('[data-vn-panel="' + panel + '"]').scrollIntoView({
-          block: "nearest",
-          inline: "nearest",
-        });
     } else scheduleAuto();
     syncReplyIdle(true);
   }
@@ -711,20 +705,6 @@
       new CustomEvent("site:companion-game", { detail: { active: value } })
     );
   }
-  function mountDockCommands() {
-    // Each dock discloses the existing receiver, including its
-    // current playback position, instead of mounting a second player.
-    var receiver = q(".vn-bgm");
-    receiver.id = "vn-dock-radio";
-    receiver.insertAdjacentHTML("beforebegin",
-      '<button class="vn-dock-radio" type="button" data-vn-home-radio aria-controls="vn-dock-radio" aria-expanded="false">' +
-        '<svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 7 14-5M3 7h18v11H3zM6 10h6m-6 3h6"/><circle cx="17" cy="12.5" r="2.2"/></svg>ラジオ</button>');
-    q("[data-vn-home-radio]").addEventListener("click", function () {
-      this.setAttribute("aria-expanded", String(this.getAttribute("aria-expanded") !== "true"));
-    });
-    q(".vn-weather-strip").insertAdjacentHTML("beforeend",
-      '<span class="vn-dock-forecast"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#weather-icon-observe"/></svg>天気</span>');
-  }
   function arrangePlayground(mainView, template) {
     var workspace = template.content.cloneNode(true);
     var roster = workspace.querySelector(".pg-roster");
@@ -909,7 +889,6 @@
     root = widget;
     root.lang = "ja";
     hooks = callbacks;
-    standalone = document.body.dataset.playgroundStandalone === "true";
     motion = matchMedia("(prefers-reduced-motion: no-preference)");
     function syncMotionPreference() {
       if (!motion.matches && state === "typing") complete();
@@ -965,7 +944,7 @@
       '<button class="vn-weather-strip" type="button" data-vn-open="weather" aria-expanded="false"><span class="vn-weather-brand">非想天則</span><span data-vn-weather-summary>観測中…</span><span aria-hidden="true">▴</span></button>' +
         '<section class="vn-panel vn-dialog-panel" data-vn-panel="topics" hidden aria-label="話題"><header><h2>話題</h2><button type="button" data-vn-close aria-label="閉じる">×</button></header><div class="vn-topic-list" data-vn-topic-list></div></section>' +
         '<section class="vn-panel vn-dialog-panel" data-vn-panel="friends" hidden aria-label="友人のこと"><header><h2>友人のこと</h2><button type="button" data-vn-close aria-label="閉じる">×</button></header><div class="vn-friends-list" data-vn-friends-list></div></section>' +
-        '<section class="vn-panel vn-dialog-panel" data-vn-panel="settings" hidden aria-label="設定"><header><h2>設定</h2><button type="button" data-vn-close aria-label="閉じる">×</button></header><fieldset class="vn-setting-group"><legend>会話</legend><label for="vn-affinity">親密度 <output id="vn-affinity-output" data-vn-affinity-output></output></label><input id="vn-affinity" data-vn-affinity-input type="range" min="0" max="100" step="1"><label for="vn-speed">文字速度</label><select id="vn-speed" data-vn-speed><option value="65">ゆっくり</option><option value="38">ふつう</option><option value="18">はやい</option><option value="0">一括表示</option></select><label class="vn-check"><input type="checkbox" data-vn-fold-replies> ' + (replyIdleMs / 1000) + '秒操作がないと返事をたたむ</label></fieldset><fieldset class="vn-setting-group"><legend>場面演出</legend><label class="vn-check"><input type="checkbox" data-vn-lighting> 環境光・撮影効果</label><label for="vn-light-strength">効果の強さ <output data-vn-light-output></output></label><input id="vn-light-strength" data-vn-light-strength type="range" min="0" max="100" step="1"></fieldset><button type="button" data-vn-reset-position>元の位置へ</button></section>' +
+        '<section class="vn-panel vn-dialog-panel" data-vn-panel="settings" hidden aria-label="設定"><header><h2>設定</h2><button type="button" data-vn-close aria-label="閉じる">×</button></header><fieldset class="vn-setting-group"><legend>会話</legend><label for="vn-affinity">親密度 <output id="vn-affinity-output" data-vn-affinity-output></output></label><input id="vn-affinity" data-vn-affinity-input type="range" min="0" max="100" step="1"><label for="vn-speed">文字速度</label><select id="vn-speed" data-vn-speed><option value="65">ゆっくり</option><option value="38">ふつう</option><option value="18">はやい</option><option value="0">一括表示</option></select><label class="vn-check"><input type="checkbox" data-vn-fold-replies> ' + (replyIdleMs / 1000) + '秒操作がないと返事をたたむ</label></fieldset><fieldset class="vn-setting-group"><legend>場面演出</legend><label class="vn-check"><input type="checkbox" data-vn-lighting> 環境光・撮影効果</label><label for="vn-light-strength">効果の強さ <output data-vn-light-output></output></label><input id="vn-light-strength" data-vn-light-strength type="range" min="0" max="100" step="1"></fieldset></section>' +
         '<section class="vn-panel vn-dialog-panel" data-vn-panel="history" hidden aria-label="履歴"><header><h2>履歴</h2><button type="button" data-vn-close aria-label="閉じる">×</button></header><ol class="vn-history" data-vn-history-list aria-label="会話の記録" tabindex="0"></ol></section>' +
         '<section class="vn-panel" data-vn-panel="weather" hidden aria-labelledby="vn-weather-title"><header><h2 class="vn-weather-title" id="vn-weather-title">非想天則</h2><button type="button" data-vn-close aria-label="閉じる">×</button></header><div data-vn-weather-mount></div><button class="vn-weather-talk" type="button" data-vn-topic-start="weather">空の話をする ▸</button></section>'
     );
@@ -1029,11 +1008,6 @@
         scheduleAuto();
       }
       if (target.hasAttribute("data-vn-retry")) hooks.retry();
-      if (target.hasAttribute("data-vn-reset-position")) {
-        hooks.resetPosition();
-        closePanel();
-        panelOpener("settings").focus({ preventScroll: true });
-      }
     });
     q("[data-vn-reading]").addEventListener("click", advance);
     q("[data-vn-choices]").addEventListener("focusin", function () {
@@ -1158,11 +1132,25 @@
         return currentId;
       },
     });
-    var workspace = document.getElementById("playground-workspace");
-    if (workspace) arrangePlayground(mainView, workspace);
-    else mountDockCommands();
+    arrangePlayground(mainView, document.getElementById("playground-workspace"));
     mountDialogueReading(mainView);
+    openRequestedView();
     return { trigger: q("#live2d-interact"), dialogue: q("#live2d-dialogue") };
+  }
+  // Other pages link here to a view: /playground/?open=danmaku or ?open=weather.
+  function openRequestedView() {
+    var params = new URLSearchParams(location.search);
+    var view = params.get("open");
+    if (!view) return;
+    params.delete("open");
+    var rest = params.toString();
+    window.history.replaceState(window.history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+    requestAnimationFrame(function () {
+      if (view === "danmaku") {
+        var arcade = q("[data-danmaku-open]");
+        if (arcade) arcade.click();
+      } else if (view === "weather") panelOpen("weather");
+    });
   }
   window.SiteCompanion = {
     mount: mount,

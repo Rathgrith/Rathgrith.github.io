@@ -721,9 +721,8 @@
       '<div class="danmaku-overlay" data-danmaku-overlay hidden><h3 data-danmaku-overlay-title></h3><p data-danmaku-result></p><button type="button" data-danmaku-resume>続ける</button><button type="button" data-danmaku-retry>もう一度</button><button type="button" data-danmaku-menu>相手を選ぶ</button></div></div>' +
       '<div class="danmaku-controls" data-danmaku-controls><button type="button" data-danmaku-slow aria-pressed="false">低速</button><button type="button" data-flower-charge aria-pressed="false" hidden>溜め Z</button><button type="button" data-danmaku-bomb>霊撃 X</button><button type="button" data-danmaku-auto aria-pressed="false">自動</button><button type="button" data-danmaku-pause>一時停止</button></div></div><span class="visually-hidden" data-danmaku-announcement aria-live="polite" aria-atomic="true"></span>';
     root.querySelector("[data-companion-content]").appendChild(view);
-    audio = DanmakuAudio.create(view, {
-      enabled: document.body.dataset.playgroundStandalone === "true",
-    });
+    // Battle audio defaults on; the arcade only runs on the Playground page.
+    audio = DanmakuAudio.create(view, { enabled: true });
     canvas = q("[data-danmaku-canvas]");
     new ResizeObserver(resizeCanvas).observe(q("[data-danmaku-canvas-wrap]"));
     view.addEventListener("click", function (e) {

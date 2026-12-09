@@ -45,8 +45,13 @@
     });
     return apiPromise;
   }
-  function mount(root) {
+  // mount(root): the Playground's receiver strip, inserted before the weather
+  // strip, with its station window. mount(root, { inline: true }): the radio
+  // dock on other pages (companion/radio-dock.js) appends a strip that stays in
+  // the page: no station window, and its title and lyric line are plain text.
+  function mount(root, options) {
     if (instance) return instance;
+    var inline = Boolean(options && options.inline);
     var mode = "audio",
       playlist = window.CompanionRadioTracks;
     var strip = document.createElement("section");
@@ -76,13 +81,24 @@
       "</div>" +
       '<div class="vn-bgm-meta"><span data-bgm-status>消音</span><a data-bgm-credit target="_blank" rel="noopener noreferrer"></a><button type="button" data-radio-pv aria-label="PVの曲目を開く">PV</button></div>' +
       '<p class="vn-bgm-onair" data-bgm-intro aria-live="polite" hidden></p>';
-    root.querySelector(".vn-weather-strip").before(strip);
+    if (inline) {
+      strip.classList.add("is-inline");
+      ["[data-radio-open]", "[data-radio-lyrics-open]"].forEach(function (selector) {
+        var button = strip.querySelector(selector);
+        var text = document.createElement("span");
+        text.className = button.className;
+        text.innerHTML = button.innerHTML;
+        button.replaceWith(text);
+      });
+      strip.querySelector("[data-radio-pv]").remove();
+      root.appendChild(strip);
+    } else root.querySelector(".vn-weather-strip").before(strip);
     // A nonmodal, visible receiver keeps the video at its native minimum size
     // without adding a second scrollbar to the narrow Playground window.
     var receiver = document.createElement("aside");
     receiver.className = "vn-radio-receiver";
     receiver.id = "vn-radio-receiver";
-    var receiverButtons = strip.querySelectorAll("[data-radio-open], [data-radio-lyrics-open], [data-radio-pv]");
+    var receiverButtons = strip.querySelectorAll("button:is([data-radio-open], [data-radio-lyrics-open], [data-radio-pv])");
     receiverButtons.forEach(function (button) {
       button.setAttribute("aria-haspopup", "dialog");
       button.setAttribute("aria-controls", receiver.id);
@@ -99,13 +115,14 @@
       '<div class="vn-radio-screen"><div data-radio-player></div></div>' +
       '<p class="vn-radio-host" role="status" aria-live="polite"><span>STUDIO</span><span data-radio-intro>幻想郷ラジオへようこそ。今夜も、お気に入りの一曲を。</span></p>' +
       '<div class="vn-radio-footer"><span data-radio-credit></span><a data-radio-listen target="_blank" rel="noopener noreferrer" hidden></a><a data-radio-source target="_blank" rel="noopener noreferrer">YouTube ↗</a></div></div>';
-    document.body.appendChild(receiver);
+    // Inline, the window is never attached: native audio needs no screen.
+    if (!inline) document.body.appendChild(receiver);
     var receiverOpener;
     var lyrics = window.CompanionRadioLyrics.mount(
       receiver.querySelector(".vn-radio-body"),
       strip.querySelector("[data-bgm-lyric]")
     );
-    strip
+    if (!inline) strip
       .querySelector("[data-radio-lyrics-open]")
       .addEventListener("click", function () {
         receiverOpener = this;
@@ -116,19 +133,6 @@
           .querySelector("[data-lyrics-open]")
           .focus({ preventScroll: true });
       });
-    function syncTheme() {
-      var computed = getComputedStyle(root);
-      [
-        "--vn-font",
-        "--vn-ink",
-        "--vn-panel",
-        "--vn-rule",
-        "--vn-light",
-      ].forEach(function (key) {
-        receiver.style.setProperty(key, computed.getPropertyValue(key));
-      });
-    }
-    syncTheme();
     var select = receiver.querySelector("select");
     function fillStations() {
       select.replaceChildren();
@@ -427,8 +431,7 @@
     }
     function position() {
       if (receiver.hidden) return;
-      var anchor = document.body.dataset.playgroundStandalone === "true" ? strip : root;
-      var r = anchor.getBoundingClientRect();
+      var r = strip.getBoundingClientRect();
       var width = receiver.offsetWidth, height = receiver.offsetHeight;
       var x = r.right + 12, y = r.top;
       if (x + width > innerWidth - 10) x = r.left - width - 12;
@@ -841,7 +844,7 @@
         sync();
       } else start(this);
     });
-    strip
+    if (!inline) strip
       .querySelector("[data-radio-open]")
       .addEventListener("click", function () {
         receiverOpener = this;
@@ -874,7 +877,7 @@
         switchMode(button.dataset.radioMode);
       });
     });
-    strip
+    if (!inline) strip
       .querySelector("[data-radio-pv]")
       .addEventListener("click", function () {
         receiverOpener = this;
@@ -969,7 +972,6 @@
           return;
         character = id;
         strip.dataset.bgmCharacter = id;
-        requestAnimationFrame(syncTheme);
       },
       setVisible: function (value) {
         if (visible !== value) {

@@ -14,7 +14,6 @@
       window.SiteAssets.icon("options"),
       "</button>",
       '<div id="site-options-menu" class="site-options-fab__menu" data-site-options-menu role="group" aria-label="Options" hidden>',
-      '<button type="button" class="site-options-fab__action" data-live2d-toggle data-live2d-toggle-style="menu" lang="ja"></button>',
       document.getElementById("visitor-map-dialog")
         ? '<button type="button" class="site-options-fab__action" data-visitor-map-open aria-haspopup="dialog" aria-controls="visitor-map-dialog"><span class="site-options-fab__action-icon"><img width="16" height="16" alt="" src="' + window.SiteAssets.url("/assets/images/icons/16/mailbox_world-1.png") + '"></span>Visitor map</button>'
         : "",
@@ -178,6 +177,8 @@
 
   function init() {
     bindFloatingOptions(ensureFloatingOptions());
+    // The theme button (site/character-theme.js) joins once the menu exists.
+    if (window.SiteCharacterTheme) window.SiteCharacterTheme.renderOptions();
   }
 
   if (document.readyState === "loading") {

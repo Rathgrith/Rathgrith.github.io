@@ -1,5 +1,5 @@
 /* The receiver and weather display share their surfaces and contrast. */
-#live2d-widget .vn-bgm {
+:is(#live2d-widget, #site-radio) .vn-bgm {
   --deck-metal: var(--classic-panel);
   --deck-ink: var(--text);
   --deck-muted: var(--text-muted);
@@ -11,14 +11,14 @@
   min-width: 0;
   color: var(--deck-ink);
 }
-#live2d-widget .vn-bgm-deck {
+:is(#live2d-widget, #site-radio) .vn-bgm-deck {
   position: relative;
   padding: 5px 6px;
   border: 1px solid var(--classic-edge-mid);
   border-radius: 3px;
   background: var(--classic-desktop);
 }
-#live2d-widget .vn-bgm-track {
+:is(#live2d-widget, #site-radio) .vn-bgm-track {
   width: 100%;
   text-align: left;
   border-radius: 0;
@@ -38,30 +38,30 @@
   white-space: nowrap;
   line-height: 1.5;
 }
-#live2d-widget .vn-bgm-track:is(:hover, :focus-visible) {
+:is(#live2d-widget, #site-radio) .vn-bgm-track:is(:hover, :focus-visible) {
   color: var(--classic-desktop);
   background: var(--text);
 }
-#live2d-widget .vn-bgm-track:active {
+:is(#live2d-widget, #site-radio) .vn-bgm-track:active {
   box-shadow: inset 0 2px 3px #4f594e65;
 }
-#live2d-widget .vn-bgm-label {
+:is(#live2d-widget, #site-radio) .vn-bgm-label {
   flex: 0 0 auto;
   opacity: 0.75;
 }
-#live2d-widget [data-bgm-title] {
+:is(#live2d-widget, #site-radio) [data-bgm-title] {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#live2d-widget .vn-bgm-type {
+:is(#live2d-widget, #site-radio) .vn-bgm-type {
   flex-shrink: 0;
   margin-left: auto;
   padding-left: 5px;
   font: 8px/1 monospace;
   letter-spacing: 0.4px;
 }
-#live2d-widget .vn-bgm-lyrics {
+:is(#live2d-widget, #site-radio) .vn-bgm-lyrics {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -77,16 +77,16 @@
   text-align: left;
   overflow: hidden;
 }
-#live2d-widget .vn-bgm-lyrics:is(:hover, :focus-visible) {
+:is(#live2d-widget, #site-radio) .vn-bgm-lyrics:is(:hover, :focus-visible) {
   color: var(--classic-accent);
   background: var(--classic-soft);
 }
-#live2d-widget .vn-bgm-lyrics-label {
+:is(#live2d-widget, #site-radio) .vn-bgm-lyrics-label {
   flex-shrink: 0;
   color: var(--text-muted);
   font-size: 9px;
 }
-#live2d-widget [data-bgm-lyric] {
+:is(#live2d-widget, #site-radio) [data-bgm-lyric] {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -96,7 +96,7 @@
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
-#live2d-widget .vn-radio-spectrum {
+:is(#live2d-widget, #site-radio) .vn-radio-spectrum {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) 28px;
   align-items: center;
@@ -114,31 +114,23 @@
   font: 8px/1 monospace;
   letter-spacing: 0.3px;
 }
-#live2d-widget [data-radio-spectrum] {
+:is(#live2d-widget, #site-radio) [data-radio-spectrum] {
   display: block;
   width: 100%;
   height: 21px;
   min-width: 0;
   image-rendering: pixelated;
 }
-#live2d-widget [data-radio-band] {
+:is(#live2d-widget, #site-radio) [data-radio-band] {
   text-align: right;
 }
-/* Fit the floating window's fixed reading area without stealing lyric rows. */
-body:not(.playground-page) #live2d-widget .vn-radio-spectrum {
-  height: 17px;
-  padding-block: 1px;
-}
-body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
-  height: 12px;
-}
-#live2d-widget .vn-bgm-main {
+:is(#live2d-widget, #site-radio) .vn-bgm-main {
   display: grid;
   grid-template-columns: repeat(4, 30px) minmax(48px, 1fr);
   align-items: center;
   gap: 4px;
 }
-#live2d-widget .vn-bgm-button {
+:is(#live2d-widget, #site-radio) .vn-bgm-button {
   display: grid;
   place-items: center;
   width: 30px;
@@ -154,46 +146,46 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
     filter var(--motion-fast, 120ms);
   touch-action: manipulation;
 }
-#live2d-widget .vn-bgm-button:hover:not(:disabled) {
+:is(#live2d-widget, #site-radio) .vn-bgm-button:hover:not(:disabled) {
   color: var(--link-hover);
   filter: brightness(1.18);
 }
-#live2d-widget .vn-bgm-button:active:not(:disabled),
-#live2d-widget [data-bgm-state="playing"] [data-bgm-play],
-#live2d-widget .vn-bgm-button[aria-pressed="true"] {
+:is(#live2d-widget, #site-radio) .vn-bgm-button:active:not(:disabled),
+:is(#live2d-widget, #site-radio) [data-bgm-state="playing"] [data-bgm-play],
+:is(#live2d-widget, #site-radio) .vn-bgm-button[aria-pressed="true"] {
   background: var(--classic-soft);
   color: var(--vn-light);
   box-shadow:
     inset 0 2px 3px #000a,
     0 1px 0 #ffffff20;
 }
-#live2d-widget .vn-bgm-button svg {
+:is(#live2d-widget, #site-radio) .vn-bgm-button svg {
   display: block;
   width: 16px;
   height: 16px;
   filter: drop-shadow(0 1px 0 #0006);
 }
-#live2d-widget .vn-bgm-button:disabled {
+:is(#live2d-widget, #site-radio) .vn-bgm-button:disabled {
   opacity: 0.45;
   cursor: default;
 }
-#live2d-widget .vn-bgm-transport {
+:is(#live2d-widget, #site-radio) .vn-bgm-transport {
   display: grid;
   grid-template-columns: 31px minmax(0, 1fr);
   gap: 5px;
   align-items: center;
   margin: 2px 0;
 }
-#live2d-widget [data-bgm-time] {
+:is(#live2d-widget, #site-radio) [data-bgm-time] {
   font-variant-numeric: tabular-nums;
   color: var(--deck-ink);
   font-size: 10px;
 }
-#live2d-widget .vn-bgm-volume > span {
+:is(#live2d-widget, #site-radio) .vn-bgm-volume > span {
   flex-shrink: 0;
   white-space: nowrap;
 }
-#live2d-widget .vn-bgm-volume {
+:is(#live2d-widget, #site-radio) .vn-bgm-volume {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -202,7 +194,7 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   margin: 0;
   color: var(--deck-muted);
 }
-#live2d-widget .vn-bgm input[type="range"] {
+:is(#live2d-widget, #site-radio) .vn-bgm input[type="range"] {
   appearance: none;
   -webkit-appearance: none;
   display: block;
@@ -218,7 +210,7 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   cursor: pointer;
   accent-color: var(--vn-light);
 }
-#live2d-widget .vn-bgm input[type="range"]::-webkit-slider-runnable-track {
+:is(#live2d-widget, #site-radio) .vn-bgm input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
   background: #13161b;
@@ -226,7 +218,7 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
     0 1px 0 #ffffff25,
     inset 0 1px 2px #000;
 }
-#live2d-widget .vn-bgm input[type="range"]::-moz-range-track {
+:is(#live2d-widget, #site-radio) .vn-bgm input[type="range"]::-moz-range-track {
   height: 4px;
   border-radius: 2px;
   background: #13161b;
@@ -234,7 +226,7 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
     0 1px 0 #ffffff25,
     inset 0 1px 2px #000;
 }
-#live2d-widget .vn-bgm input[type="range"]::-webkit-slider-thumb {
+:is(#live2d-widget, #site-radio) .vn-bgm input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
   width: 9px;
@@ -251,7 +243,7 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   );
   box-shadow: 0 1px 2px #0008;
 }
-#live2d-widget .vn-bgm input[type="range"]::-moz-range-thumb {
+:is(#live2d-widget, #site-radio) .vn-bgm input[type="range"]::-moz-range-thumb {
   width: 7px;
   height: 11px;
   border: 1px solid #16191e;
@@ -265,22 +257,22 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   );
   box-shadow: 0 1px 2px #0008;
 }
-#live2d-widget .vn-bgm input:disabled {
+:is(#live2d-widget, #site-radio) .vn-bgm input:disabled {
   opacity: 0.4;
   cursor: default;
 }
-#live2d-widget .vn-bgm :focus-visible {
+:is(#live2d-widget, #site-radio) .vn-bgm :focus-visible {
   outline: 2px dotted var(--vn-light);
   outline-offset: 2px;
 }
-#live2d-widget .vn-bgm-track:focus-visible {
+:is(#live2d-widget, #site-radio) .vn-bgm-track:focus-visible {
   outline-color: #394b58;
   outline-offset: -3px;
 }
-#live2d-widget .vn-bgm-lyrics:focus-visible {
+:is(#live2d-widget, #site-radio) .vn-bgm-lyrics:focus-visible {
   outline-offset: -2px;
 }
-#live2d-widget .vn-bgm-meta {
+:is(#live2d-widget, #site-radio) .vn-bgm-meta {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -291,7 +283,7 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   color: var(--deck-muted);
   font-size: 11px;
 }
-#live2d-widget .vn-bgm-meta a {
+:is(#live2d-widget, #site-radio) .vn-bgm-meta a {
   min-width: 0;
   color: var(--deck-muted);
   text-align: right;
@@ -300,12 +292,12 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#live2d-widget .vn-bgm-meta a:hover {
+:is(#live2d-widget, #site-radio) .vn-bgm-meta a:hover {
   color: #f4f1e5;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-#live2d-widget [data-bgm-status] {
+:is(#live2d-widget, #site-radio) [data-bgm-status] {
   display: flex;
   gap: 4px;
   align-items: center;
@@ -313,7 +305,7 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   font-size: 10px;
   color: var(--deck-ink);
 }
-#live2d-widget [data-bgm-status]::before {
+:is(#live2d-widget, #site-radio) [data-bgm-status]::before {
   content: "";
   width: 4px;
   height: 4px;
@@ -323,17 +315,17 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   border: 1px solid #111;
   box-shadow: 0 1px 0 #ffffff25;
 }
-#live2d-widget [data-bgm-state="playing"] [data-bgm-status]::before {
+:is(#live2d-widget, #site-radio) [data-bgm-state="playing"] [data-bgm-status]::before {
   background: #c8df9b;
   box-shadow: 0 0 4px #c8df9b70;
 }
-#live2d-widget [data-bgm-state="loading"] [data-bgm-status]::before {
+:is(#live2d-widget, #site-radio) [data-bgm-state="loading"] [data-bgm-status]::before {
   animation: bgm-loading 0.8s steps(2, end) infinite;
 }
-#live2d-widget [data-bgm-state="error"] [data-bgm-status] {
+:is(#live2d-widget, #site-radio) [data-bgm-state="error"] [data-bgm-status] {
   color: #ffd1b5;
 }
-#live2d-widget [data-bgm-tuning="true"] [data-bgm-status]::before {
+:is(#live2d-widget, #site-radio) [data-bgm-tuning="true"] [data-bgm-status]::before {
   background: #edbb80;
   animation: bgm-tuning-lamp 0.26s steps(2, end) infinite;
 }
@@ -349,16 +341,23 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #live2d-widget [data-bgm-state="loading"] [data-bgm-status]::before,
-  #live2d-widget [data-bgm-tuning="true"] [data-bgm-status]::before {
+  :is(#live2d-widget, #site-radio) [data-bgm-state="loading"] [data-bgm-status]::before,
+  :is(#live2d-widget, #site-radio) [data-bgm-tuning="true"] [data-bgm-status]::before {
     animation: none;
   }
-  #live2d-widget .vn-bgm-button {
+  :is(#live2d-widget, #site-radio) .vn-bgm-button {
     transition: none;
   }
 }
 
 .vn-radio-receiver {
+  /* The station window lives outside the Playground; it reads the palette
+     from the page so it follows a theme change. */
+  --vn-font: var(--classic-font);
+  --vn-ink: var(--text);
+  --vn-panel: var(--classic-document);
+  --vn-rule: var(--classic-edge-light);
+  --vn-light: var(--classic-accent);
   position: fixed;
   inset: auto;
   margin: 0;
@@ -595,7 +594,7 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   }
 }
 
-#live2d-widget [data-radio-pv] {
+:is(#live2d-widget, #site-radio) [data-radio-pv] {
   min-width: 28px;
   min-height: 24px;
   padding: 0 5px;
@@ -609,14 +608,14 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   font: 9px/1.6 monospace;
   touch-action: manipulation;
 }
-#live2d-widget [data-radio-pv]:hover {
+:is(#live2d-widget, #site-radio) [data-radio-pv]:hover {
   color: #fff8e8;
   background: #3d474c;
 }
-#live2d-widget [data-radio-pv]:active {
+:is(#live2d-widget, #site-radio) [data-radio-pv]:active {
   box-shadow: inset 0 1px 3px #0009;
 }
-#live2d-widget .vn-bgm-onair {
+:is(#live2d-widget, #site-radio) .vn-bgm-onair {
   margin: 5px 0 0;
   padding-top: 4px;
   border-top: 1px solid #a4a18540;
@@ -625,34 +624,9 @@ body:not(.playground-page) #live2d-widget [data-radio-spectrum] {
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
-#live2d-widget .vn-bgm-onair[hidden] {
+:is(#live2d-widget, #site-radio) .vn-bgm-onair[hidden] {
   display: none;
 }
-/* A scene caption preserves the expanded window's dialogue and control space. */
-body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm-onair {
-  position: absolute;
-  z-index: 5;
-  inset: auto calc(var(--vn-controls-width) + 20px) 10px 10px;
-  margin: 0;
-  padding: 9px 11px;
-  border: 1px solid var(--vn-rule);
-  background: color-mix(in srgb, var(--vn-panel) 94%, transparent);
-  box-shadow:
-    inset 0 0 0 2px #0005,
-    0 2px 8px #0005;
-  color: var(--vn-ink);
-  font: 12px/1.75 var(--vn-font);
-  pointer-events: none;
-}
-body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm-onair::before {
-  content: "ON AIR";
-  display: block;
-  margin-bottom: 3px;
-  color: var(--vn-light);
-  font: 8px/1.5 monospace;
-  letter-spacing: 1.5px;
-}
-
 /* Larger physical targets still fit the smallest dock, without hiding VOL or lyrics. */
 @media (pointer: coarse) {
   .vn-radio-receiver .vn-radio-header button {
@@ -665,27 +639,27 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
     min-height: 32px;
   }
   .vn-radio-receiver .vn-radio-footer a[hidden] { display: none; }
-  #live2d-widget .vn-bgm .vn-bgm-main {
+  :is(#live2d-widget, #site-radio) .vn-bgm .vn-bgm-main {
     grid-template-columns: repeat(4, 36px) minmax(44px, 1fr);
   }
-  #live2d-widget .vn-bgm .vn-bgm-button {
+  :is(#live2d-widget, #site-radio) .vn-bgm .vn-bgm-button {
     width: 36px;
     height: 36px;
   }
-  #live2d-widget .vn-bgm .vn-bgm-button svg {
+  :is(#live2d-widget, #site-radio) .vn-bgm .vn-bgm-button svg {
     width: 16px;
     height: 16px;
   }
-  #live2d-widget .vn-bgm-track {
+  :is(#live2d-widget, #site-radio) .vn-bgm-track {
     min-height: 32px;
   }
-  #live2d-widget .vn-bgm-lyrics {
+  :is(#live2d-widget, #site-radio) .vn-bgm-lyrics {
     min-height: 44px;
   }
-  #live2d-widget .vn-bgm input[type="range"] {
+  :is(#live2d-widget, #site-radio) .vn-bgm input[type="range"] {
     height: 28px;
   }
-  #live2d-widget [data-radio-pv] {
+  :is(#live2d-widget, #site-radio) [data-radio-pv] {
     min-width: 34px;
     min-height: 30px;
   }
@@ -731,7 +705,7 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
 .vn-radio-receiver .vn-radio-modes [data-radio-start] {
   margin-left: auto;
 }
-#live2d-widget .vn-bgm button:disabled,
+:is(#live2d-widget, #site-radio) .vn-bgm button:disabled,
 .vn-radio-receiver [data-radio-start]:disabled {
   opacity: 0.45;
   cursor: default;
@@ -746,7 +720,7 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
   --deck-glass: var(--classic-display);
   --deck-print: var(--classic-desktop);
 }
-.playground-page #live2d-widget .vn-bgm {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm {
   --deck-key-size: 32px;
   container: radio / inline-size;
   box-sizing: border-box;
@@ -760,16 +734,16 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
   border: 1px solid color-mix(in srgb, var(--vn-rule) 68%, var(--vn-panel));
   border-radius: 2px;
 }
-.playground-page #live2d-widget .vn-bgm > * {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm > * {
   grid-column: 1 / -1;
   min-width: 0;
 }
-.playground-page #live2d-widget .vn-bgm-deck {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm-deck {
   padding: 3px;
   border-radius: 2px;
 }
-.playground-page #live2d-widget .vn-bgm-track,
-.playground-page #live2d-widget .vn-bgm-lyrics {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm-track,
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm-lyrics {
   gap: 7px;
   padding-inline: 8px;
   border: 0;
@@ -779,13 +753,13 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
   box-shadow: none;
   cursor: pointer;
 }
-.playground-page #live2d-widget .vn-bgm-track {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm-track {
   min-height: 30px;
   font-size: 14px;
   line-height: 17px;
   box-shadow: inset 0 2px 2px #29362c30;
 }
-.playground-page #live2d-widget [data-bgm-title] {
+.playground-page :is(#live2d-widget, #site-radio) [data-bgm-title] {
   white-space: normal;
   overflow-wrap: anywhere;
   /* Long titles wrap to two lines at most; the station list shows them in full. */
@@ -794,19 +768,19 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-.playground-page #live2d-widget :is(.vn-bgm-label, .vn-bgm-lyrics-label) {
+.playground-page :is(#live2d-widget, #site-radio) :is(.vn-bgm-label, .vn-bgm-lyrics-label) {
   min-width: 22px;
   color: var(--classic-title);
   font-size: 10px;
   opacity: 1;
 }
-.playground-page #live2d-widget .vn-bgm-type {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm-type {
   display: flex;
   align-items: center;
   gap: 5px;
   font: 11px/1 var(--vn-font);
 }
-.playground-page #live2d-widget .vn-bgm-type::after {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm-type::after {
   content: "";
   width: 0;
   height: 0;
@@ -814,22 +788,22 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
   border-bottom-width: 0;
   border-top-color: currentColor;
 }
-.playground-page #live2d-widget .vn-bgm-lyrics {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm-lyrics {
   height: 38px;
   min-height: 38px;
   border-top: 1px dotted #566c5680;
   font-size: 12px;
   line-height: 15px;
 }
-.playground-page #live2d-widget .vn-bgm :is(.vn-bgm-track, .vn-bgm-lyrics):is(:hover, :focus-visible) {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm :is(.vn-bgm-track, .vn-bgm-lyrics):is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--deck-glass) 76%, white);
   color: var(--deck-print);
 }
-.playground-page #live2d-widget .vn-bgm :is(.vn-bgm-track, .vn-bgm-lyrics):focus-visible {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm :is(.vn-bgm-track, .vn-bgm-lyrics):focus-visible {
   outline: 2px dotted var(--deck-print);
   outline-offset: -3px;
 }
-.playground-page #live2d-widget .vn-radio-spectrum {
+.playground-page :is(#live2d-widget, #site-radio) .vn-radio-spectrum {
   grid-template-columns: max-content minmax(0, 1fr) 4ch;
   white-space: nowrap;
   height: 18px;
@@ -841,54 +815,54 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
   box-shadow: none;
   font-size: 9px;
 }
-.playground-page #live2d-widget [data-radio-spectrum] {
+.playground-page :is(#live2d-widget, #site-radio) [data-radio-spectrum] {
   height: 12px;
 }
-.playground-page #live2d-widget .vn-bgm-transport {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm-transport {
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 8px;
   margin: 0;
 }
-.playground-page #live2d-widget [data-bgm-time] {
+.playground-page :is(#live2d-widget, #site-radio) [data-bgm-time] {
   min-width: 4ch;
   color: var(--text);
   font: 12px/1 monospace;
   text-align: center;
 }
-.playground-page #live2d-widget .vn-bgm .vn-bgm-main {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm .vn-bgm-main {
   grid-template-columns: var(--deck-key-size) calc(var(--deck-key-size) + 8px)
     repeat(2, var(--deck-key-size)) minmax(0, 1fr);
   gap: 4px;
 }
-.playground-page #live2d-widget .vn-bgm .vn-bgm-button {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm .vn-bgm-button {
   width: 100%;
   height: var(--deck-key-size);
   border-radius: 1px;
 }
-.playground-page #live2d-widget .vn-bgm [data-bgm-play] {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm [data-bgm-play] {
   background: var(--deck-glass);
   color: var(--deck-print);
 }
-.playground-page #live2d-widget .vn-bgm [data-bgm-play]:hover:not(:disabled) {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm [data-bgm-play]:hover:not(:disabled) {
   background: color-mix(in srgb, var(--deck-glass) 78%, white);
   color: var(--deck-print);
 }
-.playground-page #live2d-widget .vn-bgm[data-bgm-state="playing"] [data-bgm-play],
-.playground-page #live2d-widget .vn-bgm [data-bgm-play]:active:not(:disabled) {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm[data-bgm-state="playing"] [data-bgm-play],
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm [data-bgm-play]:active:not(:disabled) {
   background: var(--classic-accent);
   color: var(--deck-print);
 }
-.playground-page #live2d-widget .vn-bgm-volume {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm-volume {
   gap: 5px;
   padding-inline-start: 2px;
   font-size: 10px;
 }
-.playground-page #live2d-widget .vn-bgm-meta {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm-meta {
   gap: 6px;
   margin: 3px 0 0;
   padding-top: 4px;
 }
-.playground-page #live2d-widget .vn-bgm-onair {
+.playground-page :is(#live2d-widget, #site-radio) .vn-bgm-onair {
   margin: 0;
   color: var(--vn-ink);
   font-size: 12px;
@@ -918,18 +892,18 @@ body:not(.playground-page) #live2d-widget[data-playground-layout="wide"] .vn-bgm
 }
 
 @media (pointer: coarse) {
-  .playground-page #live2d-widget .vn-bgm {
+  .playground-page :is(#live2d-widget, #site-radio) .vn-bgm {
     --deck-key-size: 44px;
   }
-  .playground-page #live2d-widget .vn-bgm :is(.vn-bgm-track, .vn-bgm-lyrics) {
+  .playground-page :is(#live2d-widget, #site-radio) .vn-bgm :is(.vn-bgm-track, .vn-bgm-lyrics) {
     min-height: 44px;
   }
 }
 @container radio (min-width: 520px) {
-  .playground-page #live2d-widget .vn-bgm-deck {
+  .playground-page :is(#live2d-widget, #site-radio) .vn-bgm-deck {
     grid-area: 1 / 1 / 4 / 2;
   }
-  .playground-page #live2d-widget .vn-bgm :is(.vn-bgm-transport, .vn-bgm-main, .vn-bgm-meta) {
+  .playground-page :is(#live2d-widget, #site-radio) .vn-bgm :is(.vn-bgm-transport, .vn-bgm-main, .vn-bgm-meta) {
     grid-column: 2;
   }
 }

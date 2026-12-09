@@ -1,4 +1,4 @@
-// Verify real WebGL output: a compiled shader, a visible rig and alpha-safe light.
+// Verify real WebGL output on /playground/: a compiled shader, a visible rig and alpha-safe light.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -148,7 +148,6 @@ async function checkRoomEdges(stage, path) {
     headless: true,
     args: ["--disable-gpu"],
   });
-  require("./helpers/docked-stage.cjs")(browser);
   try {
     for (const dpr of [1, 2]) {
       const page = await browser.newPage({
@@ -169,7 +168,7 @@ async function checkRoomEdges(stage, path) {
           const mountForLens = SiteCompanion.mount;
           SiteCompanion.mount = (widget, hooks) => { window.lensTestHooks = hooks; return mountForLens(widget, hooks); };` });
       });
-      await page.goto(process.env.PREVIEW_URL || "http://127.0.0.1:4100/");
+      await page.goto(new URL("playground/", process.env.PREVIEW_URL || "http://127.0.0.1:4100/").href);
       for (const id of ["alice", "marisa", "patchouli"]) {
         await page.locator(`button[data-vn-character="${id}"]`).click();
         await page.waitForFunction(
@@ -447,9 +446,10 @@ async function checkRoomEdges(stage, path) {
           "An inactive camera removes its ticker listener");
         await page.keyboard.press("Escape");
         await expectMotion(page, true);
-        await widget.locator('[data-companion-minimize]').click();
+        // The Playground's Minimize hides the window; the taskbar button restores it.
+        await widget.locator('[data-window-minimize]').click();
         await expectMotion(page, false);
-        await widget.locator('[data-companion-minimize]').click();
+        await page.locator('[data-window-task]').click();
         await expectMotion(page, true);
         await widget.locator('[data-vn-open="settings"]').click();
         await widget.locator('[data-vn-lighting]').uncheck();
@@ -492,10 +492,15 @@ async function checkRoomEdges(stage, path) {
           } finally { originals.forEach(restore => restore()); }
         });
         assert.deepEqual(churn, { reallocations: 0, uploads: 0 }, "Steady photography reuses its render targets and textures");
-        // On a phone the embedded home stage scrolls completely outside the viewport.
-        await page.setViewportSize({ width: 390, height: 844 });
-        await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-        await page.waitForFunction(() => document.querySelector("[data-companion-stage]").getBoundingClientRect().top > innerHeight);
+        // On a phone the compact Playground scrolls its workspace: with the
+        // receiver open, the stage can leave the scrolling view entirely.
+        await page.setViewportSize({ width: 320, height: 540 });
+        await page.waitForFunction(() => document.querySelector("#live2d-widget").dataset.playgroundLayout === "compact");
+        const receiver = page.locator(".pg-radio");
+        if (!(await receiver.evaluate(e => e.open))) await receiver.locator("summary").click();
+        await page.locator(".vn-main-view").evaluate(e => e.scrollTo({ top: e.scrollHeight, behavior: "instant" }));
+        await page.waitForFunction(() => document.querySelector("[data-companion-stage]").getBoundingClientRect().bottom <
+          document.querySelector(".vn-main-view").getBoundingClientRect().top);
         await expectMotion(page, false);
         const phoneStage = widget.locator("[data-companion-stage]");
         await phoneStage.scrollIntoViewIfNeeded();

@@ -3,6 +3,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
+// The arcade only exists in the standalone Playground window.
+const playground = new URL("playground/", base).href;
 const out =
   process.env.QA_OUTPUT || require("node:os").tmpdir() + "/danmaku-score";
 fs.mkdirSync(out, { recursive: true });
@@ -161,11 +163,12 @@ fs.mkdirSync(out, { recursive: true });
           "\nconst realCreate=DanmakuEngine.create;DanmakuEngine.create=(...args)=>window.scoreGame=realCreate(...args);",
       });
     });
-    await p.goto(base);
+    await p.goto(playground);
     await p.locator("[data-danmaku-open]").click();
     await p.locator('[data-danmaku-challenge="marisa"]').click();
     const music = p.locator("[data-danmaku-music]");
-    await music.click();
+    // Playground battle music defaults on (armed); turn it on only if it is not.
+    if ((await music.getAttribute("aria-pressed")) !== "true") await music.click();
     await p.waitForTimeout(900);
     assert(
       await p.evaluate(
@@ -306,7 +309,7 @@ fs.mkdirSync(out, { recursive: true });
     await p.locator("[data-danmaku-pause]").click();
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: eighteen real spells and eighteen nonspells rendered, nine distinct rear-flight poses per character, late music enable, stable clock sync, pause/countdown hold, track-end rest, explicit cumulative continuation and re-enable."
+      "PASS: eighteen real spells and eighteen nonspells rendered, nine distinct rear-flight poses per character, armed default music, stable clock sync, pause/countdown hold, track-end rest, explicit cumulative continuation and re-enable."
     );
   } finally {
     await browser.close();

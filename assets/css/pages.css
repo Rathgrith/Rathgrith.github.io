@@ -1,5 +1,5 @@
 /* Native showcase/archive pages, adapted from academic-homepage Nostalgia 1990s. */
-/* Pages with `section_index` front matter keep their section links and companion
+/* Pages with `section_index` front matter keep their section links and radio
    in a separate column; below the desktop breakpoint the index leads. */
 #main.classic-indexed-grid {
   display: grid;
@@ -8,7 +8,7 @@
   align-items: start;
 }
 .classic-index-rail { min-width: 0; }
-.classic-index-rail .classic-companion-dock { margin-top: 12px; }
+.classic-index-rail .classic-radio-slot { margin-top: 12px; }
 .thoughts-action:is(:hover, :focus-visible) {
   color: var(--classic-accent);
   background: var(--classic-accent-wash);
@@ -48,8 +48,8 @@
   .classic-index-rail { display: none; }
 }
 
-/* A short archive shares its left column with the profile; the companion
-   has its own space to the right. When the dock is empty the archive reflows. */
+/* A short archive shares its left column with the profile; the radio has its
+   own space to the right. When that slot is empty the archive reflows. */
 .thoughts-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .thoughts-action {
   display: inline-flex;
@@ -85,7 +85,7 @@
   .classic-main--content-first.classic-home-grid > article { grid-column: 2; grid-row: 1; }
   .classic-main--content-first.classic-home-grid > .sidebar { grid-column: 1; grid-row: 1; }
   .thoughts-page .classic-frame { max-width: 1180px; }
-  .thoughts-page:not(.live2d-is-hidden) #main.classic-home-grid:has(.classic-companion-dock:not(:empty)) {
+  .thoughts-page #main.classic-home-grid:has(.classic-radio-slot:not(:empty)) {
     grid-template-columns: minmax(0, 1fr) var(--classic-rail-width);
     grid-template-rows: auto 1fr;
     grid-template-areas: "archive dock" "profile dock";
@@ -103,7 +103,7 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     & > .page { grid-area: archive; }
-    & .classic-companion-dock {
+    & .classic-radio-slot {
       grid-area: dock;
       margin: 0;
     }
@@ -126,26 +126,6 @@
 .classic-gallery-rail {
   min-width: 0;
 }
-/* Both bounded docks keep their title and resize grip outside the scrolling view. */
-@media screen {
-  .classic-pinned-rail > :where(.classic-companion-dock:not(:empty)),
-  .classic-companion-mobile-dock:popover-open {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-  :is(.classic-pinned-rail, .classic-companion-mobile-dock:popover-open) #live2d-widget.is-docked {
-    &, & .playground-surface {
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-    & .companion-titlebar { flex: none; }
-    & [data-companion-content] { min-height: 0; }
-    & .vn-main-view:not([inert]) { overflow-y: auto; scrollbar-width: thin; }
-    & .vn-danmaku-view { max-height: 100%; }
-  }
-}
 @media screen and (min-width: 1000px) {
   .classic-pinned-rail {
     position: sticky;
@@ -163,8 +143,8 @@
     overflow-y: auto;
     scrollbar-width: thin;
   }
-  .classic-pinned-rail > .classic-companion-dock {
-    min-height: 0;
+  .classic-pinned-rail > .classic-radio-slot {
+    flex: none;
     margin: 0;
   }
   .classic-gallery-rail .classic-year-navigation {
@@ -174,7 +154,7 @@
     padding-block: 5px;
   }
 }
-/* Keep all four collection links above the same folded dock on laptop screens.
+/* Keep all four collection links above the radio on laptop screens.
    The pinned desktop window (window-chrome.css) takes about 190px of height. */
 @media screen and (min-width: 1000px) and (max-height: 1069px) {
   .classic-gallery-rail > .classic-year-navigation {
@@ -199,33 +179,6 @@
 }
 @media screen and (min-width: 1000px) and (max-height: 930px) {
   .classic-gallery-rail .classic-rail-heading { display: none; }
-  /* On a short desktop the statistics would squeeze the arena to a few
-     pixels. Keep the field and controls together and scroll to the readouts. */
-  .classic-pinned-rail #live2d-widget.is-docked .danmaku-battle {
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    scrollbar-width: thin;
-  }
-  .classic-pinned-rail #live2d-widget.is-docked .danmaku-arena {
-    order: -2;
-    flex: 1 0 clamp(150px, 30dvh, 264px);
-  }
-  /* A paused game or upgrade menu can be taller than the docked playfield.
-     Grow that row so the battle rail remains the only scrolling surface. */
-  .classic-pinned-rail #live2d-widget.is-docked .danmaku-arena:has(> :is(.danmaku-overlay, .danmaku-draft):not([hidden])) {
-    display: grid;
-    flex: 0 0 auto;
-    min-height: clamp(150px, 30dvh, 264px);
-  }
-  .classic-pinned-rail #live2d-widget.is-docked .danmaku-arena > :is(.danmaku-overlay, .danmaku-draft):not([hidden]) {
-    position: relative;
-    grid-area: 1 / 1;
-    overflow: visible;
-  }
-  .classic-pinned-rail #live2d-widget.is-docked .danmaku-controls {
-    order: -1;
-    flex: none;
-  }
 }
 @media screen and (min-width: 1000px) and (max-height: 600px) {
   .classic-pinned-rail > :is(.classic-year-navigation, .classic-page-index) {
@@ -252,7 +205,7 @@
   background: var(--classic-document);
 }
 
-/* The home index and the companion share one sticky rail on desktop. */
+/* The home index and the radio share one sticky rail on desktop. */
 @media screen and (min-width: 1000px) {
   .home-page .classic-pinned-rail { gap: 8px; }
   .home-page .classic-pinned-rail > .classic-page-index {

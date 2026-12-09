@@ -179,30 +179,6 @@
   display: block;
   flex: none;
 }
-@container playground (max-width: 579px) {
-  .classic-site:not(.playground-page) #live2d-widget .companion-titlebar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 3px;
-    padding: 2px 3px 4px;
-  }
-  .classic-site:not(.playground-page) #live2d-widget .companion-title {
-    min-height: 22px;
-    padding-inline: 4px;
-  }
-  .classic-site:not(.playground-page) #live2d-widget .companion-title::after {
-    max-width: none;
-  }
-  .classic-site:not(.playground-page) #live2d-widget .companion-controls {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(max-content, 1fr));
-  }
-  .classic-site:not(.playground-page) #live2d-widget .companion-controls > :is(button, a) {
-    flex-direction: column;
-    gap: 2px;
-    padding: 3px 2px;
-  }
-}
 #live2d-widget [data-companion-content] {
   position: relative;
   display: grid;
@@ -212,15 +188,6 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--vn-rule) var(--vn-panel);
-}
-#live2d-widget.is-docked {
-  position: relative;
-  z-index: auto;
-  width: 100%;
-  max-width: 100%;
-}
-#live2d-widget.is-minimized:not(.is-docked) {
-  width: 280px;
 }
 #live2d-widget .vn-cast {
   display: grid;
@@ -431,21 +398,6 @@
 }
 @container vn-scene (max-width: 440px) {
   #live2d-widget .vn-scene-frame .vn-choice-heading { display: none; }
-  /* Give the centered face the middle third and spend the side column on text. */
-  .classic-site:not(.playground-page) #live2d-widget .vn-scene-frame > .vn-scene-choices:not(:empty) {
-    --reply-gutter: 3px;
-    padding: 2px;
-  }
-  .classic-site:not(.playground-page) #live2d-widget .vn-scene-choices > button {
-    padding: 3px 2px 3px 11px;
-    line-height: 1.4;
-  }
-  .classic-site:not(.playground-page) #live2d-widget .vn-scene-choices > button::before {
-    width: 10px;
-  }
-  .classic-site:not(.playground-page) #live2d-widget .vn-scene-choices > button::after {
-    inset-inline-start: 3px;
-  }
 }
 #live2d-widget .companion-stage {
   position: relative;
@@ -632,19 +584,11 @@
   border: 1px solid var(--vn-binding);
   background: var(--vn-letter);
 }
-/* Keep docked text compact, but make detached conversations comfortable to read.
-   The fixed dialogue viewport, rather than its content, determines the layout. */
-#live2d-widget.classic-companion:not(.is-docked) {
+/* Make conversations comfortable to read. The fixed dialogue viewport, rather
+   than its content, determines the layout. */
+#live2d-widget.classic-companion {
   --vn-dialogue-size: 14px;
   --vn-dialogue-leading: 1.85;
-}
-#live2d-widget.is-docked .companion-conversation {
-  /* Keep the reading area stable when a branch opens in the scene. */
-  height: calc(161px + var(--vn-reading-extension, 0px));
-  --vn-dialogue-leading: 1.8;
-}
-@media (pointer: coarse) {
-  #live2d-widget.is-docked .companion-conversation { height: calc(171px + var(--vn-reading-extension, 0px)); }
 }
 #live2d-widget .vn-dialogue-body {
   display: flex;
@@ -1376,16 +1320,7 @@
   color: var(--vn-muted);
   cursor: pointer;
 }
-html body.live2d-is-hidden #live2d-widget {
-  display: none;
-}
 @media (max-width: 599px) {
-  #live2d-widget.is-docked {
-    position: relative;
-    z-index: auto;
-    width: 100%;
-    max-width: 100%;
-  }
   #live2d-widget .companion-footer button {
     padding-inline: 5px;
   }
@@ -1468,9 +1403,6 @@ html body.live2d-is-hidden #live2d-widget {
 #live2d-widget.has-vn-panel .vn-main-view[inert] :is(.vn-dialogue-body, .vn-scene-choices, .pg-tools) {
   overflow: hidden;
 }
-#live2d-widget.is-docked .vn-main-view {
-  overflow: visible;
-}
 #live2d-widget .vn-panel > header {
   position: sticky;
   top: -14px;
@@ -1480,8 +1412,8 @@ html body.live2d-is-hidden #live2d-widget {
   background: var(--vn-panel);
 }
 
-/* Keep the title and resize grip visible as the floating content scrolls. */
-#live2d-widget:not(.is-docked) {
+/* Keep the title visible as the content scrolls. */
+#live2d-widget.classic-companion {
   display: flex;
   flex-direction: column;
 }
@@ -1490,127 +1422,23 @@ html body.live2d-is-hidden #live2d-widget {
   min-width: 0;
   min-height: 0;
 }
-#live2d-widget:not(.is-docked) .playground-surface {
+#live2d-widget.classic-companion .playground-surface {
   max-height: var(--vn-available-height);
   display: flex;
   flex-direction: column;
   flex: 1;
   overflow: hidden;
 }
-#live2d-widget:not(.is-docked) .companion-titlebar {
+#live2d-widget.classic-companion .companion-titlebar {
   flex-shrink: 0;
 }
-#live2d-widget:not(.is-docked) [data-companion-content] {
+#live2d-widget.classic-companion [data-companion-content] {
   flex: 1;
   min-height: 0;
-}
-#live2d-widget .playground-sizebar {
-  display: flex;
-  justify-content: flex-end;
-  height: 16px;
-  flex: 0 0 16px;
-}
-#live2d-widget [data-companion-resize] {
-  display: grid;
-  place-items: end;
-  width: 26px;
-  height: 16px;
-  padding: 2px;
-  border: 0;
-  background: transparent;
-  cursor: nwse-resize;
-  touch-action: none;
-}
-#live2d-widget [data-companion-resize] span {
-  display: block;
-  width: 12px;
-  height: 12px;
-  background: repeating-linear-gradient(
-    135deg,
-    transparent 0 2px,
-    var(--vn-rule) 2px 3px,
-    var(--vn-panel) 3px 4px
-  );
-  clip-path: polygon(100% 0, 100% 100%, 0 100%);
-}
-#live2d-widget.is-resizing {
-  user-select: none;
-}
-/* A second title-bar row on narrow floating windows leaves room for the
-   scene and reading pane by sharing one row between the two launchers. */
-.classic-site:not(.playground-page) #live2d-widget.is-sized[data-playground-layout="compact"] .vn-main-view {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  column-gap: 5px;
-}
-.classic-site:not(.playground-page) #live2d-widget.is-sized[data-playground-layout="compact"] .vn-main-view > :not(.vn-arcade-entry, .vn-weather-strip) {
-  grid-column: 1 / -1;
-}
-.classic-site:not(.playground-page) #live2d-widget.is-sized[data-playground-layout="compact"] .vn-arcade-entry {
-  margin-bottom: 0;
-}
-.classic-site:not(.playground-page) #live2d-widget.is-sized[data-playground-layout="compact"] .vn-cast {
-  padding-block: 3px;
-}
-/* Leave the controls and lyric display at their full size on a phone.
-   Reclaim vertical space from the gaps and the radio cabinet trim. */
-@container playground (max-width: 499px) {
-  .classic-site:not(.playground-page) #live2d-widget.is-sized[data-playground-layout="compact"] .companion-conversation {
-    margin-top: 4px;
-  }
-  .classic-site:not(.playground-page) #live2d-widget.is-sized[data-playground-layout="compact"] .companion-footer {
-    padding-block: 4px;
-  }
-  .classic-site:not(.playground-page) #live2d-widget.is-sized[data-playground-layout="compact"] .vn-bgm {
-    margin-top: 0;
-    padding-block: 4px;
-  }
-  .classic-site:not(.playground-page) #live2d-widget.is-sized[data-playground-layout="compact"] .vn-bgm-deck {
-    padding-block: 3px;
-  }
-}
-/* Compact the cast row on small maximized windows. */
-@container playground (max-width: 340px) {
-  .classic-site:not(.playground-page) #live2d-widget.is-maximized[data-playground-layout="compact"] .vn-main-view {
-    & .vn-cast {
-      grid-row: 1;
-      padding: 0;
-      gap: 2px;
-    }
-    & .vn-cast button {
-      min-height: 44px;
-      padding: 1px 0;
-      flex-direction: column;
-      gap: 0;
-      font-size: 10px;
-    }
-    & .vn-cast img { width: 18px; height: 18px; }
-    & .companion-conversation { margin-top: 0; }
-    & .companion-footer { padding-block: 2px; }
-  }
-}
-/* A mid-width floating window fits the receiver beside the dialogue and
-   controls, leaving enough height for the foreground and its room. */
-@container playground (min-width: 500px) {
-  .classic-site:not(.playground-page) #live2d-widget.is-sized[data-playground-layout="compact"] .vn-main-view > :is(.companion-conversation, .companion-footer) {
-    grid-column: 1;
-  }
-  .classic-site:not(.playground-page) #live2d-widget.is-sized[data-playground-layout="compact"] .vn-main-view > .vn-bgm {
-    grid-column: 2;
-    grid-row: 4 / span 2;
-  }
 }
 /* Wrapped dialogue needs four lines beside a narrow floating camera. */
 @container playground (max-width: 690px) {
   #live2d-widget[data-playground-layout="wide"] .vn-main-view { --vn-wide-reading-min: 172px; }
-}
-/* Reserve the rest of a very wide floating window for the reading desk. */
-.classic-site:not(.playground-page) #live2d-widget.is-sized[data-playground-layout="wide"] [data-companion-content] {
-  container-type: size;
-}
-.classic-site:not(.playground-page) #live2d-widget.is-sized[data-playground-layout="wide"] .vn-main-view {
-  --vn-controls-width: max(250px, calc((100% - 10px) * 0.393939), calc(100% - 10px - (100cqh - 54px) * 2.25));
 }
 #live2d-widget[data-playground-layout="wide"] .vn-main-view {
   --vn-controls-width: max(250px, calc((100% - 10px) * 0.393939));
@@ -1713,99 +1541,5 @@ html body.live2d-is-hidden #live2d-widget {
   }
   #live2d-widget .vn-weather-strip {
     min-height: 36px;
-  }
-}
-
-/* One compact layout for every rail and mobile dock, independent of the host page. */
-#live2d-widget :is(.vn-dock-radio, .vn-dock-forecast) { display: none; }
-#live2d-widget.classic-companion.is-docked {
-  & .vn-main-view:not([hidden]) {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-content: start;
-    column-gap: 3px;
-  }
-  & .vn-main-view > :not(.vn-dock-radio, .vn-weather-strip, .vn-arcade-entry) {
-    grid-column: 1 / -1;
-  }
-  /* The compact dock is too narrow for a side column of Japanese replies.
-     Reserve the same three rows for framing when the menu is folded. */
-  & .vn-scene-frame {
-    grid-row: 2;
-    container-type: size;
-    --reply-row: clamp(24px, 11.5cqh, 34px);
-    --reply-band: calc(3 * var(--reply-row) + 7px);
-    grid-template: "replies" minmax(0, 1fr) / minmax(0, 1fr);
-  }
-  & .vn-actor-area { inset: 0 0 var(--reply-band); }
-  & .vn-scene-frame > .vn-scene-choices:not(:empty) {
-    place-self: end;
-    width: calc(100% - 8px);
-    max-height: calc(var(--reply-band) - 4px);
-    margin: 0 4px 4px;
-    padding: 0;
-  }
-  & .vn-scene-choices .vn-choice-heading { display: none; }
-  & .vn-scene-choices > button {
-    min-height: var(--reply-row);
-    padding: 2px 4px 2px 20px;
-    line-height: 1.4;
-    text-wrap: balance;
-  }
-  & .vn-scene-choices > button::before { width: 16px; }
-  & .vn-scene-choices > button::after { inset-inline-start: 8px; }
-  & .companion-conversation {
-    height: calc(124px + var(--vn-reading-extension, 0px));
-    margin-top: 4px;
-    --vn-dialogue-leading: 1.65;
-  }
-  & .vn-reading { padding: 2px 10px 2px 0; }
-  & .companion-footer { padding-block: 3px; }
-  & .vn-dock-radio[aria-expanded="false"] + .vn-bgm { display: none; }
-  & .vn-bgm { order: 1; }
-  & :is(.vn-dock-radio, .vn-arcade-entry, .vn-weather-strip) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-height: 34px;
-    margin: 0;
-    padding: 3px 2px;
-    border: 1px solid var(--vn-binding);
-    background: var(--vn-lining);
-    color: var(--vn-paper);
-    font: 12px/1.3 var(--vn-font);
-  }
-  & .vn-dock-radio[aria-expanded="true"] { box-shadow: inset 0 -2px var(--vn-foil); }
-  & .vn-dock-radio::after {
-    content: "";
-    width: 5px;
-    height: 5px;
-    margin: -2px 0 0;
-    border-right: 1px solid var(--vn-foil);
-    border-bottom: 1px solid var(--vn-foil);
-    transform: rotate(45deg);
-  }
-  & .vn-dock-radio[aria-expanded="true"]::after { transform: rotate(225deg); margin-top: 2px; }
-  & .vn-weather-strip > :not(.vn-dock-forecast), & .vn-arcade-entry span:last-child { display: none; }
-  & .vn-dock-forecast { display: inline-flex; align-items: center; gap: 4px; }
-  & :is(.vn-dock-forecast, .vn-dock-radio) svg { width: 16px; height: 16px; color: var(--vn-foil); }
-}
-@media screen and (min-width: 1000px) and (max-height: 930px) {
-  #live2d-widget.classic-companion.is-docked {
-    & .companion-titlebar { gap: 1px; padding-block: 2px; }
-    & .companion-title { min-height: 18px; }
-    & .companion-controls > :is(button, a) { padding-block: 2px; }
-    & .vn-cast { padding-block: 3px; }
-    & .vn-cast button { min-height: 30px; }
-    & .vn-scene-frame { max-height: max(160px, calc(100dvh - 397px)); }
-    & .companion-conversation { height: calc(116px + var(--vn-reading-extension, 0px)); }
-  }
-}
-@media (pointer: coarse) {
-  #live2d-widget.classic-companion.is-docked {
-    & .vn-scene-frame { --reply-row: clamp(28px, 12.5cqh, 36px); }
-    & .companion-conversation { height: calc(124px + var(--vn-reading-extension, 0px)); }
-    & :is(.vn-dock-radio, .vn-arcade-entry, .vn-weather-strip) { min-height: 44px; }
   }
 }

@@ -11,6 +11,11 @@
 </script>
 
 <script>
+  // The palettes (site/character-theme.js) and the Playground's models.
+  window.__siteCharacters = {
+    defaultCharacter: {{ classic_character | jsonify }},
+    characters: {{ site.data.characters | jsonify }}
+  };
   (function () {
     var character = {{ classic_character | jsonify }};
     try {

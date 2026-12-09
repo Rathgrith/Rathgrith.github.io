@@ -1,3 +1,4 @@
+/* Standalone /playground/: full-viewport fit at many sizes, radio column, arcade modes, caption links, ?open= deep links and the way back to the homepage. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -21,10 +22,6 @@ fs.mkdirSync(out, { recursive: true });
       const p = await browser.newPage({ viewport: { width, height } }),
         errors = [];
       p.on("pageerror", (e) => errors.push(e.message));
-      await p.addInitScript(() => {
-        localStorage.setItem("site-live2d-enabled", "false");
-        localStorage.setItem("site-live2d-mobile-enabled", "false");
-      });
       await p.goto(base + "playground/");
       await p.locator("[data-danmaku-open]").waitFor({ state: "visible" });
       await p.evaluate(() => document.fonts.ready);
@@ -80,12 +77,8 @@ fs.mkdirSync(out, { recursive: true });
       if (!initiallyOpen) await radioDetails.locator("summary").click();
       assert(!(await p.locator(".classic-masthead").count()));
       assert(!(await p.locator("[data-site-options-floating]").count()));
-      assert(!(await p.locator("[data-companion-minimize]").isVisible()));
-      assert(!(await p.locator("[data-companion-resize]").isVisible()));
-      assert.equal(
-        await p.evaluate(() => localStorage.getItem("site-live2d-enabled")),
-        "false"
-      );
+      // The standalone window cannot be docked, resized or reset.
+      assert.equal(await p.locator("[data-companion-minimize], [data-companion-resize], [data-companion-reset-position]").count(), 0);
       assert.equal(
         await p.locator("[data-radio-audio]").count(),
         0,
@@ -131,23 +124,21 @@ fs.mkdirSync(out, { recursive: true });
         await p.locator("[data-playground-home]").click();
         await p.waitForURL(base);
         assert(await p.locator(".classic-masthead").isVisible());
-        assert(
-          !(await p.locator("#live2d-widget").isVisible()),
-          "homepage hidden preference survives opening standalone"
-        );
-        // The Playground tab opens a large window on this page and folds the page away.
+        // Regular pages carry the radio dock, never the companion window.
+        await p.locator("#site-radio").waitFor({ state: "attached" });
+        assert.equal(await p.locator("#live2d-widget").count(), 0, "the homepage has no companion window");
+        // The Playground tab navigates to the standalone page.
         await p.locator('.classic-navigation a[href$="/playground/"]').click();
-        await p.waitForFunction(() => window.SiteCompanionWindow.isMaximized() &&
-          document.documentElement.classList.contains("is-window-minimized"));
-        assert.equal(p.url(), base, "Playground opens as a window, not a new page");
-        assert(await p.locator("[data-danmaku-open]").isVisible());
-        await p.locator("[data-companion-task]").click();
-        await p.waitForFunction(() => !document.documentElement.classList.contains("is-window-minimized"));
-        assert(await p.locator(".classic-masthead").isVisible());
-        assert(!(await p.locator("#live2d-widget").isVisible()), "closing the window keeps the hidden preference");
-        assert.equal(await p.locator("[data-playground-open]").isVisible(), false, "no separate-page button in the window");
-        await p.goto(base + "playground/");
-        assert(await p.locator("[data-danmaku-open]").isVisible());
+        await p.waitForURL(base + "playground/");
+        await p.locator("[data-danmaku-open]").waitFor({ state: "visible" });
+        assert(await p.evaluate(() => document.body.dataset.playgroundStandalone === "true"));
+        // Deep links open the arcade or the weather panel, then tidy the URL.
+        await p.goto(base + "playground/?open=danmaku");
+        await p.locator(".vn-danmaku-view").waitFor({ state: "visible" });
+        await p.waitForFunction(() => !location.search);
+        await p.goto(base + "playground/?open=weather");
+        await p.locator('[data-vn-panel="weather"]').waitFor({ state: "visible" });
+        await p.waitForFunction(() => !location.search);
       }
       if (width === 320) {
         await p.locator("[data-playground-home]").click();

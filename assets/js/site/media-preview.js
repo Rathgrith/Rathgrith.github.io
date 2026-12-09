@@ -21,7 +21,6 @@
     status.textContent = "";
     original.removeAttribute("href");
     download.removeAttribute("href");
-    document.documentElement.classList.remove("media-preview-open");
     var previous = opener;
     opener = null;
     if (previous && previous.isConnected) previous.focus({ preventScroll: true });
@@ -113,7 +112,6 @@
       status.textContent = "Preview unavailable. Open or download the original below.";
     });
     content.replaceChildren(media);
-    document.documentElement.classList.add("media-preview-open");
     // Non-modal: the page keeps its scroll position, rails and taskbar.
     if (!dialog.open) dialog.show();
     placeCentred(kind);

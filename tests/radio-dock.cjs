@@ -1,0 +1,83 @@
+/* Pages other than the Playground carry only the radio dock: no companion
+   runtime or model download, a compact receiver with its signal meter and no
+   station window, links into the Playground, rails that fit without a
+   scrollbar at full portrait size, and one dock that survives soft navigation. */
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const assert = require("node:assert/strict");
+const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
+const runtime = /pixi|live2d|cubism|model3\.json|danmaku\/|companion\/(dialogue|live2d-loader|speech)/i;
+
+(async () => {
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  try {
+    for (const [path, rail] of [["", ".classic-profile-rail"], ["gallery/", ".classic-gallery-rail"]]) {
+      for (const [width, height] of [[1440, 900], [1366, 768], [1280, 720]]) {
+        const page = await browser.newPage({ viewport: { width, height } });
+        const requests = [], errors = [];
+        page.on("request", (request) => requests.push(request.url()));
+        page.on("pageerror", (error) => errors.push(error.message));
+        await page.goto(new URL(path, base).href);
+        const dock = page.locator(`${rail} #site-radio`);
+        await dock.waitFor();
+        await page.waitForTimeout(600);
+        const where = `${path || "home"} ${width}x${height}`;
+        assert.equal(await page.locator("#live2d-widget").count(), 0, `${where}: no companion window`);
+        assert.deepEqual(requests.filter((url) => runtime.test(url)), [], `${where}: no companion runtime or model`);
+        const fit = await page.locator(rail).evaluate((element) => ({
+          need: element.scrollHeight,
+          room: element.clientHeight,
+          portrait: element.querySelector(".author__avatar").getBoundingClientRect().width,
+        }));
+        assert(fit.need <= fit.room + 1, `${where}: the rail fits without a scrollbar ${JSON.stringify(fit)}`);
+        assert(fit.portrait >= 240, `${where}: the portrait keeps its size`);
+        assert(await dock.locator("[data-radio-spectrum]").isVisible(), `${where}: the signal meter stays`);
+        assert.deepEqual(errors, []);
+        await page.close();
+      }
+    }
+
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(base);
+    const dock = page.locator("#site-radio");
+    await dock.waitFor();
+    // Inline: title and lyric are text; nothing opens the station window.
+    assert.equal(await dock.locator("button[data-radio-open], button[data-radio-lyrics-open], [data-radio-pv]").count(), 0);
+    await dock.locator(".vn-bgm-track").click();
+    assert.equal(await page.locator(".vn-radio-receiver").count(), 0, "No station window joins the page");
+    assert(await dock.locator("[data-bgm-play]").isVisible());
+    assert(await dock.locator("[data-bgm-mute]").isVisible());
+    const links = await dock.locator(".classic-radio-dock__links a").evaluateAll((anchors) =>
+      anchors.map((anchor) => new URL(anchor.href).pathname + new URL(anchor.href).search));
+    assert.deepEqual(links, ["/playground/?open=danmaku", "/playground/?open=weather"]);
+
+    // One dock follows soft navigation into the next page's rail.
+    await dock.evaluate((element) => { element.dataset.marker = "kept"; });
+    await page.locator('.classic-navigation a[href$="/gallery/"]').first().click();
+    await page.waitForURL(/\/gallery\/$/);
+    await page.locator(".classic-gallery-rail #site-radio[data-marker='kept']").waitFor();
+    assert.equal(await page.locator("#site-radio").count(), 1);
+
+    // A theme switch repaints the page without any companion.
+    await page.locator('[data-classic-character="marisa"]').click();
+    await page.waitForFunction(() => document.documentElement.dataset.live2dCharacter === "marisa");
+
+    // The arcade link opens the arcade on the Playground page.
+    await page.locator(".classic-radio-dock__links a").first().click();
+    await page.waitForURL(/\/playground\/$/);
+    await page.locator(".vn-danmaku-view:not([hidden])").waitFor();
+    await page.close();
+
+    // Phones: the dock follows the document.
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await phone.goto(base);
+    await phone.locator("[data-radio-dock-mobile] #site-radio").waitFor({ state: "attached" });
+    assert.equal(await phone.locator("[data-radio-dock] #site-radio").count(), 0);
+    await phone.close();
+    console.log("Radio dock passed: no companion runtime, compact receiver, fitted rails, soft navigation, Playground links and phones.");
+  } finally {
+    await browser.close();
+  }
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

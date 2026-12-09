@@ -124,7 +124,6 @@ fs.mkdirSync(out, { recursive: true });
     await page.goBack();
     await page.waitForURL(base);
     await dialog.waitFor({ state: "hidden" });
-    assert.equal(await page.evaluate(() => document.documentElement.classList.contains("media-preview-open")), false);
     assert.equal(await page.locator("#media-preview").count(), 1);
     await page.locator(".author__avatar-link:visible").click();
     await dialog.locator("img").evaluate((image) => image.decode());

@@ -1,4 +1,4 @@
-// Sample the real Cubism rig: a moving HTML indicator cannot satisfy this check.
+// Idle gestures on /playground/. Sample the real Cubism rig: a moving HTML indicator cannot satisfy this check.
 const assert = require("node:assert/strict");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
@@ -10,7 +10,6 @@ const roles = {
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
-  require("./helpers/docked-stage.cjs")(browser);
   try {
     const page = await browser.newPage({ viewport: { width: 1366, height: 820 } });
     const errors = [];
@@ -156,16 +155,16 @@ const roles = {
     await stage.scrollIntoViewIfNeeded();
     await waitIdle();
 
+    // Theme switch from the taskbar Quick Launch, then the Playground's own
+    // Minimize (restored from the taskbar) and a viewport resize.
     await page.setViewportSize({ width: 1366, height: 820 });
-    await page.goto(base, { waitUntil: "domcontentloaded" });
+    await page.goto(new URL("playground/", base).href, { waitUntil: "domcontentloaded" });
     await page.locator('[data-classic-character="alice"]').click();
     await ready("alice");
-    await stage.scrollIntoViewIfNeeded();
     await waitIdle("doll");
-    await page.locator("[data-companion-minimize]").click();
+    await page.locator("#live2d-widget [data-window-minimize]").click();
     await blocked("Minimized companions stop their gesture");
-    await page.locator("[data-companion-minimize]").click();
-    await page.locator("[data-companion-maximize]").click();
+    await page.locator("[data-window-task]").click();
     await page.setViewportSize({ width: 1000, height: 700 });
     await stage.scrollIntoViewIfNeeded();
     await waitIdle();

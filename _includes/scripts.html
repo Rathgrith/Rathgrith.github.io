@@ -1,4 +1,8 @@
 {% include asset-scripts.html assets=site.data.frontend.shared_scripts %}
 {% unless page.layout == 'playground' %}{% include asset-scripts.html assets=site.data.frontend.site_scripts %}{% endunless %}
-{% include asset-scripts.html assets=site.data.frontend.companion_scripts %}
+{%- assign weather_needed = false -%}
+{%- if page.layout == 'playground' -%}{%- assign weather_needed = true -%}{%- endif -%}
+{%- if site.classic.visitor_map_key and site.classic.visitor_map_key != '' -%}{%- assign weather_needed = true -%}{%- endif -%}
+{% if weather_needed %}{% include asset-scripts.html assets=site.data.frontend.weather_scripts %}{% endif %}
+{% if page.layout == 'playground' %}{% include asset-scripts.html assets=site.data.frontend.companion_scripts %}{% else %}{% include asset-scripts.html assets=site.data.frontend.radio_scripts %}{% endif %}
 {% unless page.layout == 'playground' %}{% include asset-scripts.html assets=site.data.frontend.navigation_scripts %}{% endunless %}

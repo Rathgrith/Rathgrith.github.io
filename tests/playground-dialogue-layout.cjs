@@ -1,4 +1,4 @@
-/* Real resized windows must contain every new branch/follow-up button. */
+/* Real resized windows of the standalone /playground/ must contain every new branch/follow-up button. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -14,7 +14,6 @@ fs.mkdirSync(out, { recursive: true });
     headless: true,
     args: ["--disable-gpu"],
   });
-  require("./helpers/docked-stage.cjs")(browser);
   try {
     const page = await browser.newPage({
       viewport: { width: 2560, height: 1440 },
@@ -33,7 +32,7 @@ fs.mkdirSync(out, { recursive: true });
         })
       );
     });
-    await page.goto(process.env.PREVIEW_URL || "http://127.0.0.1:4100/", {
+    await page.goto(new URL("playground/", process.env.PREVIEW_URL || "http://127.0.0.1:4100/").href, {
       waitUntil: "domcontentloaded",
     });
     await page.waitForFunction(
@@ -360,12 +359,7 @@ fs.mkdirSync(out, { recursive: true });
       }
     }
 
-    if (!process.env.LAYOUT_CASE || process.env.LAYOUT_CASE === "docked") {
-      await widget.locator("[data-vn-home-radio]").click();
-      await exercise("docked", false);
-      console.log("PASS layouts: docked, fixed dialogue and player heights");
-    }
-    await page.locator("[data-companion-maximize]").click();
+    // The standalone Playground fills the viewport: its size comes from the window.
     for (const [width, height] of [
       [2560, 1440],
       [1920, 1080],
@@ -378,29 +372,13 @@ fs.mkdirSync(out, { recursive: true });
       assert.equal(await widget.getAttribute("data-playground-layout"), "wide");
       // Tiny windows may scroll the control composition, but choices always
       // remain inside the scene and clear of the character.
-      await exercise(`max-${width}x${height}`, height * 0.75 >= 600);
-      console.log(`PASS layouts: maximized ${width}x${height}`);
+      await exercise(`window-${width}x${height}`, height * 0.75 >= 600);
+      console.log(`PASS layouts: ${width}x${height}`);
     }
 
-    await page.setViewportSize({ width: 1440, height: 1000 });
-    // Restoring a maximized Playground returns it to its dock, where it stays:
-    // the embedded window cannot be moved, dragged or resized.
-    await page.locator("[data-companion-maximize]").click();
-    await page.waitForFunction(() => document.querySelector("[data-companion-dock] #live2d-widget"));
-    await widget.scrollIntoViewIfNeeded();
-    await page.locator("[data-companion-titlebar]").focus();
-    await page.keyboard.press("ArrowLeft");
-    const title = await page.locator("[data-companion-titlebar]").boundingBox();
-    await page.mouse.move(title.x + 70, title.y + 12);
-    await page.mouse.down();
-    await page.mouse.move(90, 32, { steps: 6 });
-    await page.mouse.up();
-    assert(await widget.evaluate((e) => e.classList.contains("is-docked") && e.parentElement.hasAttribute("data-companion-dock")),
-      "The embedded Playground stays in its dock");
-    assert.equal(await page.locator("[data-companion-resize]").isVisible(), false, "The docked window has no resize grip");
     assert.deepEqual(errors, []);
     console.log(
-      `PASS: ${checks} dialogue layouts (${process.env.LAYOUT_CASE || "three desktop maxima and a locked dock"}); all nine topics, 3→2→2 choices, ready-state suggestions, ${wrappedChecks} wrapped-label cases, stable scene and original dialogue geometry, contained dialogue scrolling, no footer overlap, every option reachable.`
+      `PASS: ${checks} dialogue layouts (${process.env.LAYOUT_CASE || "three desktop windows"}); all nine topics, 3→2→2 choices, ready-state suggestions, ${wrappedChecks} wrapped-label cases, stable scene and original dialogue geometry, contained dialogue scrolling, no footer overlap, every option reachable.`
     );
   } finally {
     await browser.close();

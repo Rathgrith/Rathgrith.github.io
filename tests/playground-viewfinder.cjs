@@ -1,4 +1,5 @@
-// Shared dock geometry, a stable picture and compatibility with old saved lens choices.
+// Standalone /playground/: a stable picture across replies, unshaded scene and compatibility with old saved lens choices.
+// Home and Gallery now carry the radio dock (#site-radio) instead of the companion.
 const assert = require("node:assert/strict");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const captureRenderer = require("./helpers/companion-renderer.cjs");
@@ -12,9 +13,8 @@ function pose(widget) {
     room.offsetLeft, room.offsetTop, room.offsetWidth, room.offsetHeight];
 }
 
-async function checkView(page, path) {
-  const docked = path !== "playground/";
-  await page.goto(new URL(path, base).href, { waitUntil: "domcontentloaded" });
+async function checkView(page) {
+  await page.goto(new URL("playground/", base).href, { waitUntil: "domcontentloaded" });
   const widget = page.locator("#live2d-widget");
   await widget.scrollIntoViewIfNeeded();
   await widget.locator("[data-lens-engaged]").waitFor();
@@ -25,10 +25,6 @@ async function checkView(page, path) {
   assert.equal(await widget.locator(".pg-viewfinder-grid, .pg-scene-mount").count(), 0, "the stage carries no guide overlay");
   const plate = await widget.locator(".vn-room-aperture").evaluate(el => getComputedStyle(el).backgroundImage);
   assert.match(plate, /-f2\.webp/, "Old manual settings cannot leave the face defocused");
-  if (docked) {
-    assert(await widget.locator("[data-vn-home-radio]").isVisible());
-    assert(await widget.locator(".vn-bgm").isHidden());
-  }
   const before = await widget.evaluate(pose);
   assert.equal(before[0], before[4] / 2);
   await widget.locator('[data-vn-open="topics"]').click();
@@ -53,17 +49,18 @@ async function checkView(page, path) {
   });
   assert.equal(metrics.shade, "none");
   assert.equal(metrics.shadow, "none");
-  if (docked) {
-    assert(metrics.overflow <= 1, "The folded dock needs no inner scroll");
-    assert.deepEqual(metrics.lines, [1, 1, 1]);
-    assert.equal(metrics.size[1] - metrics.size[3], 8, "Replies use the full dock minus equal gutters");
-  }
   return metrics.size;
+}
+
+async function checkRadioDock(page, path) {
+  await page.goto(new URL(path, base).href, { waitUntil: "domcontentloaded" });
+  await page.locator("#site-radio").waitFor({ state: "attached" });
+  assert.equal(await page.locator("#live2d-widget").count(), 0, `/${path} has no companion window`);
+  assert.equal(await page.evaluate(() => typeof window.SiteCompanion), "undefined", `/${path} loads no companion runtime`);
 }
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
-  require("./helpers/docked-stage.cjs")(browser);
   try {
     for (const [width, height] of [[1440, 900], [1366, 768], [390, 844], [320, 740]]) {
       const touch = width < 500;
@@ -72,10 +69,10 @@ async function checkView(page, path) {
       await page.addInitScript(() => localStorage.setItem("site-companion-v1", JSON.stringify({
         speed: 0, foldIdleReplies: false, lensFocusMode: "manual", lensFocusPlane: "far", lensFNumber: 5.6,
       })));
-      const home = await checkView(page, "");
-      assert.deepEqual(await checkView(page, "gallery/"), home, "Gallery and home share one compact layout");
-      await checkView(page, "playground/");
-      console.log("PASS shared dock, full replies, fixed f/2 and unshaded scene", width);
+      await checkRadioDock(page, "");
+      await checkRadioDock(page, "gallery/");
+      await checkView(page);
+      console.log("PASS radio dock on home/gallery, stable framing, fixed f/2 and unshaded scene", width);
       await page.close();
     }
   } finally { await browser.close(); }

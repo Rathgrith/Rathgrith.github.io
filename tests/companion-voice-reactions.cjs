@@ -1,9 +1,10 @@
-/* Real recorded audio, opt-in behavior and cancellation across the site lifecycle. */
+/* Real recorded audio on /playground/: opt-in behavior and cancellation across the site lifecycle. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const base = process.env.PREVIEW_URL || 'http://127.0.0.1:4100/';
+const playground = new URL('playground/', base).href;
 const manifest = require('../assets/audio/reactions/manifest.json');
 assert.equal(Object.values(manifest).flatMap(m => Object.values(m).flat()).length,18);
 for (const clips of Object.values(manifest)) for (const names of Object.values(clips)) for (const name of names) {
@@ -11,7 +12,6 @@ for (const clips of Object.values(manifest)) for (const names of Object.values(c
 }
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true});
-  require("./helpers/docked-stage.cjs")(browser);
  try {
   const page=await browser.newPage({viewport:{width:1440,height:1000}}), errors=[], requests=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -25,7 +25,7 @@ for (const clips of Object.values(manifest)) for (const names of Object.values(c
     return promise;
    };
   });
-  await page.goto(base);
+  await page.goto(playground);
   const widget=page.locator('#live2d-widget'), toggle=page.locator('[data-voice-reactions]');
   await page.waitForFunction(()=>document.querySelector('#live2d-widget')?.dataset.live2dCharacter==='alice');
   assert.equal(await toggle.getAttribute('aria-pressed'),'false');
@@ -54,9 +54,10 @@ for (const clips of Object.values(manifest)) for (const names of Object.values(c
   assert(await page.evaluate(()=>playedReactions.every(p=>p.duration>.1&&p.duration<1.1)),'interjections stay under a second');
   assert(!requests.some(r=>r.includes('/audio/voices/')));
   await page.waitForFunction(()=>/^[aeiou]$/.test(document.querySelector('#live2d-widget').dataset.live2dViseme));
-  await page.locator('[data-companion-minimize]').click();
+  // Minimizing the Playground window silences reactions; the taskbar restores it.
+  await page.locator('#live2d-widget [data-window-minimize]').click();
   assert(await page.locator('[data-companion-reaction-audio]').evaluate(a=>a.paused&&a.muted));
-  await page.locator('[data-companion-minimize]').click();
+  await page.locator('[data-window-task]').click();
   await page.locator('[data-danmaku-open]').click();
   assert(await page.locator('[data-companion-reaction-audio]').evaluate(a=>a.paused));
   await page.locator('[data-danmaku-exit]').click();
@@ -69,15 +70,17 @@ for (const clips of Object.values(manifest)) for (const names of Object.values(c
   await page.unroute('**/audio/reactions/*.mp3');
   await toggle.click(); await toggle.click();
   await page.waitForFunction(()=>document.querySelector('#live2d-widget').dataset.reactionVoiceState==='playing');
-  await page.evaluate(()=>document.querySelector('[data-classic-page="gallery"]').click());
+  await page.evaluate(()=>document.querySelector('.classic-start__links a[href$="/gallery/"]').click());
   await page.waitForURL('**/gallery/');
-  assert(await page.locator('[data-companion-reaction-audio]').evaluate(a=>a.paused&&a.muted));
+  // Other pages do not load the companion runtime, so nothing can keep speaking.
+  assert.equal(await page.locator('[data-companion-reaction-audio]').count(),0);
+  assert.equal(await page.evaluate(()=>typeof window.SiteCompanion),'undefined');
   assert.deepEqual(errors,[]);
 
   const mobile=await browser.newPage({viewport:{width:320,height:800},isMobile:true,hasTouch:true});
   let release, gate=new Promise(r=>release=r);
   await mobile.route('**/audio/reactions/manifest.json*',async route=>{await gate;await route.continue()});
-  await mobile.goto(base);
+  await mobile.goto(playground);
   await mobile.waitForFunction(()=>document.querySelector('#live2d-widget')?.dataset.live2dCharacter==='alice');
   await mobile.locator('[data-voice-reactions]').click();
   await mobile.locator('[data-voice-reactions]').click();

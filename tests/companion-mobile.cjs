@@ -1,3 +1,7 @@
+/* Phone radio dock: regular pages load no companion; #site-radio sits in
+   [data-radio-dock-mobile] after the document, keeps its controls reachable,
+   links into /playground/?open=…, moves to the desktop rail and back, and
+   survives soft navigation as one node. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -11,114 +15,109 @@ fs.mkdirSync(out, { recursive: true });
     headless: true,
     args: ["--disable-gpu"],
   });
-  require("./helpers/docked-stage.cjs")(b);
   try {
     const p = await b.newPage({
-        viewport: { width: 375, height: 812 },
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
         reducedMotion: "reduce",
       }),
       errors = [];
     let modelRequests = 0;
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("request", (r) => {
-      if (r.url().includes("model3.json")) modelRequests++;
+      if (/model3\.json|live2dcubismcore/.test(r.url())) modelRequests++;
     });
     await p.goto(base);
-    await p.locator("#live2d-widget").waitFor({ state: "attached" });
-    assert(await p.locator("#live2d-widget").isVisible());
+    const radio = p.locator("[data-radio-dock-mobile] #site-radio");
+    await radio.waitFor({ state: "visible" });
+    await p.waitForFunction(() => !document.body.classList.contains("home-loading"));
+    assert.equal(await p.locator("#live2d-widget").count(), 0, "Phones get no companion window");
+    assert.equal(await p.evaluate(() => typeof window.SiteCompanion), "undefined");
+    assert.equal(modelRequests, 0, "Regular pages never fetch a Live2D model");
+    assert.equal(await p.evaluate(() => scrollY), 0, "Mounting the dock must not jump the page");
     assert.equal(await p.locator(".classic-page-index").count(), 1);
     await p.screenshot({ path: out + "/mobile-default.png" });
-    await p.waitForFunction(
-      () =>
-        document.querySelector("#live2d-widget").dataset.dialogueState ===
-        "ready",
-      null,
-      { timeout: 45000 }
-    );
-    assert(modelRequests > 0, "Mobile loads its default companion without opt-in");
-    assert.equal(await p.evaluate(() => scrollY), 0, "Default opening must not jump to the page bottom");
-    assert.equal(await p.evaluate(() => localStorage.getItem("site-live2d-mobile-enabled")), null);
+
     const bounds = await p.evaluate(() => {
       const rect = (s) => document.querySelector(s).getBoundingClientRect();
       return {
         articleTop: rect(".page").top,
         articleBottom: rect(".page").bottom,
-        navTop: rect(".classic-page-index").top,
         navBottom: rect(".classic-page-index").bottom,
-        companionTop: rect("#live2d-widget").top,
+        radioTop: rect("#site-radio").top,
+        radioWidth: rect("#site-radio").width,
         docOverflow: document.documentElement.scrollWidth > innerWidth,
       };
     });
     assert(
       bounds.navBottom <= bounds.articleTop &&
-        bounds.companionTop >= bounds.articleBottom &&
+        bounds.radioTop >= bounds.articleBottom &&
+        bounds.radioWidth > 0 &&
         !bounds.docOverflow,
-      JSON.stringify(bounds)
+      "Index before the article, radio after it: " + JSON.stringify(bounds)
     );
-    const dock = p.locator("[data-companion-mobile-dock]");
-    const box = await dock.boundingBox();
-    assert(box && box.width > 0 && box.height > 0, "The mounted footer dock participates in layout on cold load");
-    assert.equal(await dock.locator("[data-vn-lens-toggle], [data-lens-dial]").count(), 0);
-    await dock.scrollIntoViewIfNeeded();
+
+    // Inline strip: no station window, no PV button, a hidden volume slider.
+    assert.equal(await p.locator(".vn-radio-receiver").count(), 0, "The dock never attaches a station window");
+    assert(await radio.locator("[data-bgm-volume]").isHidden());
+    await radio.scrollIntoViewIfNeeded();
+    for (const control of ["[data-bgm-play]", "[data-bgm-mute]", "[data-bgm-prev]", "[data-bgm-next]"]) {
+      const button = radio.locator(control);
+      assert(await button.isVisible(), control + " is visible");
+      await button.tap({ trial: true });
+      assert(
+        await button.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return r.width >= 24 && r.height >= 24 && (hit === el || el.contains(hit));
+        }),
+        control + " is an unobstructed touch target"
+      );
+    }
+    const links = await radio.locator(".classic-radio-dock__links a").evaluateAll((anchors) =>
+      anchors.map((a) => new URL(a.href).pathname + new URL(a.href).search)
+    );
+    const root = new URL(base).pathname;
+    assert.deepEqual(links, [root + "playground/?open=danmaku", root + "playground/?open=weather"]);
     await p.screenshot({ path: out + "/mobile-bottom.png" });
-    // Layout changes keep desktop and mobile visibility choices independent.
-    await p.locator("[data-companion-close]").click();
-    assert.equal(await p.locator("#live2d-widget").isVisible(), false);
+
+    // Crossing the desktop breakpoint moves the same dock into the rail and back.
+    await p.evaluate(() => (window.phoneRadio = document.querySelector("#site-radio")));
     await p.setViewportSize({ width: 1440, height: 1000 });
-    await p.waitForTimeout(150);
-    assert(await p.locator("#live2d-widget").isVisible());
-    assert(
-      await p
-        .locator("#live2d-widget")
-        .evaluate((e) => e.parentElement.hasAttribute("data-companion-dock"))
-    );
-    await p.setViewportSize({ width: 375, height: 812 });
-    await p.waitForTimeout(150);
-    assert.equal(await p.locator("#live2d-widget").isVisible(), false);
-    modelRequests = 0;
-    await p.reload();
-    await p.locator("#live2d-widget").waitFor({ state: "attached" });
-    assert.equal(await p.locator("#live2d-widget").isVisible(), false);
-    assert.equal(modelRequests, 0, "An explicit mobile opt-out must still prevent model loading");
-    await p.locator("[data-site-options-trigger]").click();
-    await p.locator("[data-live2d-toggle]").click();
-    await p.keyboard.press("Escape");
-    await p.evaluate(
-      () => (window.mobileCanvas = document.querySelector("#live2dcanvas"))
-    );
+    await p.waitForFunction(() => document.querySelector("[data-radio-dock] #site-radio") === window.phoneRadio);
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.waitForFunction(() => document.querySelector("[data-radio-dock-mobile] #site-radio") === window.phoneRadio);
+
+    // Soft navigation keeps one dock node and places it after the Gallery.
     await p.locator('[data-classic-page="gallery"]').click();
     await p.waitForURL("**/gallery/");
-    assert(
-      await p
-        .locator("#live2d-widget")
-        .evaluate((e) =>
-          e.parentElement.hasAttribute("data-companion-mobile-dock")
-        )
-    );
-    assert(
-      await p.evaluate(
-        () => document.querySelector("#live2dcanvas") === window.mobileCanvas
-      )
-    );
+    await p.waitForFunction(() => document.querySelector("[data-radio-dock-mobile] #site-radio") === window.phoneRadio);
+    assert.equal(await p.locator("#site-radio").count(), 1);
     assert(
       await p.evaluate(
         () =>
-          document.querySelector("#live2d-widget").getBoundingClientRect()
-            .top >=
+          document.querySelector("#site-radio").getBoundingClientRect().top >=
           document.querySelector(".page").getBoundingClientRect().bottom
       )
     );
     await p.locator('[data-classic-page="home"]').click();
     await p.waitForURL(base);
-    assert.equal(await p.locator(".classic-page-index").count(), 1);
     assert(
       await p
         .locator(".classic-page-index")
         .evaluate((e) => e.parentElement.hasAttribute("data-mobile-page-index"))
     );
+
+    // The arcade link opens the Playground with the arcade showing.
+    await radio.locator('.classic-radio-dock__links a[href*="open=danmaku"]').tap();
+    await p.waitForURL("**/playground/**");
+    await p.locator(".vn-danmaku-view").waitFor({ state: "visible" });
+    await p.waitForFunction(() => !location.search);
+    assert.equal(modelRequests > 0, true, "The Playground itself loads the model");
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: mobile default-on without scroll jumps, persisted opt-out with no model load, index before article and companion after it, independent visibility and persistent canvas on navigation"
+      "PASS: phone radio dock after the article with no companion or model load, reachable play/mute/prev/next, Playground deep links, breakpoint moves and one persistent dock across navigation"
     );
   } finally {
     await b.close();

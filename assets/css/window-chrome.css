@@ -114,7 +114,7 @@ html.is-window-maximized .classic-frame { max-width: none; }
 html.is-window-maximized .classic-taskbar { max-width: none; margin-top: 0; }
 
 /* Minimized: only the desktop and the taskbar remain. */
-html.is-window-minimized :is(.classic-frame, .classic-reading-playground) { display: none; }
+html.is-window-minimized .classic-frame { display: none; }
 html.is-window-minimized .classic-taskbar {
   position: fixed;
   /* Like Win98, the taskbar stays above every window on the desktop. */
@@ -140,7 +140,6 @@ html.is-window-minimized .classic-taskbar {
     margin: 0;
     box-shadow: inset 0 1px var(--w98-light), 0 -1px #000a;
   }
-  .classic-reading-playground:not([hidden]) { bottom: calc(54px + env(safe-area-inset-bottom)); }
 }
 
 /* Taskbar. */
@@ -333,73 +332,6 @@ html[data-live2d-character="patchouli"] [data-start-character="patchouli"] { dis
   .classic-start__button { padding-inline: 6px 8px; }
   html.is-window-minimized .classic-taskbar { inset: auto 8px 8px; }
 }
-/* The embedded Playground is a Win98 child window docked in the page: a grey
-   caption that takes the accent gradient while it holds focus, and small
-   caption buttons whose text stays available to assistive technology. */
-.classic-site:not(.playground-page) #live2d-widget .companion-titlebar {
-  flex-direction: row;
-  align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  padding: 3px 3px 3px 8px;
-  border-bottom: 0;
-  background: linear-gradient(90deg, var(--w98-inactive-a), var(--w98-inactive-b));
-  cursor: default;
-}
-/* Docked for good: no resize grip. */
-.classic-site:not(.playground-page) #live2d-widget .playground-sizebar { display: none; }
-.classic-site:not(.playground-page) #live2d-widget:focus-within .companion-titlebar,
-.classic-site:not(.playground-page) #live2d-widget:not(.is-docked) .companion-titlebar {
-  background: linear-gradient(90deg, var(--w98-title-a), var(--w98-title-b));
-}
-.classic-site:not(.playground-page) #live2d-widget .companion-title {
-  min-height: 0;
-  padding: 0;
-  color: color-mix(in srgb, var(--text) 70%, transparent);
-  font: 700 13px/1.2 "W95FA", Arial, sans-serif;
-}
-.classic-site:not(.playground-page) #live2d-widget:is(:focus-within, :not(.is-docked)) .companion-title {
-  color: #fff;
-  text-shadow: 1px 1px 0 #0006;
-}
-.classic-site:not(.playground-page) #live2d-widget .companion-controls {
-  display: flex;
-  gap: 2px;
-}
-.classic-site:not(.playground-page) #live2d-widget .companion-controls > :is(button, a) {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  min-width: 0;
-  height: 22px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: var(--w98-face);
-  box-shadow: var(--w98-raised);
-  color: var(--text);
-  cursor: default;
-}
-.classic-site:not(.playground-page) #live2d-widget .companion-controls > [data-companion-close] { margin-left: 3px; }
-.classic-site:not(.playground-page) #live2d-widget .companion-controls > :is(button, a) > span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.classic-site:not(.playground-page) #live2d-widget .companion-controls svg { width: 14px; height: 14px; }
-.classic-site:not(.playground-page) #live2d-widget .companion-controls > :is(button, a):active:not(:disabled) {
-  box-shadow: var(--w98-sunken);
-}
-.classic-site:not(.playground-page) #live2d-widget .companion-controls > :is(button, a):active:not(:disabled) svg {
-  transform: translate(1px, 1px);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .classic-site:not(.playground-page) #live2d-widget .companion-title { transition: color var(--motion-ui) ease; }
-}
-
 /* Desktop icons: only on the empty desktop of a minimized window. A column of
    32px pixel icons with labels; the selected one gets Win98's accent label and
    a tinted icon. */
@@ -713,14 +645,26 @@ html {
 @media (min-width: 1000px) and (max-height: 640px) {
   .classic-site:not(.playground-page) .classic-desktop__icon img { width: 24px; height: 24px; }
 }
-/* Short desktops keep the pinned rail whole without shrinking the portrait:
-   the section index loses its heading, and on the shortest screens the index
-   leaves the rail (the tabs and the document remain). */
-@media (min-width: 1000px) and (max-height: 820px) {
-  .home-page .classic-profile-rail .classic-page-index .classic-rail-heading { display: none; }
-}
-@media (min-width: 1000px) and (max-height: 740px) {
+/* Short desktops keep the pinned rail whole without shrinking the portrait or
+   the radio: up to 900px tall the homepage's section index leaves the rail
+   (the tabs and the document keep the sections) and the Gallery's collections
+   lose their heading and count; up to 800px the radio folds its lyric line
+   and the collections leave the rail (the page's headings remain). */
+@media (min-width: 1000px) and (max-height: 900px) {
   .home-page .classic-profile-rail .classic-page-index { display: none; }
+  .classic-gallery-rail .classic-year-navigation :is(.classic-rail-heading, .classic-small) { display: none; }
+}
+@media (min-width: 1000px) and (max-height: 800px) {
+  #site-radio .vn-bgm-lyrics { display: none; }
+  .classic-gallery-rail .classic-year-navigation { display: none; }
+}
+/* A rail still taller than the window scrolls on its own. */
+@media (min-width: 1000px) {
+  .classic-gallery-rail.classic-pinned-rail {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
 }
 /* Short desktops give more height back: a tighter desktop margin, a slimmer
    tab bar and rail insets. */
@@ -824,17 +768,9 @@ html[data-live2d-character="patchouli"] [data-ascii-character="patchouli"] { dis
   .classic-taskbar__clock { padding-left: 0; border-left: 0; box-shadow: none; }
 }
 
-/* Docked, the embedded Playground keeps only its tools; the character,
-   dialogue and commands appear in its large window (live2d-loader.js). The
-   dock is then a single Win98 toolbar of radio, arcade and weather; the
-   Playground tab, icon and Start menu open the window. */
-#live2d-widget.is-tools-only :is(.vn-cast, .vn-scene-frame, .companion-conversation, .companion-footer, .companion-titlebar) {
-  display: none;
-}
-
 /* The homepage rail is pinned from the portrait down: the whole profile,
-   the section index and the Playground tools stay under the window top.
-   A rail taller than the window scrolls on its own. */
+   the section index and the radio stay under the window top. A rail taller
+   than the window scrolls on its own. */
 @media (min-width: 1000px) {
   .home-page .classic-profile-rail {
     position: sticky;
@@ -855,7 +791,9 @@ html[data-live2d-character="patchouli"] [data-ascii-character="patchouli"] { dis
    character's portrait, the name and role, above the section links. */
 .classic-mobile-identity { display: none; }
 @media (max-width: 999px) {
-  .classic-mobile-identity {
+  /* Shown once the strip sticks (site/navigation.js); until then the profile
+     card above carries the portrait. */
+  .classic-mobile-page-index.is-stuck .classic-mobile-identity {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -886,52 +824,17 @@ html[data-live2d-character="patchouli"] [data-ascii-character="patchouli"] { dis
   .classic-main:has(.classic-mobile-identity) { --classic-index-clearance: 132px; }
 }
 
-/* From a tools-only dock the radio opens as a Win98 flyout beside the rail,
-   over the document, so the pinned rail never grows (lyrics, the signal meter
-   and credits stay in the Playground window). */
-#live2d-widget.is-tools-only .vn-bgm :is(.vn-bgm-lyrics, .vn-radio-spectrum, .vn-bgm-meta) { display: none; }
-/* Below 700px tall the rail cannot hold even the tools, so it scrolls and the
-   radio opens in place. */
-@media (min-width: 1000px) and (min-height: 700px) {
-  .classic-pinned-rail #live2d-widget.is-tools-only,
-  .classic-profile-rail #live2d-widget.is-tools-only { overflow: visible; }
-  #live2d-widget.is-tools-only.is-docked :is([data-companion-content], .vn-main-view) { overflow: visible; }
-  /* Outweighs the bounded dock's scrolling view (pages.css), which would clip the flyout. */
-  #live2d-widget.classic-companion.is-tools-only.is-docked .vn-main-view:not([hidden]):not([inert]) {
-    position: relative;
-    overflow: visible;
-  }
-  #live2d-widget.is-tools-only.is-docked .vn-dock-radio[aria-expanded="true"] + .vn-bgm {
-    position: absolute;
-    z-index: 40;
-    top: 0;
-    left: calc(100% + 10px);
-    width: 320px;
-    box-shadow: var(--w98-raised), 0 12px 30px -8px #000c;
-  }
-  /* The Gallery rail stands on the right, so its flyout opens to the left. */
-  .classic-gallery-rail #live2d-widget.is-tools-only.is-docked .vn-dock-radio[aria-expanded="true"] + .vn-bgm {
-    right: calc(100% + 10px);
-    left: auto;
-  }
-  /* The rails stack above the document so the radio flyout lies over it. */
-  .home-page .classic-profile-rail { z-index: 30; }
-  /* Only the short tools-only dock lets the rail stop scrolling; a docked
-     character keeps the bounded, scrolling rail. */
-  .home-page .classic-profile-rail:has(#live2d-widget.is-tools-only) { overflow: visible; }
-  .classic-gallery-rail.classic-pinned-rail { z-index: 30; }
-}
 @media (min-width: 1000px) {
   /* The profile links become one Win98 toolbar row of pixel icons; names show
      as tooltips and stay readable to assistive technology. */
-  .classic-profile-rail .profile_box .author__urls {
+  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 2px;
   }
-  .classic-profile-rail .profile_box .author__urls li { margin: 0; }
-  .classic-profile-rail .profile_box .author__urls li :is(a, button) {
+  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls li { margin: 0; }
+  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls li :is(a, button) {
     display: grid;
     place-items: center;
     width: 34px;
@@ -940,25 +843,105 @@ html[data-live2d-character="patchouli"] [data-ascii-character="patchouli"] { dis
     font-size: 0;
     border: 1px solid transparent;
   }
-  .classic-profile-rail .profile_box .author__urls li :is(a, button):is(:hover, :focus-visible) {
+  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls li :is(a, button):is(:hover, :focus-visible) {
     border-color: var(--w98-light) var(--w98-dark) var(--w98-dark) var(--w98-light);
     background: var(--classic-accent-wash);
   }
-  .classic-profile-rail .profile_box .author__urls :is(.classic-contact-icon, i) {
+  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls :is(.classic-contact-icon, i) {
     width: 16px;
     height: 16px;
     font-size: 16px;
   }
 }
 
-/* The Gallery rail opens with the same portrait as the homepage profile. */
-.classic-rail-portrait { display: none; }
-@media (min-width: 1000px) {
-  /* A docked character stands in for the portrait, so only the tools-only dock shows it. */
-  .classic-gallery-rail:has(#live2d-widget.is-tools-only) .classic-rail-portrait {
-    display: block;
-    flex: none;
-    padding: 12px;
+/* The radio dock (companion/radio-dock.js): the station strip stays in the
+   page as a Win98 panel with its signal meter and lyric line, and two buttons
+   lead into the Playground's arcade and weather. It reads the page palette,
+   so it follows a theme change. */
+.classic-radio-slot:empty { display: none; }
+.classic-radio-dock {
+  --vn-font: var(--classic-font);
+  --vn-ink: var(--text);
+  --vn-panel: var(--classic-document);
+  --vn-rule: var(--classic-edge-light);
+  --vn-light: var(--classic-accent);
+  display: grid;
+  gap: 4px;
+  padding: 3px;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+}
+.classic-radio-dock[hidden] { display: none; }
+/* A compact receiver: one display (title, lyric line, signal meter) over one
+   row of controls (play buttons, mute, the seek bar, then the arcade and
+   weather buttons). The station window, the volume slider and the credits
+   stay on the Playground page. */
+#site-radio .vn-bgm {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "deck deck deck" "main transport links";
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+  padding: 4px;
+}
+#site-radio .vn-bgm-deck { grid-area: deck; padding: 2px 4px 3px; }
+#site-radio .vn-bgm-track { height: 18px; cursor: default; }
+#site-radio .vn-bgm-lyrics { height: 18px; padding: 1px 4px; }
+#site-radio [data-bgm-lyric] { -webkit-line-clamp: 1; max-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
+#site-radio .vn-radio-spectrum { height: 14px; margin-top: 2px; padding-block: 0; }
+#site-radio [data-radio-spectrum] { height: 10px; }
+#site-radio .vn-bgm-main { grid-area: main; grid-template-columns: repeat(4, 24px); gap: 2px; }
+#site-radio .vn-bgm .vn-bgm-button { width: 24px; height: 22px; }
+#site-radio .vn-bgm-volume,
+#site-radio :is(.vn-bgm-meta, .vn-bgm-onair) { display: none; }
+#site-radio .vn-bgm-transport { grid-area: transport; margin: 0; }
+.classic-radio-dock__links {
+  grid-area: links;
+  display: grid;
+  grid-template-columns: repeat(2, 24px);
+  gap: 2px;
+}
+.classic-radio-dock__links a,
+.classic-radio-dock__links a:visited {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+  color: var(--classic-accent);
+  font: 13px/1 var(--classic-font);
+  text-decoration: none;
+}
+.classic-radio-dock__links a:is(:hover, :focus-visible) { color: var(--text); }
+.classic-radio-dock__links a:focus-visible { outline: 1px dotted currentColor; outline-offset: -3px; }
+.classic-radio-dock__links a:active { box-shadow: var(--w98-sunken); }
+@media (pointer: coarse) {
+  .classic-radio-dock__links { grid-template-columns: repeat(2, 36px); }
+  .classic-radio-dock__links a { height: 36px; }
+  #site-radio .vn-bgm .vn-bgm-button { width: 36px; height: 36px; }
+  #site-radio .vn-bgm-main { grid-template-columns: repeat(4, 36px); }
+}
+/* Phones: the radio follows the document, with the seek bar on its own row. */
+@media (max-width: 999px) {
+  .classic-radio-slot--mobile:not(:empty) { grid-column: 1 / -1; }
+  #site-radio .vn-bgm {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "deck deck deck" "main . links" "transport transport transport";
   }
-  .classic-gallery-rail .classic-rail-portrait .author__avatar { width: 100%; margin: 0; }
+}
+
+/* The Gallery rail opens with the same profile card as the homepage. */
+.classic-rail-profile { display: none; }
+@media (min-width: 1000px) {
+  .classic-gallery-rail .classic-rail-profile { display: block; flex: none; }
+  .classic-gallery-rail .profile_box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+    border: 1px solid var(--classic-edge-mid);
+    background: var(--classic-panel);
+    box-shadow: inset 0 1px color-mix(in srgb, var(--classic-accent) 14%, transparent);
+  }
+  .classic-gallery-rail .profile_box .author__avatar { width: 100%; margin: 0; }
 }

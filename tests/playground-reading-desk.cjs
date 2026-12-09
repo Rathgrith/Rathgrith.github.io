@@ -4,7 +4,7 @@ const checkSceneChoices = require("./helpers/scene-choices.cjs");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 
-// The document may scroll past a docked widget. Within the widget, one wheel
+// Within the Playground widget, one wheel
 // gesture over the text or a reply should encounter at most one scroll region.
 async function checkScrollOwners(target) {
   const scrollers = await target.evaluate(element => {
@@ -106,7 +106,6 @@ async function readLongLine(page, touch = false) {
 
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
-  require("./helpers/docked-stage.cjs")(browser);
   try {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await page.addInitScript(() => {
@@ -307,8 +306,9 @@ async function readLongLine(page, touch = false) {
     assert.equal(await history.locator("li").last().locator("strong").textContent(), "アリス");
     assert(await history.evaluate(e => e.scrollTop + e.clientHeight >= e.scrollHeight - 1),
       "History opens at the latest exchange");
+    // A fresh Playground visit: ink reveal, then reduced motion mid-line.
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto(base);
+    await page.goto(base + "playground/");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await openBranch();
     await text.locator(".vn-ink").first().waitFor();
@@ -321,7 +321,7 @@ async function readLongLine(page, touch = false) {
     await assertComplete();
     assert.equal(await page.locator(".companion-conversation").evaluate((e) =>
       e.getAnimations({ subtree: true }).length
-    ), 0, "Reduced motion also keeps the embedded conversation still");
+    ), 0, "Reduced motion also keeps the conversation still");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.locator('[data-vn-open="settings"]').click();
     await page.locator("[data-vn-speed]").selectOption("0");
@@ -329,9 +329,9 @@ async function readLongLine(page, touch = false) {
     await openBranch();
     assert.equal(await options.count(), 3);
     await assertComplete();
-    // Exercise continuous reading in the shorter Gallery rail.
+    // Exercise continuous reading in a shorter desktop window.
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto(base + "gallery/");
+    await page.goto(base + "playground/");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openBranch();
     await page.evaluate(() => {
@@ -345,7 +345,7 @@ async function readLongLine(page, touch = false) {
     await checkScrollOwners(history);
     await history.locator("li").last().scrollIntoViewIfNeeded();
     await page.locator('[data-vn-panel="history"] [data-vn-close]').click();
-    assert(await options.first().isVisible(), "History returns to the active docked conversation");
+    assert(await options.first().isVisible(), "History returns to the active conversation");
 
     const phone = await browser.newPage({
       isMobile: true, hasTouch: true, deviceScaleFactor: 3,
@@ -380,16 +380,14 @@ async function readLongLine(page, touch = false) {
       await phoneReplies.last().tap();
       await phone.waitForFunction(() => document.querySelector("#live2d-widget").dataset.vnBranchNode !== "daily");
     }
-    await phone.goto(base + "gallery/");
-    await phone.evaluate(() => window.scrollTo(0, 1050));
-    await phone.locator("[data-reading-playground]").tap();
-    const popup = phone.locator("[data-companion-mobile-dock]:popover-open");
-    await popup.locator('[data-vn-open="topics"]').tap();
+    // Continuous touch reading of a very long line on the phone Playground.
+    await phone.reload({ waitUntil: "domcontentloaded" });
+    await phone.locator('[data-vn-open="topics"]').tap();
     await phone.evaluate(() => {
       const line = CompanionBranches.alice.nodes.daily.lines[0];
       line.text = line.text.repeat(30);
     });
-    await popup.locator('[data-vn-topic-start="branch:daily"]').tap();
+    await phone.locator('[data-vn-topic-start="branch:daily"]').tap();
     await readLongLine(phone, true);
     await phone.close();
     console.log("PASS: stable camera and dialogue frames, Japanese ink reveal, keyboard replies, single scroll regions, continuous wheel and touch reading, reduced motion and accessible history");

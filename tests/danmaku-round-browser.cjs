@@ -26,11 +26,9 @@ fs.mkdirSync(out, { recursive: true });
             "\nconst realEngine=DanmakuEngine.create;DanmakuEngine.create=(...args)=>window.roundGame=realEngine(...args);",
         });
       });
-      await page.goto(base);
-      // The tools-only dock opens 弾幕 in the Playground window; maximize it if needed.
+      // The arcade lives in the standalone Playground window.
+      await page.goto(new URL("playground/", base).href);
       await page.locator("[data-danmaku-open]").click();
-      if (width === 1440 && await page.locator("[data-companion-maximize]").getAttribute("aria-pressed") !== "true")
-        await page.locator("[data-companion-maximize]").click();
       await page.locator('[data-danmaku-challenge="' + id + '"]').click();
       await page.waitForFunction(() => roundGame.state.intro?.age > 1.15);
       await page

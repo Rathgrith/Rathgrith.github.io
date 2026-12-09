@@ -1,5 +1,8 @@
+/* The Playground page's Live2D stage: loads and frames the chosen character,
+   follows the pointer, and lays the workspace out for the viewport. Only the
+   dedicated /playground/ page loads it; other pages carry the radio dock. */
 (function () {
-  var standalone = document.body.dataset.playgroundStandalone === "true";
+  if (document.body.dataset.playgroundStandalone !== "true") return;
   var icon = window.SiteAssets.icon;
   var PIXI_URL =
     "https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js";
@@ -173,16 +176,7 @@
       },
     ],
   };
-  var preferenceStorageKey = "site-live2d-enabled";
-  var characterStorageKey = "site-live2d-character";
   var companionWidget = null;
-  var readingShortcut = null;
-  var companionMinimized = false;
-  var companionVisibilityChosen = false;
-  var companionPosition = null;
-  var companionSize = null,
-    companionMaximized = false,
-    restoredWindow = null;
   var stageObserver = null,
     stageFrame = 0;
   var stageInView = !("IntersectionObserver" in window);
@@ -212,54 +206,6 @@
   var interactionMotionPending = false;
   var requestedPoseId = "1";
   var companionGameActive = false;
-  var fallbackCharacters = [
-    {
-      id: "marisa",
-      name: "Marisa",
-      expressionMotionIds: DEFAULT_EXPRESSION_MOTION_IDS.slice(),
-      modelPath:
-        "https://raw.githubusercontent.com/n0099/TouhouCannonBall-Live2d-Models/main/Marisa/object_live2d_002_101.asset.model3.json",
-    },
-    {
-      id: "alice",
-      name: "Alice",
-      expressionMotionIds: DEFAULT_EXPRESSION_MOTION_IDS.slice(),
-      modelPath:
-        "https://raw.githubusercontent.com/n0099/TouhouCannonBall-Live2d-Models/main/Alice/object_live2d_014_101.asset.model3.json",
-    },
-    {
-      id: "patchouli",
-      name: "Patchouli",
-      expressionMotionIds: DEFAULT_EXPRESSION_MOTION_IDS.slice(),
-      modelPath:
-        "https://raw.githubusercontent.com/n0099/TouhouCannonBall-Live2d-Models/main/Patchouli/object_live2d_008_101.asset.model3.json",
-    },
-  ];
-
-  function isPreferenceEnabled() {
-    if (standalone) return true;
-    var attr = document.documentElement.getAttribute("data-live2d-enabled");
-    if (attr === "true") return true;
-    if (attr === "false") return false;
-
-    try {
-      var stored = localStorage.getItem(preferenceStorageKey);
-      if (stored === "true") return true;
-      if (stored === "false") return false;
-    } catch (e) {
-      // Ignore storage failures.
-    }
-
-    return true;
-  }
-
-  function isPageDisabled() {
-    return Boolean(
-      document.body &&
-        document.body.getAttribute("data-disable-live2d") === "true"
-    );
-  }
-
   function prefersReducedMotion() {
     return Boolean(
       window.matchMedia &&
@@ -267,399 +213,44 @@
     );
   }
 
-  function shouldDisableLive2D() {
-    return isPageDisabled() || !isPreferenceEnabled();
+  var theme = window.SiteCharacterTheme;
+  // Minimize (site/window-chrome.js) folds the Playground into the taskbar:
+  // it then rests like a hidden tab.
+  function minimized() {
+    return document.documentElement.classList.contains("is-window-minimized");
   }
-
-  function shouldRenderLive2D() {
-    return !shouldDisableLive2D() && !companionMinimized && !isToolsOnly();
-  }
-
-  // Docked in a page, the embedded Playground shows only its tools (radio,
-  // arcade, weather): no character, dialogue or model download. Its large
-  // window (Maximize, or the Playground tab) brings the character in.
-  // localStorage "site-companion-stage" = "open" keeps the character docked.
-  function isToolsOnly() {
-    if (standalone || companionMaximized) return false;
-    try {
-      return localStorage.getItem("site-companion-stage") !== "open";
-    } catch (e) {
-      return true;
-    }
-  }
-
-  function syncVisibilityClass() {
-    if (!document.body) return;
-    document.body.classList.toggle("live2d-is-hidden", shouldDisableLive2D());
-  }
-
-  function getCharacters() {
-    var configured =
-      window.__siteLive2DConfig && window.__siteLive2DConfig.characters;
-    if (configured && configured.length) return configured;
-    return fallbackCharacters;
-  }
-
   function getCharacter(characterId) {
-    var characters = getCharacters();
-    for (var i = 0; i < characters.length; i += 1) {
-      if (characters[i].id === characterId) return characters[i];
-    }
-    return null;
+    return theme.get(characterId);
   }
-
-  function getDefaultCharacterId() {
-    var configured =
-      window.__siteLive2DConfig && window.__siteLive2DConfig.defaultCharacter;
-    if (configured && getCharacter(configured)) return configured;
-    if (getCharacter("alice")) return "alice";
-    return getCharacters()[0].id;
-  }
-
-  var selectedCharacterPreference = "";
-
   function getSelectedCharacterId() {
-    if (getCharacter(selectedCharacterPreference))
-      return selectedCharacterPreference;
-    var stored = "";
-    try {
-      stored = localStorage.getItem(characterStorageKey) || "";
-    } catch (e) {
-      // Ignore storage failures.
-    }
-
-    return getCharacter(stored) ? stored : getDefaultCharacterId();
-  }
-
-  function persistSelectedCharacter(characterId) {
-    selectedCharacterPreference = characterId;
-    try {
-      localStorage.setItem(characterStorageKey, characterId);
-    } catch (e) {
-      // Ignore storage failures.
-    }
-  }
-
-  function syncProfilePortrait(characterId) {
-    document.querySelectorAll(".author__avatar-link").forEach(function (link) {
-      var template = link.querySelector("template");
-      if (!template) return;
-      var image = link.querySelector(":scope > img");
-      if (link.dataset.avatarCharacter === characterId) {
-        if (!image) link.appendChild(template.content.cloneNode(true));
-      } else if (image) {
-        image.remove();
-      }
-    });
-  }
-
-  // A palette chosen from a masthead button opens from that button as a soft
-  // iris (motion.css). Other callers, reduced motion and older browsers swap at once.
-  function withThemeIris(origin, apply) {
-    var root = document.documentElement;
-    if (
-      !origin || !document.startViewTransition || document.hidden ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      root.hasAttribute("data-theme-iris")
-    ) {
-      apply();
-      pickFeedback(origin);
-      return;
-    }
-    var box = origin.getBoundingClientRect();
-    var x = box.left + box.width / 2, y = box.top + box.height / 2;
-    var radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    root.style.setProperty("--theme-iris-x", Math.round(x) + "px");
-    root.style.setProperty("--theme-iris-y", Math.round(y) + "px");
-    root.style.setProperty("--theme-iris-r", Math.ceil(radius) + "px");
-    // ~0.8s across a laptop screen, up to 1s for a far corner of a large one.
-    root.style.setProperty("--theme-iris-duration", Math.round(Math.min(1000, Math.max(650, 560 + radius * 0.25))) + "ms");
-    root.setAttribute("data-theme-iris", "");
-    var transition;
-    try {
-      // Hold the snapshot until the new portrait can paint (at most 400ms), so the
-      // portrait opens with its palette instead of popping in afterwards.
-      transition = document.startViewTransition(function () {
-        apply();
-        return portraitReady(400);
-      });
-    } catch (error) {
-      root.removeAttribute("data-theme-iris");
-      apply();
-      return;
-    }
-    transition.finished.finally(function () {
-      root.removeAttribute("data-theme-iris");
-      pickFeedback(origin);
-    });
-  }
-  function portraitImage(characterId) {
-    var link = document.querySelector('.author__avatar-link[data-avatar-character="' + characterId + '"]');
-    return link && link.querySelector(":scope > img");
-  }
-  function portraitReady(limit) {
-    var image = portraitImage(document.documentElement.getAttribute("data-live2d-character"));
-    if (!image || (image.complete && image.naturalWidth) || !image.decode) return Promise.resolve();
-    return Promise.race([
-      image.decode().catch(function () {}),
-      new Promise(function (resolve) { setTimeout(resolve, limit); }),
-    ]);
-  }
-  // Warm the portrait a visitor is about to choose.
-  function preloadPortrait(characterId) {
-    var link = document.querySelector('.author__avatar-link[data-avatar-character="' + characterId + '"]');
-    var template = link && link.querySelector("template");
-    var image = template && template.content.querySelector("img");
-    if (!image || link.dataset.portraitWarm) return;
-    link.dataset.portraitWarm = "true";
-    var copy = image.cloneNode(true);
-    if (copy.decode) copy.decode().catch(function () {});
-  }
-  function pickFeedback(origin) {
-    if (!origin || !origin.classList.contains("classic-theme-button")) return;
-    origin.classList.remove("is-picked");
-    void origin.offsetWidth;
-    origin.classList.add("is-picked");
-    origin.addEventListener("animationend", function () {
-      origin.classList.remove("is-picked");
-    }, { once: true });
-  }
-
-  function syncCharacterTheme(characterId, origin) {
-    var character =
-      getCharacter(characterId) || getCharacter(getDefaultCharacterId());
-    if (!character) return;
-    withThemeIris(origin, function () { applyCharacterTheme(character); });
-  }
-  function applyCharacterTheme(character) {
-    document.documentElement.setAttribute(
-      "data-live2d-character",
-      character.id
-    );
-    syncProfilePortrait(character.id);
-    Array.prototype.forEach.call(
-      document.querySelectorAll("[data-classic-character]"),
-      function (button) {
-        button.setAttribute(
-          "aria-pressed",
-          button.getAttribute("data-classic-character") === character.id
-            ? "true"
-            : "false"
-        );
-      }
-    );
-  }
-
-  function getCompanionDock() {
-    if (companionPosition || companionSize) return null;
-    return document.querySelector(
-      window.innerWidth >= 1000
-        ? "[data-companion-dock]"
-        : "[data-companion-mobile-dock]"
-    );
+    return theme.selected();
   }
 
   function placeCompanion(widget) {
-    var dock = getCompanionDock();
-    var parent = standalone
-      ? document.querySelector(".playground-host")
-      : dock || document.body;
-    if (widget.parentNode !== parent) {
-      var previousDock = widget.parentElement;
-      if (previousDock && previousDock.hasAttribute("popover") && previousDock.matches(":popover-open"))
-        previousDock.hidePopover();
-      var focused = widget.contains(document.activeElement)
-        ? document.activeElement
-        : null;
-      parent.appendChild(widget);
-      if (focused) focused.focus({ preventScroll: true });
-    }
-    widget.classList.toggle("is-docked", Boolean(dock));
+    var host = document.querySelector(".playground-host");
+    if (widget.parentNode !== host) host.appendChild(widget);
   }
-
-  function getDisplayConfig() {
-    var dock = getCompanionDock();
-    var width = dock
-      ? Math.max(220, Math.floor(dock.getBoundingClientRect().width) - 12)
-      : Math.min(342, Math.max(260, window.innerWidth - 26));
-    return {
-      width: width,
-      height: dock
-        ? Math.round(Math.max(width / 2.25, Math.min(300, width * 0.78)))
-        : Math.max(170, Math.min(260, Math.round(window.innerHeight * 0.31))),
-    };
-  }
-
-  function constrainCompanionPosition(widget) {
-    placeCompanion(widget);
-    if (standalone) {
-      widget.style.left = widget.style.top = "0px";
-      widget.style.right = widget.style.bottom = "auto";
-      widget.style.maxHeight = "none";
-      widget.style.setProperty("--vn-available-height", innerHeight + "px");
-      return;
-    }
-    if (widget.classList.contains("is-docked")) {
-      widget.style.left =
-        widget.style.top =
-        widget.style.right =
-        widget.style.bottom =
-          "auto";
-      // A docked window participates in the page's flow. Dialogue choices and
-      // auxiliary panels can grow naturally; only the arcade needs a height budget.
-      var arcadeHeight = Math.max(540, getDisplayConfig().height + 340);
-      widget.style.maxHeight = "none";
-      widget.style.setProperty("--vn-available-height", arcadeHeight + "px");
-      return;
-    }
-    if (!companionPosition) {
-      var top = Math.max(12, Math.min(160, window.innerHeight - 710));
-      widget.style.left = "auto";
-      widget.style.top = companionMinimized ? "auto" : top + "px";
-      widget.style.right = "12px";
-      widget.style.bottom = companionMinimized ? "16px" : "auto";
-      var available = companionMinimized
-        ? window.innerHeight - 24
-        : window.innerHeight - top - 16;
-      widget.style.maxHeight = available + "px";
-      widget.style.setProperty("--vn-available-height", available + "px");
-      return;
-    }
-    var bounds = widget.getBoundingClientRect();
-    // Stay above a taskbar pinned to the bottom of the screen.
-    var taskbar = document.querySelector(".classic-taskbar");
-    var taskbarHeight = taskbar && getComputedStyle(taskbar).position === "fixed" ? taskbar.offsetHeight : 0;
-    var floor = window.innerHeight - 8 - taskbarHeight;
-    companionPosition.x = Math.max(
-      8,
-      Math.min(companionPosition.x, window.innerWidth - bounds.width - 8)
-    );
-    companionPosition.y = Math.max(
-      8,
-      Math.min(companionPosition.y, floor - bounds.height)
-    );
-    widget.style.left = companionPosition.x + "px";
-    widget.style.top = companionPosition.y + "px";
-    widget.style.right = "auto";
-    widget.style.bottom = "auto";
-    var available = floor - companionPosition.y;
-    widget.style.maxHeight = available + "px";
-    widget.style.setProperty("--vn-available-height", available + "px");
+  // Part of the layout pass (applyResponsiveSize), so the available height
+  // never runs ahead of the sizes it goes with.
+  function fitToViewport(widget) {
+    widget.style.left = widget.style.top = "0px";
+    widget.style.right = widget.style.bottom = "auto";
+    widget.style.maxHeight = "none";
+    widget.style.setProperty("--vn-available-height", innerHeight + "px");
   }
 
   function windowControl(iconName, label) {
     return icon(iconName) + "<span>" + label + "</span>";
   }
 
-  function renderCompanionVisibility(widget) {
-    var state = companionMinimized ? "true" : "false";
-    if (widget.getAttribute("data-companion-minimized") === state) return;
-    widget.setAttribute("data-companion-minimized", state);
-    widget.classList.toggle("is-minimized", companionMinimized);
-    widget.querySelector("[data-companion-content]").hidden =
-      companionMinimized;
-    var button = widget.querySelector("[data-companion-minimize]");
-    button.setAttribute("aria-expanded", companionMinimized ? "false" : "true");
-    button.title = companionMinimized ? "Expand Playground" : "Minimize Playground";
-    button.innerHTML = companionMinimized
-      ? windowControl("expand", "Expand")
-      : windowControl("minimize", "Minimize");
-    document.dispatchEvent(new CustomEvent("site:companion-window"));
-  }
-
-  function setCompanionMinimized(minimized) {
-    companionVisibilityChosen = true;
-    companionMinimized = minimized;
-    var elements = ensureWidget();
-    if (!elements) return;
-    renderCompanionVisibility(elements.widget);
-    window.SiteCompanion.setVisible(!minimized && isPreferenceEnabled());
-    applyResponsiveSize();
-    if (
-      !minimized &&
-      (!currentModel || currentCharacterId !== getSelectedCharacterId())
-    )
-      initLive2D();
-  }
-
-  function resetCompanionPosition() {
-    companionSize = null;
-    companionMaximized = false;
-    restoredWindow = null;
-    companionPosition = null;
-    applyResponsiveSize();
-  }
-  function focusDockedWindow(widget) {
-    var title = widget.querySelector("[data-companion-titlebar]");
-    var bounds = title.getBoundingClientRect();
-    if (readingShortcut && innerWidth < 1000 && widget.closest("[data-companion-mobile-dock]") &&
-        (bounds.bottom <= 0 || bounds.top >= innerHeight) &&
-        document.querySelector(".classic-toolbar").getBoundingClientRect().bottom <= 0) {
-      readingShortcut.hidden = false;
-      readingShortcut.focus({ preventScroll: true });
-    } else title.focus({ preventScroll: true });
-  }
-
-  function toggleCompanionMaximized() {
-    if (standalone) {
-      var action = document.fullscreenElement
-        ? document.exitFullscreen()
-        : document.documentElement.requestFullscreen();
-      if (action && action.catch)
-        action.catch(function () {
-          /* The viewport layout remains usable if the browser declines. */
-        });
-      return;
-    }
-    if (companionMaximized) {
-      companionPosition = restoredWindow.position;
-      companionSize = restoredWindow.size;
-      companionMaximized = false;
-      restoredWindow = null;
-    } else {
-      restoredWindow = {
-        position: companionPosition && Object.assign({}, companionPosition),
-        size: companionSize && Object.assign({}, companionSize),
-      };
-      companionMaximized = true;
-      companionSize = maximumCompanionSize();
-      companionPosition = {
-        x: (innerWidth - companionSize.width) / 2,
-        y: (innerHeight - companionSize.height) / 2,
-      };
-    }
-    setCompanionMinimized(false);
-    document.dispatchEvent(new CustomEvent("site:companion-window"));
-  }
-
-  // The desktop shell (site/window-chrome.js) opens the embedded Playground as
-  // a large window on the desktop instead of navigating to its own page.
-  window.SiteCompanionWindow = {
-    available: function () {
-      return Boolean(companionWidget) && !standalone && !document.body.hasAttribute("data-disable-live2d");
-    },
-    isMaximized: function () {
-      return companionMaximized;
-    },
-    setMaximized: function (maximized) {
-      if (Boolean(maximized) !== companionMaximized) toggleCompanionMaximized();
-    },
-  };
-
-  function maximumCompanionSize() {
-    if (standalone) return { width: innerWidth, height: innerHeight };
-    // A reading/game window, not a fullscreen surface. Small screens keep the
-    // available space; desktop leaves the homepage visible around the window.
-    if (innerWidth < 1000)
-      return { width: innerWidth - 16, height: innerHeight - 16 };
-    return {
-      width: Math.round(
-        Math.min(innerWidth - 16, Math.max(620, innerWidth * 0.75))
-      ),
-      height: Math.round(
-        Math.min(innerHeight - 16, Math.max(540, innerHeight * 0.75))
-      ),
-    };
+  function toggleFullscreen() {
+    var action = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen();
+    if (action && action.catch)
+      action.catch(function () {
+        /* The viewport layout remains usable if the browser declines. */
+      });
   }
 
   function ensureCompanionShell(widget) {
@@ -668,92 +259,31 @@
     widget.classList.add("classic-companion");
     widget.setAttribute("role", "region");
     widget.setAttribute("aria-labelledby", "companion-title");
-    var titleTag = standalone ? "h1" : "span";
     widget.innerHTML = [
       '<div class="playground-surface">',
-      '<div class="companion-titlebar" data-companion-titlebar tabindex="0" lang="' +
-        (standalone ? "ja" : "en") +
-        '" title="Drag or use the arrow keys to move. Double-click or press Home to dock.">',
-      '<' + titleTag + ' id="companion-title" class="companion-title"><span data-companion-name lang="en">Playground</span></' + titleTag + '>',
-      '<div class="companion-controls" role="group" aria-label="' +
-        (standalone ? "ウィンドウ操作" : "Window controls") +
-        '">',
-      '<button type="button" data-companion-reset-position title="Return Playground to the page dock">' +
-        windowControl("dock", "Dock") +
-        "</button>",
+      '<div class="companion-titlebar" data-companion-titlebar lang="ja">',
+      '<h1 id="companion-title" class="companion-title"><span data-companion-name lang="en">Playground</span></h1>',
+      '<div class="companion-controls" role="group" aria-label="ウィンドウ操作">',
+      '<a class="companion-page-link" data-full-navigation data-playground-home title="ホームへ戻る"></a>',
       '<button type="button" data-companion-maximize aria-pressed="false"></button>',
-      '<button type="button" data-companion-minimize aria-expanded="true" aria-controls="companion-content"></button>',
-      '<button type="button" data-companion-close title="Close Playground">' +
-        windowControl("window-close", "Close") +
-        "</button>",
+      // Minimize folds the page into the taskbar (site/window-chrome.js).
+      '<button type="button" class="classic-caption-button" data-window-minimize aria-label="最小化" title="最小化"><svg viewBox="0 0 10 9" width="10" height="9" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 7h6v1h-6zM2 8h6v1h-6z"/></svg></button>',
       "</div></div>",
       '<div id="companion-content" data-companion-content>',
       '<div class="companion-stage" data-companion-stage><div class="vn-room" aria-hidden="true"><div class="vn-room-aperture"></div></div><span class="companion-load-status" role="status">少女祈祷中…</span></div>',
       '<div class="companion-conversation" data-companion-conversation><p class="companion-prompt">……</p></div>',
       '<div class="companion-footer" data-companion-footer></div>',
-      '</div><div class="playground-sizebar"><button type="button" data-companion-resize aria-label="ウィンドウのサイズを変更" title="ドラッグ・矢印キーでサイズを変更"><span aria-hidden="true"></span></button></div></div>',
+      "</div></div>",
     ].join("");
     widget.addEventListener("pointerdown", interruptIdle, { passive: true, capture: true });
     widget.addEventListener("keydown", interruptIdle, true);
-    var controls = widget.querySelector(".companion-controls");
-    var pageLink = document.createElement("a");
-    var config = window.__siteLive2DConfig || {};
-    pageLink.className = "companion-page-link";
-    pageLink.setAttribute("data-full-navigation", "");
-    pageLink.href = standalone
-      ? config.homePath || "/"
-      : config.playgroundPath || "/playground/";
-    pageLink.title = standalone ? "ホームへ戻る" : "Open the dedicated Playground page";
-    pageLink.setAttribute(
-      standalone ? "data-playground-home" : "data-playground-open",
-      ""
-    );
-    pageLink.innerHTML = standalone
-      ? windowControl("home", "ホーム")
-      : windowControl("open", "Open page");
-    controls.prepend(pageLink);
-    if (standalone) {
-      ["reset-position", "minimize", "close"].forEach(function (action) {
-        widget.querySelector("[data-companion-" + action + "]").hidden = true;
-      });
-      var fullscreenButton = widget.querySelector("[data-companion-maximize]");
-      fullscreenButton.hidden = !document.fullscreenEnabled;
-      var bar = widget.querySelector("[data-companion-titlebar]");
-      bar.removeAttribute("tabindex");
-      bar.removeAttribute("title");
-      document.addEventListener("fullscreenchange", applyResponsiveSize);
-    }
-    widget
-      .querySelector("[data-companion-reset-position]")
-      .addEventListener("click", function () {
-        resetCompanionPosition();
-        focusDockedWindow(widget);
-      });
-    widget
-      .querySelector("[data-companion-minimize]")
-      .addEventListener("click", function () {
-        setCompanionMinimized(!companionMinimized);
-      });
-    widget
-      .querySelector("[data-companion-close]")
-      .addEventListener("click", function () {
-        window.SiteCompanionVisibility.set(false);
-        var options = document.querySelector("[data-site-options-trigger]");
-        if (options) options.focus({ preventScroll: true });
-      });
-    widget
-      .querySelector("[data-companion-maximize]")
-      .addEventListener("click", toggleCompanionMaximized);
-    // The embedded Playground lives in the page's dock: it cannot be dragged,
-    // resized or undocked. Maximize still lifts it to a large centred view for
-    // the arcade, and restoring returns it to the dock.
-    if (!standalone) {
-      widget.querySelector("[data-companion-reset-position]").hidden = true;
-      // Playground opens as a large window on this page (window-chrome.js).
-      pageLink.hidden = true;
-      var embeddedBar = widget.querySelector("[data-companion-titlebar]");
-      embeddedBar.removeAttribute("title");
-    }
+    var home = widget.querySelector("[data-playground-home]");
+    home.href = window.SiteAssets.url("/");
+    home.innerHTML = windowControl("home", "ホーム");
+    var fullscreen = widget.querySelector("[data-companion-maximize]");
+    fullscreen.hidden = !document.fullscreenEnabled;
+    fullscreen.addEventListener("click", toggleFullscreen);
+    document.addEventListener("fullscreenchange", applyResponsiveSize);
     return widget.querySelector("[data-companion-content]");
   }
 
@@ -785,7 +315,6 @@
         window.__siteLive2DDisplayLibraryPromise = null;
         initLive2D();
       },
-      resetPosition: resetCompanionPosition,
     });
   }
 
@@ -803,8 +332,6 @@
     placeCompanion(widget);
     widget.removeAttribute("aria-hidden");
     ensureCompanionShell(widget);
-    if (!companionVisibilityChosen) companionMinimized = false;
-    renderCompanionVisibility(widget);
     var stage = widget.querySelector("[data-companion-stage]");
 
     var canvas = document.getElementById("live2dcanvas");
@@ -845,8 +372,7 @@
     var centerX = display.width / 2;
     // Bottom menus need extra headroom for Marisa's hat. At the side, reserve
     // 17.5% of the shot height for a turning cheek on the reply side.
-    // In the shallow dock keep a closer portrait above the three short rows.
-    var verticalFit = camera.verticalFit + (standalone ? 0 : .17);
+    var verticalFit = camera.verticalFit;
     var limit = below ? guide.clientHeight * verticalFit : cheekRoom / .175;
     var shotHeight = Math.min(light.offsetHeight, limit);
     var modelHeight = Math.max(1, currentModel.height / currentModel.scale.y);
@@ -912,13 +438,12 @@
   }
 
   // The WebGL ticker only runs while someone can see the stage: scrolled out of
-  // view, minimized, hidden or replaced by the arcade, the model holds its pose.
+  // view, hidden or replaced by the arcade, the model holds its pose.
   // Far off-screen counts only after the model has loaded and drawn once, and
   // the margin lets the pose resume before the stage scrolls back into view.
   function syncRenderLoop() {
     if (!application) return;
-    var suspended = companionMinimized || companionGameActive ||
-      shouldDisableLive2D() || isToolsOnly() || document.hidden;
+    var suspended = companionGameActive || document.hidden || minimized();
     var parked = !stageNearView && currentModel && companionWidget &&
       !companionWidget.classList.contains("is-loading");
     if (suspended || parked) {
@@ -933,15 +458,15 @@
     if (!sceneCamera || !companionWidget) return;
     var amount = Number(companionWidget.dataset.sceneLightStrength || 75) / 100;
     var optics = Boolean(currentModel && currentModel.visible && stageInView &&
-      !document.hidden && !companionGameActive && !companionMinimized &&
-      !shouldDisableLive2D() && companionWidget.dataset.sceneLighting !== "false" && amount > 0 &&
+      !document.hidden && !minimized() && !companionGameActive &&
+      companionWidget.dataset.sceneLighting !== "false" && amount > 0 &&
       !companionWidget.matches(".is-loading, .has-live2d-error, .has-vn-panel"));
     var active = optics && !prefersReducedMotion();
     sceneCamera.setActive(active, amount, optics);
   }
 
   function canIdle() {
-    return stageInView && !document.hidden && !companionMinimized && !companionGameActive &&
+    return stageInView && !document.hidden && !minimized() && !companionGameActive &&
       currentModel.visible && companionWidget.dataset.dialogueState !== "typing" &&
       !companionWidget.matches(".is-loading, .has-live2d-error, .has-vn-panel, .is-dragging, .is-resizing");
   }
@@ -979,42 +504,9 @@
       });
   }
 
-  function fitCompactStage() {
-    if (
-      standalone ||
-      !companionSize ||
-      companionMinimized ||
-      !companionWidget ||
-      companionWidget.dataset.playgroundLayout !== "compact"
-    )
-      return;
-    var main = companionWidget.querySelector(".vn-main-view");
-    var frame = companionWidget.querySelector(".vn-scene-frame");
-    var last = main && main.lastElementChild;
-    if (!frame || !last || !main.clientHeight) return;
-    // A longer caption may extend down the workspace. Keep it out of the camera budget.
-    var scale = Number(companionWidget.dataset.playgroundScale) || 1;
-    var extension = parseFloat(companionWidget.style.getPropertyValue("--vn-reading-extension")) || 0;
-    var occupied =
-      (last.getBoundingClientRect().bottom - main.getBoundingClientRect().top) /
-        scale +
-      main.scrollTop -
-      extension -
-      frame.offsetHeight;
-    // Let the controls scroll before the scene becomes a shallow strip.
-    var height = Math.max(
-      110,
-      Math.ceil(frame.clientWidth / 2.25),
-      Math.floor(main.clientHeight - occupied)
-    );
-    if (Math.abs(frame.offsetHeight - height) > 1)
-      frame.style.height = height + "px";
-  }
-
   function syncStageRenderer() {
     stageFrame = 0;
     if (!companionWidget) return;
-    fitCompactStage();
     if (!application) return;
     var stage = companionWidget.querySelector("[data-companion-stage]");
     var width = stage.clientWidth,
@@ -1038,115 +530,39 @@
   }
 
   function applyResponsiveSize() {
-    if (standalone) {
-      companionSize = maximumCompanionSize();
-      companionPosition = { x: 0, y: 0 };
-      companionMinimized = false;
-    }
     var elements = ensureWidget();
-    if (elements) elements.widget.classList.toggle("is-tools-only", isToolsOnly());
     if (!elements) return false;
-
-    var display = getDisplayConfig();
     var widget = elements.widget;
-    var dockButton = widget.querySelector("[data-companion-reset-position]");
-    dockButton.disabled = widget.classList.contains("is-docked");
-    if (companionSize) {
-      var maximum = maximumCompanionSize();
-      companionSize.width = companionMaximized
-        ? maximum.width
-        : Math.min(companionSize.width, maximum.width);
-      companionSize.height = companionMaximized
-        ? maximum.height
-        : Math.min(companionSize.height, maximum.height);
-      if (companionMaximized)
-        companionPosition = {
-          x: (innerWidth - companionSize.width) / 2,
-          y: (innerHeight - companionSize.height) / 2,
-        };
-    }
-    var sized = Boolean(companionSize && !companionMinimized);
-    widget.classList.toggle("is-sized", sized);
-    widget.classList.toggle("is-maximized", companionMaximized);
-    var pageScale = 1;
-    var layout = sized && companionSize.width >= 620 ? "wide" : "compact";
-    if (standalone) {
-      var width = companionSize.width, height = companionSize.height;
-      if (width >= 640 && height < 590) layout = "landscape";
-      // A small landscape screen (e.g. 900x600) still fits the side rail beside the scene.
-      else layout = width >= 840 && width >= height * 1.2 ? "wide" : "compact";
-      // Choose the initial receiver state once so resizing preserves the reader's choice.
-      if (!widget.dataset.playgroundLayout) {
-        var receiver = widget.querySelector(".pg-radio");
-        if (receiver) receiver.open = layout === "wide";
-      }
-      pageScale = Math.max(1, Math.min(1.4, width / 1600, height / 980));
+    var width = innerWidth, height = innerHeight;
+    var layout;
+    if (width >= 640 && height < 590) layout = "landscape";
+    // A small landscape screen (e.g. 900x600) still fits the side rail beside the scene.
+    else layout = width >= 840 && width >= height * 1.2 ? "wide" : "compact";
+    // Choose the initial receiver state once so resizing preserves the reader's choice.
+    if (!widget.dataset.playgroundLayout) {
+      var receiver = widget.querySelector(".pg-radio");
+      if (receiver) receiver.open = layout === "wide";
     }
     widget.dataset.playgroundLayout = layout;
-    var wide = widget.dataset.playgroundLayout === "wide";
-    // Scale the whole floating workspace together, including the camera and controls.
-    var scale = sized
-      ? Math.max(
-          1,
-          Math.min(
-            companionSize.width / (wide ? 720 : 352),
-            companionSize.height / (wide ? 610 : 740)
-          )
-        )
-      : 1;
-    // The dedicated page has its own composition; huge desktop viewports should
-    // add scene space rather than magnifying every control like a floating window.
-    if (standalone) scale = pageScale;
+    widget.classList.add("is-sized");
+    // Huge desktop viewports add scene space rather than magnifying every control.
+    var scale = Math.max(1, Math.min(1.4, width / 1600, height / 980));
     widget.dataset.playgroundScale = String(scale);
     widget.style.setProperty("--playground-scale", scale);
     // Reserve normal wrapped lines; branch commands have their own scene area.
-    var controlsHeight = companionMaximized ? 547 : 508;
-    var dialogueHeight = sized
-      ? Math.max(companionMaximized ? 116 : 132, Math.min(158, companionSize.height / scale - controlsHeight))
-      : 154;
-    widget.style.setProperty("--vn-dialogue-height", dialogueHeight + "px");
-    widget.style.setProperty(
-      "--vn-width",
-      (companionSize ? companionSize.width : display.width + 10) + "px"
-    );
-    widget.style.height = sized ? companionSize.height + "px" : "auto";
+    widget.style.setProperty("--vn-dialogue-height", Math.max(132, Math.min(158, height / scale - 508)) + "px");
+    widget.style.setProperty("--vn-width", width + "px");
+    widget.style.height = height + "px";
     var stage = widget.querySelector("[data-companion-stage]");
-    // The standalone workspace allocates the camera in its responsive grid.
-    var embeddedHeight = sized ? 110 : display.height + 2;
-    var sceneFrame = widget.querySelector(".vn-scene-frame");
-    if (sceneFrame)
-      sceneFrame.style.height = !standalone && !wide ? embeddedHeight + "px" : "";
     var maximize = widget.querySelector("[data-companion-maximize]");
-    var expanded = standalone
-      ? Boolean(document.fullscreenElement)
-      : companionMaximized;
-    var expandLabel = standalone
-      ? expanded
-        ? "全画面を終了"
-        : "全画面"
-      : expanded
-        ? "Restore"
-        : "Maximize";
+    var expanded = Boolean(document.fullscreenElement);
+    var expandLabel = expanded ? "全画面を終了" : "全画面";
     if (maximize.textContent !== expandLabel) {
       maximize.setAttribute("aria-pressed", String(expanded));
-      maximize.title = standalone
-        ? expandLabel
-        : expanded
-          ? "Restore the previous size and position"
-          : "Maximize the Playground window";
-      var expandIcon = standalone
-        ? expanded
-          ? "exit-fullscreen"
-          : "fullscreen"
-        : expanded
-          ? "restore"
-          : "maximize";
-      maximize.innerHTML = windowControl(expandIcon, expandLabel);
+      maximize.title = expandLabel;
+      maximize.innerHTML = windowControl(expanded ? "exit-fullscreen" : "fullscreen", expandLabel);
     }
-    widget.querySelector(".playground-sizebar").hidden =
-      standalone || companionMinimized;
     if (!stageObserver) {
-      bindReadingShortcut(widget);
       stageObserver = new ResizeObserver(function () {
         if (!stageFrame) stageFrame = requestAnimationFrame(syncStageRenderer);
       });
@@ -1171,15 +587,11 @@
       });
     }
     elements.trigger.hidden = false;
-    window.SiteCompanion.setVisible(
-      !companionMinimized && !shouldDisableLive2D()
-    );
+    window.SiteCompanion.setVisible(!minimized());
     syncRenderLoop();
     syncCameraActivity();
-    // Clamp after the stage has its new height, including after a rotation.
-    constrainCompanionPosition(elements.widget);
+    fitToViewport(widget);
     syncStageRenderer();
-
     return true;
   }
 
@@ -1187,71 +599,8 @@
     if (resizeTimer) window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(function () {
       applyResponsiveSize();
-      if (shouldRenderLive2D() && !application) initLive2D();
+      if (!application) initLive2D();
     }, 80);
-  }
-
-  // Use the existing mobile dock in the top layer so the conversation, model
-  // and game keep their state. Reserve its space while it is out of flow.
-  function bindReadingShortcut(widget) {
-    var button = document.querySelector("[data-reading-playground]");
-    if (!button || !button.showPopover || !window.IntersectionObserver) return;
-    readingShortcut = button;
-    var toolbar = document.querySelector(".classic-toolbar");
-    var toolbarVisible = true, widgetVisible = false, openDock = null;
-    function syncShortcut() {
-      button.hidden = !openDock && (toolbarVisible || widgetVisible);
-      button.setAttribute("aria-expanded", String(Boolean(openDock)));
-      button.setAttribute("aria-label", openDock ? "Hide Playground panel" : "Show Playground panel");
-    }
-    function dismiss() {
-      if (openDock && openDock.matches(":popover-open")) openDock.hidePopover();
-    }
-    var observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.target === toolbar) toolbarVisible = entry.isIntersecting;
-        else widgetVisible = entry.isIntersecting;
-      });
-      syncShortcut();
-    });
-    observer.observe(toolbar);
-    observer.observe(widget);
-    button.addEventListener("click", function () {
-      if (openDock) { dismiss(); return; }
-      var dock = widget.closest("[data-companion-mobile-dock]");
-      if (!dock) return;
-      var footer = dock.parentElement;
-      footer.style.minHeight = footer.offsetHeight + "px";
-      dock.setAttribute("popover", "auto");
-      openDock = dock;
-      dock.addEventListener("toggle", function onToggle() {
-        if (dock.matches(":popover-open")) return;
-        dock.removeEventListener("toggle", onToggle);
-        dock.removeAttribute("popover");
-        footer.style.removeProperty("min-height");
-        openDock = null;
-        var bounds = widget.getBoundingClientRect();
-        widgetVisible = bounds.bottom > 0 && bounds.top < innerHeight;
-        syncShortcut();
-        if (document.activeElement === document.body || dock.contains(document.activeElement))
-          button.focus({ preventScroll: true });
-      });
-      dock.showPopover({ source: button });
-      if (companionMinimized) setCompanionMinimized(false);
-      syncShortcut();
-      widget.querySelector("[data-companion-titlebar]").focus({ preventScroll: true });
-    });
-    widget.addEventListener("click", function (event) {
-      if (event.target.closest("[data-companion-close], [data-companion-minimize], [data-companion-maximize]"))
-        dismiss();
-    }, true);
-    document.addEventListener("site:before-content-replace", dismiss);
-    document.addEventListener("site:live2d-toggle", function () {
-      if (shouldDisableLive2D()) dismiss();
-    });
-    matchMedia("(min-width: 1000px)").addEventListener("change", function (event) {
-      if (event.matches) dismiss();
-    });
   }
 
   function bindResponsiveEvents() {
@@ -1259,14 +608,6 @@
     window.__siteLive2DResponsiveBound = true;
     window.addEventListener("resize", scheduleResponsiveSync);
     window.addEventListener("orientationchange", scheduleResponsiveSync);
-    document.addEventListener("site:before-content-replace", function () {
-      // Each page starts in its own dock, including after dragging on the previous page.
-      companionPosition = null;
-      companionSize = null;
-      companionMaximized = false;
-      restoredWindow = null;
-      if (companionWidget) document.body.appendChild(companionWidget);
-    });
   }
 
   function loadScriptOnce(cacheKey, source, isReady) {
@@ -1334,11 +675,11 @@
     if (application) return application;
 
     var elements = ensureWidget();
-    var display = getDisplayConfig();
+    var stage = elements.widget.querySelector("[data-companion-stage]");
     application = new window.PIXI.Application({
       view: elements.canvas,
-      width: display.width,
-      height: display.height,
+      width: Math.max(1, stage.clientWidth),
+      height: Math.max(1, stage.clientHeight),
       antialias: true,
       // CSS fits the view to the stage, including fractional sizes under zoom.
       autoDensity: false,
@@ -1847,7 +1188,7 @@
 
   function animateInteraction(interaction) {
     var selected = getSelectedCharacterId();
-    if (!currentModel || currentCharacterId !== selected || !shouldRenderLive2D()) {
+    if (!currentModel || currentCharacterId !== selected) {
       // A branch may open before the first rig is ready. Keep only the newest
       // line for that actor, without replaying text, audio or a previous reply.
       pendingDirection = { character: selected, line: interaction };
@@ -1932,9 +1273,8 @@
   }
 
   function loadCharacter(characterId) {
-    var character =
-      getCharacter(characterId) || getCharacter(getDefaultCharacterId());
-    if (!character || !shouldRenderLive2D()) return Promise.resolve();
+    var character = getCharacter(characterId) || getCharacter(getSelectedCharacterId());
+    if (!character) return Promise.resolve();
     var generation = ++modelLoadGeneration;
     var elements = ensureWidget();
     if (currentModel && currentCharacterId === character.id) {
@@ -2020,138 +1360,43 @@
       });
   }
 
-  function ensureCharacterButton() {
-    var menu = document.querySelector("[data-site-options-menu]");
-    if (!menu) return null;
-
-    var button = menu.querySelector("[data-live2d-character]");
-    if (button) return button;
-
-    button = document.createElement("button");
-    button.type = "button";
-    button.className = "site-options-fab__action";
-    button.setAttribute("data-live2d-character", "true");
-    button.lang = "ja";
-    button.innerHTML =
-      '<span class="site-options-fab__action-icon"><img width="32" height="32" alt=""></span><span class="site-options-fab__action-label"></span>';
-
-    var live2dToggle = menu.querySelector("[data-live2d-toggle]");
-    if (live2dToggle && live2dToggle.nextSibling) {
-      menu.insertBefore(button, live2dToggle.nextSibling);
-    } else {
-      menu.appendChild(button);
-    }
-
-    return button;
-  }
-
-  function renderCharacterButton(button) {
-    if (!button) return;
-
-    var selected =
-      getCharacter(getSelectedCharacterId()) ||
-      getCharacter(getDefaultCharacterId());
-    var name = window.CompanionStories.characters[selected.id].name;
-    var label = "テーマ：" + name;
-    var accessibleLabel = label + "。テーマを切り替える";
-
-    button.hidden = isPageDisabled();
-    button.setAttribute("aria-label", accessibleLabel);
-    button.setAttribute("title", accessibleLabel);
-    button.querySelector("img").src = window.SiteAssets.characterIcon(selected.id);
-    button.querySelector(".site-options-fab__action-label").textContent = label;
-  }
-
-  function selectNextCharacter() {
-    var characters = getCharacters();
-    var selectedId = getSelectedCharacterId();
-    var selectedIndex = 0;
-
-    for (var i = 0; i < characters.length; i += 1) {
-      if (characters[i].id === selectedId) selectedIndex = i;
-    }
-
-    var next = characters[(selectedIndex + 1) % characters.length];
-    selectCharacter(next.id);
-  }
-
+  // The cast buttons choose through the shared theme (site/character-theme.js),
+  // which repaints the page; the model follows on "site:character-change".
   function selectCharacter(characterId, origin) {
+    theme.select(characterId, origin);
+  }
+
+  function showCharacter(characterId) {
     var character = getCharacter(characterId);
-    if (!character) return;
+    if (!character || !companionWidget) return;
     if (
       currentModel &&
       currentCharacterId === character.id &&
-      getSelectedCharacterId() === character.id &&
       !companionWidget.classList.contains("is-loading")
     )
       return;
     var selectionGeneration = ++modelLoadGeneration;
-    persistSelectedCharacter(character.id);
-    syncCharacterTheme(character.id, origin);
     window.SiteCompanion.setCharacter(character.id);
-    renderCharacterButton(ensureCharacterButton());
     clearInteractionMotion();
     stopLipSync();
-
-    if (shouldRenderLive2D()) {
-      window.SiteCompanion.setReady("loading");
-      if (currentModel) currentModel.visible = false;
-      loadLibraries()
-        .then(function () {
-          if (selectionGeneration !== modelLoadGeneration) return null;
-          ensureApplication();
-          return loadCharacter(character.id);
-        })
-        .catch(function () {
-          if (selectionGeneration === modelLoadGeneration)
-            window.SiteCompanion.setReady("error");
-        });
-    }
-  }
-
-  function bindCharacterButton() {
-    Array.prototype.forEach.call(
-      document.querySelectorAll("[data-classic-character]"),
-      function (button) {
-        if (button.getAttribute("data-classic-character-bound") === "true")
-          return;
-        button.setAttribute("data-classic-character-bound", "true");
-        ["pointerenter", "focus"].forEach(function (type) {
-          button.addEventListener(type, function () {
-            preloadPortrait(button.getAttribute("data-classic-character"));
-          });
-        });
-        button.addEventListener("click", function () {
-          selectCharacter(button.getAttribute("data-classic-character"), button);
-        });
-      }
-    );
-    var button = ensureCharacterButton();
-    if (!button) return;
-    renderCharacterButton(button);
-
-    if (button.getAttribute("data-live2d-character-bound") === "true") return;
-    button.setAttribute("data-live2d-character-bound", "true");
-    button.addEventListener("click", function (event) {
-      event.preventDefault();
-      selectNextCharacter();
-    });
+    window.SiteCompanion.setReady("loading");
+    if (currentModel) currentModel.visible = false;
+    loadLibraries()
+      .then(function () {
+        if (selectionGeneration !== modelLoadGeneration) return null;
+        ensureApplication();
+        return loadCharacter(character.id);
+      })
+      .catch(function () {
+        if (selectionGeneration === modelLoadGeneration)
+          window.SiteCompanion.setReady("error");
+      });
   }
 
   function initLive2D() {
-    syncCharacterTheme(getSelectedCharacterId());
-    syncVisibilityClass();
-    bindCharacterButton();
     bindResponsiveEvents();
     bindFocusEvents();
     applyResponsiveSize();
-    if (!shouldRenderLive2D()) {
-      // Keep the pending completion attached while the renderer is hidden.
-      // Character replacement, rather than visibility, cancels its motion.
-      stopLipSync();
-      return;
-    }
-
     window.SiteCompanion.setCharacter(getSelectedCharacterId());
     if (!currentModel) window.SiteCompanion.setReady("loading");
     var libraryGeneration = modelLoadGeneration;
@@ -2164,40 +1409,27 @@
       })
       .catch(function () {
         if (libraryGeneration !== modelLoadGeneration) return;
-        var elements = ensureWidget();
-        if (elements) {
-          window.SiteCompanion.setReady("error");
-        }
+        if (ensureWidget()) window.SiteCompanion.setReady("error");
         // Live2D is decorative; do not block the page if it fails.
       });
   }
 
   document.addEventListener("visibilitychange", applyResponsiveSize);
+  var wasMinimized = minimized();
+  new MutationObserver(function () {
+    if (minimized() === wasMinimized) return;
+    wasMinimized = minimized();
+    if (wasMinimized) interruptIdle();
+    applyResponsiveSize();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   document.addEventListener("site:companion-game", function (event) {
     companionGameActive = event.detail.active;
     applyResponsiveSize();
   });
-  document.addEventListener("site:content-updated", initLive2D);
-  document.addEventListener("site:live2d-toggle", function (event) {
-    var detail = event.detail || {};
-    if (detail.layoutChanged) companionPosition = null;
-    if (detail.enabled) setCompanionMinimized(false);
-    initLive2D();
-    if (detail.enabled && detail.userInitiated && window.innerWidth < 1000) {
-      requestAnimationFrame(function () {
-        companionWidget.scrollIntoView({
-          block: "center",
-          behavior: "instant",
-        });
-        companionWidget
-          .querySelector("[data-companion-titlebar]")
-          .focus({ preventScroll: true });
-      });
-    }
+  document.addEventListener("site:character-change", function (event) {
+    showCharacter(event.detail.id);
   });
 
-  // Start decoding the chosen portrait before the home entrance checks readiness.
-  syncProfilePortrait(document.documentElement.dataset.live2dCharacter);
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initLive2D);
   } else {

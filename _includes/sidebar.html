@@ -11,7 +11,7 @@
     {% endfor %}
   {% endif %}
   {% if page.body_class == 'thoughts-page' %}
-  <div class="classic-companion-dock classic-pinned-rail" data-companion-dock></div>
+  <div class="classic-radio-slot classic-pinned-rail" data-radio-dock></div>
   {% else %}
   <div class="classic-profile-tools classic-pinned-rail">
     {% if page.url == "/" %}
@@ -20,7 +20,7 @@
       {% for link in site.data.navigation.main %}{% if link.url contains "/#" %}<a href="{{ link.url | relative_url }}">{{ link.title }}</a>{% endif %}{% endfor %}
     </nav>
     {% endif %}
-    <div class="classic-companion-dock" data-companion-dock></div>
+    <div class="classic-radio-slot" data-radio-dock></div>
   </div>
   {% endif %}
   </div>

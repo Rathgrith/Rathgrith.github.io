@@ -240,7 +240,7 @@ code {
   box-shadow: inset 0 2px var(--classic-accent);
 }
 
-/* Keep the companion rail compact while the document uses the remaining width. */
+/* Keep the profile rail compact while the document uses the remaining width. */
 #main {
   display: block;
   width: 100%;
@@ -1281,16 +1281,13 @@ html[data-live2d-character="patchouli"]
   margin-right: 0;
 }
 
-/* The character window has a home in the profile rail, without a right-hand lane. */
-.classic-companion-dock:empty {
+/* The radio has a home in the profile rail, without a right-hand lane. */
+.classic-radio-slot:empty {
   display: none;
 }
-.classic-companion-dock {
+.classic-radio-slot {
   margin: 20px 0 0;
   min-width: 0;
-}
-body.live2d-is-hidden .classic-companion-dock {
-  display: none;
 }
 
 .classic-profile-tools { display: contents; }
@@ -1306,51 +1303,12 @@ body.live2d-is-hidden .classic-companion-dock {
   .classic-profile-tools > .classic-page-index { margin: 0; }
 }
 
-.classic-mobile-page-index,
-.classic-mobile-footer {
-  display: none;
-}
-.classic-companion-mobile-dock:empty {
-  display: none;
-}
-.classic-reading-playground { display: none; }
-body.live2d-is-hidden .classic-companion-mobile-dock {
+.classic-mobile-page-index {
   display: none;
 }
 
 /* Tablet: profile above the document. */
 @media (max-width: 999px) {
-  body:not(.live2d-is-hidden, .gallery-modal-open):has(#live2d-widget.is-docked)
-    .classic-reading-playground:not([hidden]) {
-    position: fixed;
-    z-index: 30;
-    inset: auto max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 42px;
-    padding: 6px 10px;
-    border: 1px solid var(--classic-rule);
-    background: var(--classic-chrome);
-    color: var(--reading-shortcut-ink, var(--text));
-    box-shadow: 2px 2px 0 var(--classic-edge-dark);
-    font: 15px/1 var(--classic-font);
-    cursor: pointer;
-  }
-  .classic-reading-playground img { image-rendering: pixelated; }
-  .classic-reading-playground[aria-expanded="true"] { --reading-shortcut-ink: var(--classic-accent); }
-  .classic-companion-mobile-dock:popover-open {
-    position: fixed;
-    inset: auto max(8px, env(safe-area-inset-right)) calc(max(10px, env(safe-area-inset-bottom)) + 50px) auto;
-    width: min(400px, calc(100% - 20px));
-    max-height: calc(100dvh - max(10px, env(safe-area-inset-bottom)) - max(8px, env(safe-area-inset-top)) - 50px);
-    margin: 0;
-    padding: 0;
-    border: 1px solid var(--classic-rule);
-    background: var(--classic-panel);
-    color: var(--text);
-    overflow: clip;
-  }
   .classic-mobile-page-index:not(:empty) {
     display: block;
     position: sticky;
@@ -1386,15 +1344,14 @@ body.live2d-is-hidden .classic-companion-mobile-dock {
   .home-page .page__content :is(h1, h2, h3, .anchor) {
     scroll-margin-top: var(--classic-index-clearance, 84px);
   }
-  /* Let the dock own the grid row as soon as the widget mounts. */
-  .classic-mobile-footer { display: contents; }
-  .classic-companion-mobile-dock {
+  /* On phones the radio follows the document across the full row. */
+  .classic-radio-slot--mobile {
     grid-column: 1 / -1;
     min-width: 0;
     width: min(calc(100% - 8px), 400px);
     margin: 22px auto 4px;
   }
-  .classic-companion-dock {
+  .classic-radio-slot:not(.classic-radio-slot--mobile) {
     display: none;
   }
 

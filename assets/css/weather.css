@@ -546,13 +546,6 @@
   }
 }
 
-/* A docked companion can extend below the fold. Its weather sheet scrolls
-   within the visible viewport, keeping the station header and close key handy. */
-.classic-site:not(.playground-page) #live2d-widget .vn-panel[data-vn-panel="weather"] {
-  max-height: min(calc(100% - 24px), calc(100dvh - var(--classic-index-clearance, 8px) - 16px));
-  scroll-margin-block: var(--classic-index-clearance, 8px) 8px;
-}
-
 /* The viewport clips the complete map, so land and observations always move together. */
 .atlas-zoom__viewport {
   position: relative;
