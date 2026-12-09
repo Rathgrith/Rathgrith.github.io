@@ -84,8 +84,8 @@ async function checkDock(page, touch) {
   assert.equal(await radio.getAttribute("data-radio-track"), station, "Folding retains the selected station");
   assert(Math.abs((await compactHeight()) - initial) <= 1, "Folding restores the original dock height");
 
-  await activate(widget.locator("[data-playground-open]"));
-  await page.waitForURL(new URL("playground/", base).href);
+  await page.goto(new URL("playground/", base).href);
+  await ready();
   const standalone = widget.locator(".pg-radio");
   if (!(await standalone.evaluate(details => details.open))) await activate(standalone.locator("summary"));
   await useRadio();

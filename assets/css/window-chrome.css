@@ -348,7 +348,8 @@ html[data-live2d-character="patchouli"] [data-start-character="patchouli"] { dis
 }
 /* Docked for good: no resize grip. */
 .classic-site:not(.playground-page) #live2d-widget .playground-sizebar { display: none; }
-.classic-site:not(.playground-page) #live2d-widget:focus-within .companion-titlebar {
+.classic-site:not(.playground-page) #live2d-widget:focus-within .companion-titlebar,
+.classic-site:not(.playground-page) #live2d-widget:not(.is-docked) .companion-titlebar {
   background: linear-gradient(90deg, var(--w98-title-a), var(--w98-title-b));
 }
 .classic-site:not(.playground-page) #live2d-widget .companion-title {
@@ -357,7 +358,7 @@ html[data-live2d-character="patchouli"] [data-start-character="patchouli"] { dis
   color: color-mix(in srgb, var(--text) 70%, transparent);
   font: 700 13px/1.2 "W95FA", Arial, sans-serif;
 }
-.classic-site:not(.playground-page) #live2d-widget:focus-within .companion-title {
+.classic-site:not(.playground-page) #live2d-widget:is(:focus-within, :not(.is-docked)) .companion-title {
   color: #fff;
   text-shadow: 1px 1px 0 #0006;
 }

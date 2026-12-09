@@ -35,6 +35,9 @@
     {%- if page.layout == 'playground' -%}{%- assign task_icon = 'playground.svg' -%}{%- else -%}{%- assign task_icon = 'directory_open_file_mydocs_small-1.png' -%}{%- endif -%}
     <img src="{{ '/assets/images/icons/16/' | append: task_icon | relative_url }}" alt="" width="16" height="16"><span data-window-task-title>{{ site.author.name | escape }}</span>
   </button>
+  <button class="classic-taskbar__task" type="button" data-companion-task aria-pressed="true" hidden title="Return Playground to the page">
+    <img src="{{ '/assets/images/icons/16/playground.svg' | relative_url }}" alt="" width="16" height="16"><span>Playground</span>
+  </button>
   <div class="classic-taskbar__tray">
     {% unless site.classic.runtime == false %}{% include site-runtime-footer.html %}{% endunless %}
     <time class="classic-taskbar__clock" data-taskbar-clock hidden></time>

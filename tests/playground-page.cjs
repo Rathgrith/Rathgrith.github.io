@@ -135,16 +135,18 @@ fs.mkdirSync(out, { recursive: true });
           !(await p.locator("#live2d-widget").isVisible()),
           "homepage hidden preference survives opening standalone"
         );
+        // The Playground tab opens a large window on this page and folds the page away.
         await p.locator('.classic-navigation a[href$="/playground/"]').click();
-        await p.waitForURL(base + "playground/");
+        await p.waitForFunction(() => window.SiteCompanionWindow.isMaximized() &&
+          document.documentElement.classList.contains("is-window-minimized"));
+        assert.equal(p.url(), base, "Playground opens as a window, not a new page");
         assert(await p.locator("[data-danmaku-open]").isVisible());
-        await p.goBack();
-        await p.waitForURL(base);
+        await p.locator("[data-companion-task]").click();
+        await p.waitForFunction(() => !document.documentElement.classList.contains("is-window-minimized"));
         assert(await p.locator(".classic-masthead").isVisible());
-        await p.locator("[data-site-options-trigger]").click();
-        await p.locator("[data-live2d-toggle]").click();
-        await p.locator("[data-playground-open]").click();
-        await p.waitForURL(base + "playground/");
+        assert(!(await p.locator("#live2d-widget").isVisible()), "closing the window keeps the hidden preference");
+        assert.equal(await p.locator("[data-playground-open]").isVisible(), false, "no separate-page button in the window");
+        await p.goto(base + "playground/");
         assert(await p.locator("[data-danmaku-open]").isVisible());
       }
       if (width === 320) {

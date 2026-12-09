@@ -616,7 +616,22 @@
       };
     }
     setCompanionMinimized(false);
+    document.dispatchEvent(new CustomEvent("site:companion-window"));
   }
+
+  // The desktop shell (site/window-chrome.js) opens the embedded Playground as
+  // a large window on the desktop instead of navigating to its own page.
+  window.SiteCompanionWindow = {
+    available: function () {
+      return Boolean(companionWidget) && !standalone && !document.body.hasAttribute("data-disable-live2d");
+    },
+    isMaximized: function () {
+      return companionMaximized;
+    },
+    setMaximized: function (maximized) {
+      if (Boolean(maximized) !== companionMaximized) toggleCompanionMaximized();
+    },
+  };
 
   function maximumCompanionSize() {
     if (standalone) return { width: innerWidth, height: innerHeight };
@@ -721,6 +736,8 @@
     // the arcade, and restoring returns it to the dock.
     if (!standalone) {
       widget.querySelector("[data-companion-reset-position]").hidden = true;
+      // Playground opens as a large window on this page (window-chrome.js).
+      pageLink.hidden = true;
       var embeddedBar = widget.querySelector("[data-companion-titlebar]");
       embeddedBar.removeAttribute("title");
     }

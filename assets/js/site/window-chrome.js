@@ -136,6 +136,68 @@
   }
 
 
+  // Playground opens as a large window on the desktop: the page window folds
+  // into the taskbar and the docked Playground (companion/live2d-loader.js)
+  // lifts to its maximized view. Closing it returns both. Without the embedded
+  // Playground the link still goes to the dedicated page.
+  var playgroundOpen = false;
+  // A reader who had closed the Playground gets that choice back afterwards.
+  var playgroundWasHidden = false;
+  function playgroundApi() {
+    var api = window.SiteCompanionWindow;
+    return api && api.available() ? api : null;
+  }
+  function isPlaygroundLink(anchor) {
+    if (!anchor || !anchor.href || document.body.classList.contains("playground-page")) return false;
+    var config = window.__siteLive2DConfig || {};
+    var target = new URL(config.playgroundPath || "/playground/", location.href);
+    var url = new URL(anchor.href, location.href);
+    return url.origin === target.origin && url.pathname === target.pathname;
+  }
+  function syncPlaygroundTask() {
+    var task = q("[data-companion-task]");
+    if (task) task.hidden = !playgroundOpen;
+  }
+  function openPlayground(origin) {
+    var api = playgroundApi();
+    if (!api) return false;
+    closeStart(false);
+    playgroundWasHidden = document.body.classList.contains("live2d-is-hidden");
+    if (playgroundWasHidden && window.SiteCompanionVisibility) window.SiteCompanionVisibility.set(true);
+    var widget = q("#live2d-widget");
+    var from = origin || (widget && widget.getBoundingClientRect());
+    playgroundOpen = true;
+    setMinimized(true, { animate: false });
+    api.setMaximized(true);
+    syncPlaygroundTask();
+    if (widget) {
+      zoom(from, widget.getBoundingClientRect());
+      var title = widget.querySelector("[data-companion-titlebar]");
+      if (title) title.focus({ preventScroll: true });
+    }
+    return true;
+  }
+  function closePlayground() {
+    if (!playgroundOpen) return;
+    playgroundOpen = false;
+    syncPlaygroundTask();
+    var api = playgroundApi();
+    var widget = q("#live2d-widget");
+    var task = q("[data-companion-task]");
+    if (api && api.isMaximized()) {
+      var before = widget && widget.getBoundingClientRect();
+      api.setMaximized(false);
+      if (before && task) zoom(before, task.getBoundingClientRect());
+    }
+    restoreHiddenChoice();
+    setMinimized(false, { animate: true });
+  }
+  function restoreHiddenChoice() {
+    if (!playgroundWasHidden) return;
+    playgroundWasHidden = false;
+    if (window.SiteCompanionVisibility) window.SiteCompanionVisibility.set(false);
+  }
+
   function closeStart(focusButton) {
     var start = q(".classic-start[open]");
     if (!start) return;
@@ -175,6 +237,10 @@
       });
     }
     function open(icon) {
+      if (isPlaygroundLink(icon) && openPlayground(icon.querySelector("img").getBoundingClientRect())) {
+        select(null);
+        return;
+      }
       var url = new URL(icon.href, location.href);
       var external = url.origin !== location.origin || /\.pdf$/i.test(url.pathname) || url.protocol === "mailto:";
       select(null);
@@ -257,7 +323,39 @@
     addPlaygroundMinimize();
     document.addEventListener("site:companion-window", addPlaygroundMinimize);
     if (task) task.addEventListener("click", function () {
-      setMinimized(!root.classList.contains("is-window-minimized"), { animate: true });
+      if (playgroundOpen) closePlayground();
+      else setMinimized(!root.classList.contains("is-window-minimized"), { animate: true });
+    });
+    var playgroundTask = q("[data-companion-task]");
+    if (playgroundTask) playgroundTask.addEventListener("click", closePlayground);
+    // Links to the Playground page (tabs, Start menu) open its window instead.
+    // Capture on window, ahead of page-transition.js; modified clicks still
+    // open the page in a new tab.
+    window.addEventListener("click", function (event) {
+      var anchor = event.target.closest && event.target.closest("a[href]");
+      if (!anchor || anchor.closest(".classic-desktop") || !isPlaygroundLink(anchor)) return;
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (openPlayground(anchor.getBoundingClientRect())) event.preventDefault();
+    }, true);
+    // Restoring or closing the Playground window from its own caption.
+    document.addEventListener("site:companion-window", function () {
+      var api = playgroundApi();
+      if (playgroundOpen && api && !api.isMaximized()) {
+        playgroundOpen = false;
+        syncPlaygroundTask();
+        restoreHiddenChoice();
+        setMinimized(false, { animate: true });
+      }
+    });
+    document.addEventListener("site:live2d-toggle", function () {
+      if (playgroundOpen && document.body.classList.contains("live2d-is-hidden")) {
+        var api = playgroundApi();
+        playgroundOpen = false;
+        playgroundWasHidden = false;
+        syncPlaygroundTask();
+        if (api && api.isMaximized()) api.setMaximized(false);
+        setMinimized(false, { animate: true });
+      }
     });
     // Double-clicking the bare title bar toggles maximize, as in Win98.
     if (masthead) masthead.addEventListener("dblclick", function (event) {
@@ -334,6 +432,8 @@
   document.addEventListener("site:content-updated", function () {
     syncTaskTitle();
     closeStart(false);
+    playgroundOpen = false;
+    syncPlaygroundTask();
     setMinimized(false);
   });
 
