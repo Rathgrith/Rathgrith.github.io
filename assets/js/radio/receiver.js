@@ -1,4 +1,4 @@
-/* The 幻想郷ラジオ receiver strip (radio/dock.js places it in every page).
+/* The 幻想郷ラジオ FM tuner (radio/dock.js places it in every page).
    Opt-in local recordings through native audio (radio/audio.js), FM tuning
    noise and a live 32-band spectrum (radio/signal.js), the synced lyric line
    (radio/lyrics.js), seek, previous / play / next and mute. Nothing plays
@@ -27,20 +27,29 @@
     if (instance) return instance;
     var playlist = window.RadioTracks;
     var strip = document.createElement("section");
-    strip.className = "vn-bgm";
+    strip.className = "radio-tuner";
     strip.setAttribute("aria-label", "幻想郷ラジオ");
+    // An FM tuner: one LCD (station, title, format, lyric line, LED spectrum
+    // over the dial with its needle), a seek bar, then the transport keys.
     strip.innerHTML =
-      '<div class="vn-bgm-deck">' +
-      '<span class="vn-bgm-track"><span class="vn-bgm-label">BGM：</span><span data-bgm-title></span><span class="vn-bgm-type" aria-hidden="true">FM</span></span>' +
-      '<span class="vn-bgm-lyrics"><span class="vn-bgm-lyrics-label">歌詞</span><span data-bgm-lyric>歌詞は未登録</span></span>' +
-      '<div class="vn-radio-spectrum"><span aria-hidden="true">SIGNAL</span><canvas data-radio-spectrum width="288" height="12" role="img" aria-label="受信音声の周波数スペクトラム"></canvas><span data-radio-band aria-hidden="true">FM</span></div>' +
-      "</div>" +
-      '<div class="vn-bgm-transport"><time data-bgm-time aria-hidden="true">0:00</time><input type="range" data-bgm-seek aria-label="再生位置" min="0" max="1000" value="0" disabled></div>' +
-      '<div class="vn-bgm-main">' +
-      '<button type="button" class="vn-bgm-button" data-bgm-prev aria-label="前の曲">' + icon("M2 3h2v10H2zM12 3h2v10h-2v-2h-2V9H8V7h2V5h2z") + "</button>" +
-      '<button type="button" class="vn-bgm-button" data-bgm-play aria-label="ラジオを再生">' + icons.play + "</button>" +
-      '<button type="button" class="vn-bgm-button" data-bgm-next aria-label="次の曲">' + icon("M12 3h2v10h-2zM2 3h2v2h2v2h2v2H6v2H4v2H2z") + "</button>" +
-      '<button type="button" class="vn-bgm-button" data-bgm-mute aria-label="消音" aria-pressed="true">' + icons.muted + "</button>" +
+      '<div class="radio-tuner__lcd">' +
+      '<div class="radio-tuner__station"><span class="radio-tuner__freq" data-radio-freq>FM --.-</span>' +
+      '<span class="radio-tuner__title-wrap"><span class="radio-tuner__title" data-bgm-title></span></span>' +
+      '<span class="radio-tuner__type" aria-hidden="true">MP3</span></div>' +
+      '<div class="radio-tuner__lyric"><span data-bgm-lyric>歌詞は未登録</span></div>' +
+      '<div class="radio-tuner__meter">' +
+      '<canvas data-radio-spectrum width="288" height="16" role="img" aria-label="受信音声の周波数スペクトラム"></canvas>' +
+      '<span class="radio-tuner__band" data-radio-band aria-hidden="true">FM</span>' +
+      '<div class="radio-tuner__dial" aria-hidden="true"><span>76</span><span>84</span><span>92</span><span>100</span><span>108</span><i class="radio-tuner__needle" data-radio-needle></i></div>' +
+      "</div></div>" +
+      '<div class="radio-tuner__seek"><time data-bgm-time aria-hidden="true">0:00</time>' +
+      '<input type="range" data-bgm-seek aria-label="再生位置" min="0" max="1000" value="0" disabled>' +
+      '<time data-bgm-duration aria-hidden="true">0:00</time></div>' +
+      '<div class="radio-tuner__keys" data-radio-keys>' +
+      '<button type="button" class="radio-tuner__key" data-bgm-prev aria-label="前の曲" title="前の曲">' + icon("M2 3h2v10H2zM12 3h2v10h-2v-2h-2V9H8V7h2V5h2z") + "</button>" +
+      '<button type="button" class="radio-tuner__key radio-tuner__key--play" data-bgm-play aria-label="ラジオを再生">' + icons.play + "</button>" +
+      '<button type="button" class="radio-tuner__key" data-bgm-next aria-label="次の曲" title="次の曲">' + icon("M12 3h2v10h-2zM2 3h2v2h2v2h2v2H6v2H4v2H2z") + "</button>" +
+      '<button type="button" class="radio-tuner__key" data-bgm-mute aria-label="消音" aria-pressed="true">' + icons.muted + "</button>" +
       "</div>" +
       '<p class="visually-hidden" data-bgm-status role="status" aria-live="polite"></p>' +
       '<div data-radio-player hidden></div>';
@@ -53,7 +62,10 @@
       title = strip.querySelector("[data-bgm-title]"),
       status = strip.querySelector("[data-bgm-status]"),
       spectrum = strip.querySelector("[data-radio-spectrum]"),
-      spectrumContext = spectrum.getContext("2d");
+      spectrumContext = spectrum.getContext("2d"),
+      freq = strip.querySelector("[data-radio-freq]"),
+      needle = strip.querySelector("[data-radio-needle]"),
+      titleWrap = strip.querySelector(".radio-tuner__title-wrap");
     var signal = window.RadioSignal.create();
     var player = null,
       ready = false,
@@ -172,8 +184,17 @@
       }, 20000);
     }
 
+    // The LEDs take the theme's accent (theme.css), lit rows brighten upward.
+    var leds = null;
+    function readLeds() {
+      var accent = getComputedStyle(strip).getPropertyValue("--classic-accent").trim() || "#a9cce9";
+      leds = { lit: accent, unlit: accent + "26", peak: "#ffffffd9" };
+      if (!/^#[0-9a-f]{6}$/i.test(accent)) leds = { lit: accent, unlit: "#ffffff1a", peak: "#ffffffd9" };
+    }
+    var ROWS = 8;
     function drawSpectrum(time) {
       spectrumFrame = 0;
+      if (!leds) readLeds();
       var active = allowed() && !muted && volume > 0 &&
         (tuning || (ready && player.getPlayerState() === 1));
       var live = active && signal.frequencies(spectrumData);
@@ -190,15 +211,17 @@
           var energy = 0;
           if (live) for (var j = from; j < Math.min(to, 512); j++) energy += spectrumData[j] / 255;
           energy /= Math.max(1, Math.min(to, 512) - from);
-          var rows = Math.min(6, Math.round(energy * 6));
+          var rows = Math.min(ROWS, Math.round(energy * ROWS));
           peaks[i] = active ? Math.max(rows, peaks[i] - 0.24) : 0;
-          for (var row = 0; row < 6; row++) {
-            ctx.fillStyle = row < rows ? (row > 3 ? "#e8c282" : "#abc49a") : "#313b35";
-            ctx.fillRect(i * 9, h - (row + 1) * 2, 6, 1);
+          for (var row = 0; row < ROWS; row++) {
+            ctx.globalAlpha = row < rows ? 0.55 + (0.45 * row) / ROWS : 1;
+            ctx.fillStyle = row < rows ? leds.lit : leds.unlit;
+            ctx.fillRect(i * 9, h - (row + 1) * 2, 7, 1);
           }
+          ctx.globalAlpha = 1;
           if (peaks[i] > 0) {
-            ctx.fillStyle = "#ddd6ae";
-            ctx.fillRect(i * 9, h - Math.ceil(peaks[i]) * 2, 6, 1);
+            ctx.fillStyle = leds.peak;
+            ctx.fillRect(i * 9, h - Math.ceil(peaks[i]) * 2, 7, 1);
           }
         }
       }
@@ -213,14 +236,28 @@
       seconds = Math.max(0, Math.floor(seconds || 0));
       return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
     }
+    // Each station has its place on the 76-108MHz band.
+    function frequency(index) {
+      return 76 + (32 * (index + 0.5)) / playlist.length;
+    }
+    function fitTitle() {
+      var title = titleWrap.firstElementChild;
+      var overflow = title.scrollWidth - titleWrap.clientWidth;
+      titleWrap.toggleAttribute("data-marquee", overflow > 2);
+      titleWrap.style.setProperty("--marquee-shift", -Math.max(0, overflow + 12) + "px");
+    }
     function metadata() {
       var track = playlist[selected];
-      strip.querySelector(".vn-bgm-type").textContent =
+      var mhz = frequency(selected);
+      freq.textContent = "FM " + mhz.toFixed(1);
+      needle.style.left = ((mhz - 76) / 32) * 100 + "%";
+      strip.querySelector(".radio-tuner__type").textContent =
         !track.src ? "—" : track.kind === "SONG" ? "MP3" : track.kind === "XFD" ? "XFD" : "試聴";
       title.textContent = track.title;
       title.title = track.title + " · " + track.artist;
       lyrics.setTrack(track.id, track.lyrics);
       strip.dataset.radioTrack = track.id;
+      requestAnimationFrame(fitTitle);
     }
     function update() {
       var playing = ready && player.getPlayerState() === 1 && allowed();
@@ -250,6 +287,8 @@
       seek.value = duration ? Math.round((current / duration) * 1000) : 0;
       seek.setAttribute("aria-valuetext", clock(current) + " / " + clock(duration));
       strip.querySelector("[data-bgm-time]").textContent = clock(current);
+      strip.querySelector("[data-bgm-duration]").textContent = clock(duration || playlist[selected].duration);
+      seek.style.setProperty("--seek", (seek.value / 10) + "%");
     }
     function announce(text) {
       if (status.textContent !== text) status.textContent = text;
@@ -445,9 +484,13 @@
       if (ready && !document.hidden) update();
     }, 200);
 
+    if (window.ResizeObserver) new ResizeObserver(fitTitle).observe(titleWrap);
     instance = {
+      // A new palette relights the LEDs.
       setCharacter: function (id) {
         strip.dataset.bgmCharacter = id;
+        leds = null;
+        if (!spectrumFrame) drawSpectrum(performance.now());
       },
       setVisible: function (value) {
         if (visible !== value) {

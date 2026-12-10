@@ -58,15 +58,18 @@
       {% if content_first %}{% include sidebar.html %}{% endif %}
       {% if page.section_index %}
       <aside class="classic-index-rail classic-pinned-rail">
-        <nav class="classic-year-navigation" aria-label="On this page">
-          {% for section in page.section_index %}
-          <a class="classic-button" href="#{{ section.id | escape }}">{{ section.title | escape }}</a>
-          {% endfor %}
-        </nav>
-        <div class="classic-radio-slot" data-radio-dock></div>
+        <div class="classic-rail-panel">
+          <nav class="classic-year-navigation" aria-label="On this page">
+            <h2 class="classic-rail-heading classic-rail-heading--desk">On this page</h2>
+            {% for section in page.section_index %}
+            <a class="classic-button" href="#{{ section.id | escape }}">{{ section.title | escape }}</a>
+            {% endfor %}
+          </nav>
+          <div class="classic-radio-slot" data-radio-dock></div>
+        </div>
       </aside>
       {% endif %}
-      <div class="classic-radio-slot classic-radio-slot--mobile" data-radio-dock-mobile></div>
+      <div class="classic-radio-slot classic-radio-slot--mobile classic-rail-panel" data-radio-dock-mobile></div>
     </main>
 
     <div class="classic-statusbar" aria-hidden="true"><span data-status-text>Done</span><span data-status-page></span></div>

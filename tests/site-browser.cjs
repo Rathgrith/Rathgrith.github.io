@@ -68,7 +68,7 @@ const galleryMembership = (groups) => groups.map((items) => [...items].sort());
     });
     await page.goto(base);
     await page.evaluate(() => document.fonts.ready);
-    await page.locator(".vn-bgm").waitFor({ state: "attached" });
+    await page.locator(".radio-tuner").waitFor({ state: "attached" });
     assert.equal(await page.locator("audio, iframe").count(), 0);
     assert.equal(await page.locator("[data-music-player]").count(), 0);
     assert.equal(await page.locator("[data-bgm-mute]").getAttribute("aria-pressed"), "true");

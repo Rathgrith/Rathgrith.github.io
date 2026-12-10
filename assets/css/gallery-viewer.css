@@ -200,9 +200,6 @@
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
-.gallery-gear__item {
-  display: block;
-}
 .gallery-modal__strip {
   display: flex;
   align-items: center;

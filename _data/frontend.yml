@@ -14,6 +14,7 @@ site_styles:
   - loading.css
   - ornaments.css
   - window-chrome.css
+  - rail.css
   - motion.css
 shared_scripts:
   - path: "/assets/js/site/assets.js"

@@ -1,273 +1,262 @@
-/* The radio dock's receiver strip (radio/receiver.js), shown in #site-radio. */
-#site-radio .vn-bgm {
-  --deck-metal: var(--classic-panel);
-  --deck-ink: var(--text);
-  --deck-muted: var(--text-muted);
-  margin: 3px 0 0;
-  padding: 8px;
-  border: 1px solid var(--classic-rule);
-  background: var(--deck-metal);
-  font: 12px/1.5 var(--vn-font);
+/* 幻想郷ラジオ (radio/receiver.js in a group box from radio/dock.js): an FM
+   tuner. One LCD carries the station, a scrolling title, the format, the
+   lyric line and an LED spectrum over the dial and its needle; a Win98
+   trackbar and raised keys sit below. The LCD and its LEDs take the theme
+   accent (theme.css), so the radio follows a palette change. */
+#site-radio {
+  --lcd: color-mix(in srgb, var(--classic-desktop) 78%, #000);
+  --lcd-ink: var(--classic-accent);
+  --lcd-dim: color-mix(in srgb, var(--classic-accent) 50%, var(--lcd));
+  --needle: #ff6a5c;
   min-width: 0;
-  color: var(--deck-ink);
 }
-#site-radio .vn-bgm-deck {
+.radio-tuner {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text);
+  font: 12px/1.4 var(--classic-font);
+}
+
+/* The LCD. */
+.radio-tuner__lcd {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 7px 3px;
+  background:
+    repeating-linear-gradient(0deg, #ffffff05 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--lcd-ink) 10%, transparent), transparent 70%),
+    var(--lcd);
+  box-shadow: var(--w98-sunken), inset 0 0 14px #000b;
+  color: var(--lcd-ink);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--lcd-ink) 45%, transparent);
+}
+.radio-tuner__station {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+.radio-tuner__freq {
+  flex: none;
+  font: 700 12px/1.2 var(--classic-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.radio-tuner__title-wrap {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.radio-tuner__title {
+  display: inline-block;
+  color: color-mix(in srgb, var(--text) 85%, var(--lcd-ink));
+  font-size: 13px;
+  line-height: 1.25;
+}
+.radio-tuner__type {
+  flex: none;
+  padding: 0 3px;
+  border: 1px solid var(--lcd-dim);
+  color: var(--lcd-dim);
+  font: 9px/1.35 monospace;
+  text-shadow: none;
+}
+.radio-tuner__lyric {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  color: var(--lcd-dim);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.radio-tuner [data-bgm-lyric] {
+  min-width: 0;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--lcd-ink) 80%, var(--lcd));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* LED spectrum over the dial; the needle marks the station. */
+.radio-tuner__meter {
   position: relative;
-  padding: 5px 6px;
-  border: 1px solid var(--classic-edge-mid);
-  border-radius: 3px;
-  background: var(--classic-desktop);
+  display: grid;
+  gap: 2px;
+  margin-top: 3px;
 }
-#site-radio .vn-bgm-track {
+.radio-tuner [data-radio-spectrum] {
+  display: block;
   width: 100%;
-  text-align: left;
-  border-radius: 0;
+  height: 16px;
+  image-rendering: pixelated;
+}
+.radio-tuner__band {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  padding-left: 3px;
+  background: var(--lcd);
+  color: var(--lcd-dim);
+  font: 8px/1 monospace;
+  text-shadow: none;
+}
+.radio-tuner__dial {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  height: 10px;
+  padding-top: 3px;
+  border-top: 1px solid var(--lcd-dim);
+  background: repeating-linear-gradient(90deg, var(--lcd-dim) 0 1px, transparent 1px 6.25%) top left / 100% 3px no-repeat;
+  color: var(--lcd-dim);
+  font: 8px/1 monospace;
+  text-shadow: none;
+}
+.radio-tuner__needle {
+  position: absolute;
+  top: -20px;
+  bottom: -1px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--needle);
+  box-shadow: 0 0 5px var(--needle);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .radio-tuner__needle { transition: left 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .radio-tuner[data-bgm-tuning="true"] .radio-tuner__needle { animation: radio-needle 240ms steps(2) infinite; }
+  .radio-tuner__title-wrap[data-marquee] .radio-tuner__title {
+    animation: radio-marquee 10s ease-in-out infinite alternate;
+  }
+  .radio-tuner__title-wrap[data-marquee]:hover .radio-tuner__title { animation-play-state: paused; }
+}
+@keyframes radio-marquee {
+  0%, 18% { transform: translateX(0); }
+  82%, 100% { transform: translateX(var(--marquee-shift, 0)); }
+}
+@keyframes radio-needle {
+  50% { translate: 1px 0; }
+}
+/* Without motion a long title simply ends in an ellipsis. */
+@media (prefers-reduced-motion: reduce) {
+  .radio-tuner__title { display: block; overflow: hidden; text-overflow: ellipsis; }
+}
+/* A silent tuner dims its glow. */
+.radio-tuner:not([data-bgm-state="playing"], [data-bgm-tuning="true"]) .radio-tuner__lcd {
+  text-shadow: none;
+}
+
+/* Seek: a Win98 trackbar between elapsed and total time. */
+.radio-tuner__seek {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font: 10px/1 var(--classic-font);
+  font-variant-numeric: tabular-nums;
+}
+.radio-tuner [data-bgm-seek] {
+  --seek: 0%;
+  width: 100%;
+  height: 12px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+.radio-tuner [data-bgm-seek]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(90deg, var(--classic-accent) var(--seek), var(--classic-desktop) var(--seek));
+  box-shadow: var(--w98-sunken);
+}
+.radio-tuner [data-bgm-seek]::-moz-range-track {
+  height: 4px;
+  background: linear-gradient(90deg, var(--classic-accent) var(--seek), var(--classic-desktop) var(--seek));
+  box-shadow: var(--w98-sunken);
+}
+.radio-tuner [data-bgm-seek]::-webkit-slider-thumb {
+  width: 8px;
+  height: 12px;
+  margin-top: -4px;
   border: 0;
-  box-shadow: none;
-  font: inherit;
+  border-radius: 0;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+  appearance: none;
+}
+.radio-tuner [data-bgm-seek]::-moz-range-thumb {
+  width: 8px;
+  height: 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+}
+.radio-tuner [data-bgm-seek]:disabled { cursor: default; opacity: 0.5; }
+.radio-tuner [data-bgm-seek]:focus-visible { outline: 1px dotted var(--classic-accent); outline-offset: 2px; }
+
+/* Keys: Win98 raised buttons; Play is the wide one. The app buttons
+   (radio/dock.js) close the row. */
+.radio-tuner__keys {
   display: flex;
   align-items: center;
   gap: 3px;
   min-width: 0;
-  min-height: 24px;
-  padding: 3px 5px;
-  color: var(--classic-desktop);
-  background: var(--classic-display);
-  border-bottom: 1px solid var(--classic-edge-mid);
-  white-space: nowrap;
-  line-height: 1.5;
 }
-#site-radio .vn-bgm-label {
-  flex: 0 0 auto;
-  opacity: 0.75;
-}
-#site-radio [data-bgm-title] {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#site-radio .vn-bgm-type {
-  flex-shrink: 0;
-  margin-left: auto;
-  padding-left: 5px;
-  font: 8px/1 monospace;
-  letter-spacing: 0.4px;
-}
-#site-radio .vn-bgm-lyrics {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  height: 40px;
-  padding: 4px 5px;
-  border: 0;
-  border-top: 1px solid #080b11;
-  background: var(--classic-desktop);
-  color: var(--classic-accent);
-  box-shadow: inset 0 1px 3px #0008;
-  font: 12px/16px var(--vn-font);
-  text-align: left;
-  overflow: hidden;
-}
-#site-radio .vn-bgm-lyrics-label {
-  flex-shrink: 0;
-  color: var(--text-muted);
-  font-size: 9px;
-}
-#site-radio [data-bgm-lyric] {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  min-width: 0;
-  max-height: 32px;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-#site-radio .vn-radio-spectrum {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 28px;
-  align-items: center;
-  gap: 6px;
-  height: 27px;
-  margin: 5px 0 0;
-  padding: 2px 4px;
-  overflow: hidden;
-  color: var(--text);
-  background: var(--classic-desktop);
-  border: 1px solid #101612;
-  box-shadow:
-    inset 0 1px 3px #0008,
-    0 1px 0 #ffffff18;
-  font: 8px/1 monospace;
-  letter-spacing: 0.3px;
-}
-#site-radio [data-radio-spectrum] {
-  display: block;
-  width: 100%;
-  height: 21px;
-  min-width: 0;
-  image-rendering: pixelated;
-}
-#site-radio [data-radio-band] {
-  text-align: right;
-}
-#site-radio .vn-bgm-main {
-  display: grid;
-  grid-template-columns: repeat(4, 30px) minmax(48px, 1fr);
-  align-items: center;
-  gap: 4px;
-}
-#site-radio .vn-bgm-button {
+.radio-tuner__key,
+.classic-radio-dock__links button {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 1px solid var(--classic-rule);
-  border-radius: 2px;
-  color: var(--text);
-  background: var(--classic-chrome);
-  transition:
-    color var(--motion-fast, 120ms),
-    box-shadow var(--motion-fast, 120ms),
-    filter var(--motion-fast, 120ms);
-  touch-action: manipulation;
-}
-#site-radio .vn-bgm-button:hover:not(:disabled) {
-  color: var(--link-hover);
-  filter: brightness(1.18);
-}
-#site-radio .vn-bgm-button:active:not(:disabled),
-#site-radio [data-bgm-state="playing"] [data-bgm-play],
-#site-radio .vn-bgm-button[aria-pressed="true"] {
-  background: var(--classic-soft);
-  color: var(--vn-light);
-  box-shadow:
-    inset 0 2px 3px #000a,
-    0 1px 0 #ffffff20;
-}
-#site-radio .vn-bgm-button svg {
-  display: block;
-  width: 16px;
-  height: 16px;
-  filter: drop-shadow(0 1px 0 #0006);
-}
-#site-radio .vn-bgm-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-#site-radio .vn-bgm-transport {
-  display: grid;
-  grid-template-columns: 31px minmax(0, 1fr);
-  gap: 5px;
-  align-items: center;
-  margin: 2px 0;
-}
-#site-radio [data-bgm-time] {
-  font-variant-numeric: tabular-nums;
-  color: var(--deck-ink);
-  font-size: 10px;
-}
-#site-radio .vn-bgm input[type="range"] {
-  appearance: none;
-  -webkit-appearance: none;
-  display: block;
-  width: 100%;
-  min-width: 0;
+  width: 28px;
   height: 22px;
-  padding: 0;
   margin: 0;
+  padding: 0;
   border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+  color: var(--text);
   cursor: pointer;
-  accent-color: var(--vn-light);
 }
-#site-radio .vn-bgm input[type="range"]::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: #13161b;
-  box-shadow:
-    0 1px 0 #ffffff25,
-    inset 0 1px 2px #000;
+.radio-tuner__key--play { width: 40px; color: var(--classic-accent); }
+.radio-tuner__key svg { width: 14px; height: 14px; }
+.radio-tuner__key:is(:hover, :focus-visible):not(:disabled),
+.classic-radio-dock__links button:is(:hover, :focus-visible) {
+  color: var(--classic-accent);
+  background: color-mix(in srgb, var(--w98-face) 85%, var(--classic-accent));
 }
-#site-radio .vn-bgm input[type="range"]::-moz-range-track {
-  height: 4px;
-  border-radius: 2px;
-  background: #13161b;
-  box-shadow:
-    0 1px 0 #ffffff25,
-    inset 0 1px 2px #000;
+.radio-tuner__key:active:not(:disabled),
+.radio-tuner[data-bgm-state="playing"] .radio-tuner__key--play,
+.radio-tuner__key[aria-pressed="true"],
+.classic-radio-dock__links button:active {
+  box-shadow: var(--w98-sunken);
 }
-#site-radio .vn-bgm input[type="range"]::-webkit-slider-thumb {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 9px;
-  height: 13px;
-  margin-top: -4px;
-  border: 1px solid #16191e;
-  border-radius: 1px;
-  background: linear-gradient(
-    90deg,
-    #aaa89c,
-    #585b60 40%,
-    #dbcfaf 45% 55%,
-    #585b60 60%
-  );
-  box-shadow: 0 1px 2px #0008;
+.radio-tuner__key:active:not(:disabled) svg,
+.classic-radio-dock__links button:active img { translate: 1px 1px; }
+.radio-tuner__key:disabled { opacity: 0.45; cursor: default; }
+.radio-tuner__key:focus-visible,
+.classic-radio-dock__links button:focus-visible { outline: 1px dotted currentColor; outline-offset: -4px; }
+.classic-radio-dock__links {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
 }
-#site-radio .vn-bgm input[type="range"]::-moz-range-thumb {
-  width: 7px;
-  height: 11px;
-  border: 1px solid #16191e;
-  border-radius: 1px;
-  background: linear-gradient(
-    90deg,
-    #aaa89c,
-    #585b60 40%,
-    #dbcfaf 45% 55%,
-    #585b60 60%
-  );
-  box-shadow: 0 1px 2px #0008;
-}
-#site-radio .vn-bgm input:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-#site-radio .vn-bgm :focus-visible {
-  outline: 2px dotted var(--vn-light);
-  outline-offset: 2px;
-}
-
-@keyframes bgm-loading {
-  50% {
-    background: #c8df9b;
-  }
-}
-@keyframes bgm-tuning-lamp {
-  50% {
-    background: #756247;
-  }
+.classic-radio-dock__links img { display: block; image-rendering: pixelated; }
+.radio-tuner[data-bgm-state="loading"] .radio-tuner__freq,
+.radio-tuner[data-bgm-tuning="true"] .radio-tuner__freq { animation: radio-scan 900ms steps(2) infinite; }
+.radio-tuner[data-bgm-state="error"] .radio-tuner__freq { color: var(--needle); }
+@keyframes radio-scan {
+  50% { opacity: 0.35; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #site-radio .vn-bgm-button {
-    transition: none;
-  }
+  .radio-tuner__freq { animation: none !important; }
 }
-#site-radio .vn-bgm button:disabled {
-  opacity: 0.45;
-  cursor: default;
-  filter: none;
-}
-/* Touch screens get finger-sized transport keys. */
 @media (pointer: coarse) {
-  #site-radio .vn-bgm .vn-bgm-button svg {
-    width: 16px;
-    height: 16px;
-  }
-  #site-radio .vn-bgm input[type="range"] {
-    height: 28px;
-  }
+  .radio-tuner__key,
+  .classic-radio-dock__links button { width: 40px; height: 36px; }
+  .radio-tuner__key--play { width: 52px; }
+  .radio-tuner [data-bgm-seek] { height: 28px; }
 }

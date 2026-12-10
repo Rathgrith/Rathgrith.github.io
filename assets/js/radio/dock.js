@@ -5,22 +5,28 @@
 (function () {
   if (!window.RadioReceiver) return;
   var dock = document.createElement("section");
-  dock.className = "classic-radio-dock";
+  dock.className = "classic-radio-dock classic-groupbox";
   dock.id = "site-radio";
   dock.lang = "ja";
-  dock.setAttribute("aria-label", "幻想郷ラジオ");
+  dock.setAttribute("aria-labelledby", "site-radio-title");
+  dock.innerHTML = '<h2 class="classic-groupbox__legend" id="site-radio-title">幻想郷ラジオ</h2>';
   var radio = window.RadioReceiver.mount(dock);
-  // The arcade and the weather share the control row as two buttons that
-  // open their windows (site/float-window.js).
+  // The arcade and the weather share the key row as two pixel-icon buttons
+  // that open their windows (site/float-window.js).
   var links = document.createElement("div");
   links.className = "classic-radio-dock__links";
   links.setAttribute("role", "group");
   links.setAttribute("aria-label", "アプリ");
-  links.innerHTML =
-    '<button type="button" data-float-open="arcade" title="弾幕遊戯"><span aria-hidden="true">✦</span><span class="visually-hidden">弾幕遊戯</span></button>' +
-    '<button type="button" data-float-open="weather" title="天気観測">' +
-    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M7 0h2v2H7zM7 14h2v2H7zM0 7h2v2H0zM14 7h2v2h-2zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2zM5 4h6v1h1v6h-1v1H5v-1H4V5h1z"/></svg><span class="visually-hidden">天気観測</span></button>';
-  dock.querySelector(".vn-bgm").appendChild(links);
+  [["arcade", "弾幕遊戯"], ["weather", "天気観測"]].forEach(function (app) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.dataset.floatOpen = app[0];
+    button.title = app[1];
+    button.setAttribute("aria-label", app[1]);
+    button.innerHTML = '<img src="' + window.SiteAssets.url("/assets/images/icons/16/" + app[0] + ".svg") + '" alt="" width="16" height="16">';
+    links.appendChild(button);
+  });
+  dock.querySelector("[data-radio-keys]").appendChild(links);
   radio.setCharacter(document.documentElement.getAttribute("data-live2d-character"));
   // The arcade rests the station while a run is open (danmaku/window.js).
   window.SiteRadio = radio;

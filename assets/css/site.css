@@ -59,9 +59,6 @@ a:hover {
 .classic-skip-link {
   background: var(--classic-document);
 }
-.text-muted {
-  color: var(--text-muted);
-}
 .classic-tab,
 .classic-button {
   border-color: var(--classic-edge-light) var(--classic-edge-dark)
@@ -772,9 +769,6 @@ html[data-live2d-character="patchouli"]
   flex: 0 0 18px;
   color: var(--classic-accent);
 }
-.profile_box .author__urls_sm {
-  display: none;
-}
 .profile_box .author__urls .classic-contact-icon {
   display: block;
   flex: 0 0 16px;
@@ -1272,7 +1266,6 @@ html[data-live2d-character="patchouli"]
   .visitor-map, .profile-map-trigger { display: none; }
 }
 
-.header-inner,
 .gallery-container,
 .container {
   width: 100%;
@@ -1281,27 +1274,8 @@ html[data-live2d-character="patchouli"]
   margin-right: 0;
 }
 
-/* The radio has a home in the profile rail, without a right-hand lane. */
-.classic-radio-slot:empty {
-  display: none;
-}
-.classic-radio-slot {
-  margin: 20px 0 0;
-  min-width: 0;
-}
-
+/* Below the desktop the reading tools dissolve into the page (rail.css). */
 .classic-profile-tools { display: contents; }
-
-/* The profile scrolls away before its reading tools reach the top. */
-@media (min-width: 1000px) {
-  .profile_box .author__avatar {
-    width: 100%;
-    max-width: 260px;
-  }
-  .classic-profile-rail { align-self: stretch; }
-  .classic-profile-tools { margin-top: 18px; }
-  .classic-profile-tools > .classic-page-index { margin: 0; }
-}
 
 .classic-mobile-page-index {
   display: none;
@@ -1343,16 +1317,6 @@ html[data-live2d-character="patchouli"]
   }
   .home-page .page__content :is(h1, h2, h3, .anchor) {
     scroll-margin-top: var(--classic-index-clearance, 84px);
-  }
-  /* On phones the radio follows the document across the full row. */
-  .classic-radio-slot--mobile {
-    grid-column: 1 / -1;
-    min-width: 0;
-    width: min(calc(100% - 8px), 400px);
-    margin: 22px auto 4px;
-  }
-  .classic-radio-slot:not(.classic-radio-slot--mobile) {
-    display: none;
   }
 
   body {
@@ -1643,9 +1607,6 @@ html[data-live2d-character="patchouli"]
   to { --strip-fade-start: 28px; --strip-fade-end: 0px; }
 }
 @supports (animation-timeline: scroll(self inline)) {
-  .classic-mobile-page-index .classic-page-index,
-  .gallery-page .classic-archive-grid .classic-year-navigation,
-  .classic-pinned-rail > :is(.classic-year-navigation, .classic-page-index),
   .gallery-modal__strip {
     -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--strip-fade-start),
       #000 calc(100% - var(--strip-fade-end)), transparent);
@@ -1653,6 +1614,17 @@ html[data-live2d-character="patchouli"]
       #000 calc(100% - var(--strip-fade-end)), transparent);
     animation: strip-fades linear both;
     animation-timeline: scroll(self inline);
+  }
+  @media (max-width: 999px) {
+    .classic-mobile-page-index .classic-page-index,
+    .gallery-page .classic-archive-grid .classic-year-navigation {
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--strip-fade-start),
+        #000 calc(100% - var(--strip-fade-end)), transparent);
+      mask-image: linear-gradient(to right, transparent, #000 var(--strip-fade-start),
+        #000 calc(100% - var(--strip-fade-end)), transparent);
+      animation: strip-fades linear both;
+      animation-timeline: scroll(self inline);
+    }
   }
 }
 

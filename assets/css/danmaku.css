@@ -1006,12 +1006,6 @@
   }
 }
 @media (pointer: coarse) {
-  #site-arcade .companion-controls > :is(a, button) {
-    min-height: 36px;
-  }
-  #site-arcade :is(.companion-footer, .vn-choices) button {
-    min-height: 40px;
-  }
   #site-arcade .danmaku-controls button {
     min-height: 40px;
   }

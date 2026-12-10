@@ -137,7 +137,7 @@ let browser, server;
       : route.abort()
   );
   await page.goto(base);
-  await page.locator(".vn-bgm").waitFor({ state: "attached" });
+  await page.locator(".radio-tuner").waitFor({ state: "attached" });
   const selectorIcons = await page.locator(".classic-theme-button img").evaluateAll(
     async (images) => {
       await Promise.all(images.map((image) => image.decode()));

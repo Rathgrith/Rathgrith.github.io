@@ -1,0 +1,235 @@
+/* The page rails: the homepage and Gallery profile card, then one panel of
+   Win98 group boxes (the page's index or collections, and 幻想郷ラジオ).
+   Group boxes are etched frames whose label sits in the top edge. From
+   1000px the rail is pinned under the window top and fits without a
+   scrollbar at full portrait size; short screens fold the least needed parts.
+   Phones keep their own order (site.css): the index moves into the sticky
+   strip and the radio's panel follows the document. */
+
+/* A Win98 group box: an etched frame with its label in the top edge. The
+   label's backing matches the panel it stands on (--groupbox-bg). */
+.classic-groupbox {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 7px 7px;
+  border: 1px solid var(--classic-edge-dark);
+  box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--classic-edge-light) 55%, transparent),
+    1px 1px 0 color-mix(in srgb, var(--classic-edge-light) 55%, transparent);
+}
+.classic-groupbox__legend,
+.classic-groupbox > .classic-rail-heading {
+  position: absolute;
+  top: -0.75em;
+  left: 7px;
+  display: block;
+  margin: 0;
+  padding: 0 4px;
+  background: var(--groupbox-bg, var(--classic-panel));
+  color: var(--classic-accent);
+  font: 12px/1.3 var(--classic-font);
+  letter-spacing: 0.02em;
+}
+.classic-groupbox > .classic-rail-heading::after { content: none; }
+
+/* The panel under the profile card (and around the phone radio). */
+.classic-rail-panel {
+  --groupbox-bg: var(--classic-panel);
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  padding: 13px 8px 8px;
+  border: 1px solid var(--classic-edge-mid);
+  background: var(--classic-panel);
+  box-shadow: inset 0 1px color-mix(in srgb, var(--classic-accent) 14%, transparent);
+}
+.classic-rail-panel:not(:has(> :not(:empty))) { display: none; }
+.classic-radio-slot:empty { display: none; }
+.classic-radio-slot { min-width: 0; }
+
+@media (max-width: 999px) {
+  /* Below the desktop the rail panels dissolve: the index joins the sticky
+     strip (site.css) and the radio has its own panel after the document. */
+  .classic-rail-panel:not(.classic-radio-slot--mobile) { display: contents; }
+  .classic-rail-heading--desk { display: none; }
+  /* Phones and tablets: the radio's panel follows the document. */
+  .classic-radio-slot--mobile:not(:empty) {
+    grid-column: 1 / -1;
+    width: min(calc(100% - 8px), 420px);
+    margin: 22px auto 4px;
+  }
+}
+
+@media (min-width: 1000px) {
+  /* Pinned rails sit just under the window top (window-chrome.js measures it). */
+  .classic-pinned-rail,
+  .home-page .classic-profile-rail {
+    position: sticky;
+    top: calc(var(--desk-top) + 10px);
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: calc(100dvh - var(--desk-top) - var(--desk-bottom) - 20px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .home-page .classic-profile-rail > .classic-pinned-rail {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .classic-rail-panel > * { flex: none; }
+  .classic-profile-tools.classic-rail-panel { display: grid; }
+
+  /* The profile card: portrait, name, role, place, then one toolbar row of
+     pixel-icon links whose names show as tooltips. */
+  .profile_box .author__avatar { width: 100%; max-width: 260px; }
+  .classic-gallery-rail .classic-rail-profile { display: block; flex: none; }
+  .classic-gallery-rail .profile_box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+    border: 1px solid var(--classic-edge-mid);
+    background: var(--classic-panel);
+    box-shadow: inset 0 1px color-mix(in srgb, var(--classic-accent) 14%, transparent);
+  }
+  .classic-gallery-rail .profile_box .author__avatar { margin: 0; }
+  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .thoughts-page .profile_box .author__urls { justify-content: flex-start; gap: 6px; }
+  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls li { margin: 0; }
+  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls li :is(a, button) {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    min-height: 30px;
+    padding: 0;
+    border: 1px solid transparent;
+    font-size: 0;
+  }
+  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls li :is(a, button):is(:hover, :focus-visible) {
+    border-color: var(--w98-light) var(--w98-dark) var(--w98-dark) var(--w98-light);
+    background: var(--classic-accent-wash);
+  }
+  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls :is(.classic-contact-icon, i) {
+    width: 16px;
+    height: 16px;
+    font-size: 15px;
+  }
+
+  /* The index and the collections: a grid of flat Win98 list items. */
+  .classic-rail-panel :is(.classic-page-index, .classic-year-navigation) {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--rail-columns, 3), minmax(0, 1fr));
+    gap: 2px;
+    margin: 0;
+    padding: 13px 6px 6px;
+    border: 1px solid var(--classic-edge-dark);
+    background: transparent;
+    box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--classic-edge-light) 55%, transparent),
+      1px 1px 0 color-mix(in srgb, var(--classic-edge-light) 55%, transparent);
+    font: 13px/1.3 var(--classic-font);
+    inset: auto;
+  }
+  /* Collections read as a Win98 list: name on the left, count on the right. */
+  .classic-rail-panel .classic-year-navigation { --rail-columns: 1; }
+  .classic-rail-panel nav.classic-year-navigation a {
+    justify-content: space-between;
+    min-height: 24px;
+    padding-inline: 8px 6px;
+    text-align: left;
+  }
+  .classic-rail-panel :is(.classic-page-index, .classic-year-navigation) > .classic-rail-heading {
+    position: absolute;
+    top: -0.75em;
+    left: 7px;
+    display: block;
+    margin: 0;
+    padding: 0 4px;
+    border: 0;
+    background: var(--groupbox-bg);
+    color: var(--classic-accent);
+    font: 12px/1.3 var(--classic-font);
+  }
+  .classic-rail-panel .classic-page-index > .classic-rail-heading::after { content: none; }
+  .classic-rail-panel :is(.classic-page-index, .classic-year-navigation) a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 26px;
+    padding: 2px 4px;
+    border: 1px solid transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    font: inherit;
+    text-align: center;
+    text-decoration: none;
+  }
+  .classic-rail-panel :is(.classic-page-index, .classic-year-navigation) a:is(:hover, :focus-visible) {
+    border-color: var(--border);
+    background: var(--classic-panel-hover);
+    color: var(--text);
+  }
+  .classic-rail-panel :is(.classic-page-index, .classic-year-navigation) a[aria-current="location"] {
+    border-color: var(--classic-rule);
+    background: var(--classic-accent-wash);
+    box-shadow: inset 2px 0 var(--classic-accent);
+    color: var(--classic-accent);
+  }
+  .classic-rail-panel .classic-collection-count {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: 11px/1 var(--classic-font);
+    font-variant-numeric: tabular-nums;
+  }
+  .classic-rail-panel .classic-year-navigation .classic-small {
+    grid-column: 1 / -1;
+    margin: 2px 0 0;
+    padding: 0;
+    border: 0;
+    color: var(--text-muted);
+    font-size: 11px;
+    text-align: right;
+  }
+}
+
+/* Short desktops keep the rail whole without shrinking the portrait or the
+   tuner: up to 920px tall the Gallery's collections leave the rail (its
+   headings remain), up to 880px the homepage's index (the tabs and the
+   document keep the sections); up to 800px the
+   tuner folds its lyric line, and up to 760px its dial scale (the needle
+   stays on the meter). */
+@media (min-width: 1000px) and (max-height: 920px) {
+  .classic-gallery-rail .classic-year-navigation { display: none; }
+}
+@media (min-width: 1000px) and (max-height: 880px) {
+  .home-page .classic-profile-rail .classic-page-index { display: none; }
+}
+@media (min-width: 1000px) and (max-height: 820px) {
+  .classic-pinned-rail,
+  .home-page .classic-profile-rail {
+    top: calc(var(--desk-top) + 4px);
+    max-height: calc(100dvh - var(--desk-top) - var(--desk-bottom) - 8px);
+  }
+}
+@media (min-width: 1000px) and (max-height: 800px) {
+  #site-radio .radio-tuner__lyric { display: none; }
+}
+@media (min-width: 1000px) and (max-height: 760px) {
+  #site-radio .radio-tuner__dial { display: none; }
+  #site-radio .radio-tuner__needle { top: -1px; bottom: -1px; }
+  .classic-rail-panel { gap: 8px; padding: 11px 7px 6px; }
+  #site-radio .radio-tuner { gap: 2px; }
+}

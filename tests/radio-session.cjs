@@ -189,11 +189,11 @@ async function fixture(
   const page = await context.newPage();
   page.on("pageerror", (e) => control.errors.push(e.message));
   await page.goto(url);
-  await page.locator(".vn-bgm").waitFor();
+  await page.locator(".radio-tuner").waitFor();
   return { page, context, control };
 }
 const current = (page) =>
-  page.locator(".vn-bgm").getAttribute("data-radio-track");
+  page.locator(".radio-tuner").getAttribute("data-radio-track");
 const status = (page) => page.locator("[data-bgm-status]").textContent();
 const playing = (page) =>
   page.waitForFunction(() => {
@@ -202,7 +202,7 @@ const playing = (page) =>
       a &&
       !a.paused &&
       a.currentTime > 1 &&
-      document.querySelector(".vn-bgm").dataset.bgmState === "playing"
+      document.querySelector(".radio-tuner").dataset.bgmState === "playing"
     );
   });
 async function waitHeld(control) {
@@ -222,7 +222,7 @@ async function stopped(page, message) {
     const a = document.querySelector("[data-radio-audio]");
     return (
       (!a || a.paused) &&
-      document.querySelector(".vn-bgm").dataset.bgmTuning !== "true"
+      document.querySelector(".radio-tuner").dataset.bgmTuning !== "true"
     );
   });
   assert.equal(
@@ -250,7 +250,7 @@ async function resumesNear(page, action, message) {
   });
   try {
     const { page, context, control } = await fixture(browser);
-    const strip = page.locator(".vn-bgm");
+    const strip = page.locator(".radio-tuner");
     const play = page.locator("[data-bgm-play]");
     const next = page.locator("[data-bgm-next]");
     const mute = page.locator("[data-bgm-mute]");
@@ -337,7 +337,7 @@ async function resumesNear(page, action, message) {
     assert.equal(entry.muted, false);
     assert.equal(await mute.getAttribute("aria-pressed"), "false");
     await page.waitForFunction(
-      () => document.querySelector(".vn-bgm").dataset.bgmTuning !== "true"
+      () => document.querySelector(".radio-tuner").dataset.bgmTuning !== "true"
     );
     assert.equal(await page.locator("[data-radio-band]").textContent(), "FM");
     await page.waitForFunction(() => {
@@ -450,7 +450,7 @@ async function resumesNear(page, action, message) {
     for (let i = 0; i < 2; i++) {
       await next.click();
       await page.waitForFunction(
-        (id) => document.querySelector(".vn-bgm").dataset.radioTrack !== id,
+        (id) => document.querySelector(".radio-tuner").dataset.radioTrack !== id,
         history.at(-1)
       );
       const id = await current(page);
@@ -482,7 +482,7 @@ async function resumesNear(page, action, message) {
       a.currentTime = a.duration - 0.05;
     });
     await page.waitForFunction(
-      (id) => document.querySelector(".vn-bgm").dataset.radioTrack !== id,
+      (id) => document.querySelector(".radio-tuner").dataset.radioTrack !== id,
       beforeEnd
     );
     await playing(page);
@@ -533,7 +533,7 @@ async function resumesNear(page, action, message) {
     control.fail = true;
     await next.click();
     await page.waitForFunction(
-      () => document.querySelector(".vn-bgm").dataset.bgmState === "error"
+      () => document.querySelector(".radio-tuner").dataset.bgmState === "error"
     );
     assert.equal(
       await strip.getAttribute("data-bgm-tuning"),
@@ -602,7 +602,7 @@ async function resumesNear(page, action, message) {
         "再生ボタンを押すと、放送が始まります。"
     );
     await stopped(refused.page, "Autoplay refusal clears the request and tuning");
-    assert.equal(await refused.page.locator(".vn-bgm").getAttribute("data-bgm-state"), "paused");
+    assert.equal(await refused.page.locator(".radio-tuner").getAttribute("data-bgm-state"), "paused");
     assert(await refused.page.locator("[data-radio-audio]").evaluate((a) => a.paused));
     await refused.page.evaluate(() => {
       window.__blockPlay = false;
@@ -616,10 +616,10 @@ async function resumesNear(page, action, message) {
     const gap = await fixture(browser, {
       tracks: [{ ...catalog[0], id: "radio-session-gap", src: "", lyrics: "" }],
     });
-    assert.equal(await gap.page.locator(".vn-bgm").getAttribute("data-bgm-state"), "unavailable");
+    assert.equal(await gap.page.locator(".radio-tuner").getAttribute("data-bgm-state"), "unavailable");
     for (const selector of ["[data-bgm-play]", "[data-bgm-mute]", "[data-bgm-seek]"])
       assert(await gap.page.locator(selector).isDisabled(), `${selector} is disabled`);
-    assert.equal(await gap.page.locator(".vn-bgm-type").textContent(), "—");
+    assert.equal(await gap.page.locator(".radio-tuner__type").textContent(), "—");
     assert.equal(await gap.page.locator("[data-bgm-lyric]").textContent(), "歌詞は未登録");
     await gap.page.waitForTimeout(250);
     assert.equal(await gap.page.locator("[data-radio-audio]").count(), 0);

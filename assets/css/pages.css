@@ -8,7 +8,6 @@
   align-items: start;
 }
 .classic-index-rail { min-width: 0; }
-.classic-index-rail .classic-radio-slot { margin-top: 12px; }
 .thoughts-action:is(:hover, :focus-visible) {
   color: var(--classic-accent);
   background: var(--classic-accent-wash);
@@ -103,9 +102,9 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     & > .page { grid-area: archive; }
-    & .classic-radio-slot {
+    & .classic-rail-panel {
       grid-area: dock;
-      margin: 0;
+      align-self: start;
     }
   }
 }
@@ -126,78 +125,6 @@
 .classic-gallery-rail {
   min-width: 0;
 }
-@media screen and (min-width: 1000px) {
-  .classic-pinned-rail {
-    position: sticky;
-    top: 16px;
-    align-self: start;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    max-height: calc(100dvh - 32px);
-  }
-  .classic-pinned-rail > :is(.classic-year-navigation, .classic-page-index) {
-    position: static;
-    flex: none;
-    max-height: 44dvh;
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
-  .classic-pinned-rail > .classic-radio-slot {
-    flex: none;
-    margin: 0;
-  }
-  .classic-gallery-rail .classic-year-navigation {
-    gap: 3px;
-  }
-  .classic-gallery-rail .classic-year-navigation .classic-button {
-    padding-block: 5px;
-  }
-}
-/* Keep all four collection links above the radio on laptop screens.
-   The pinned desktop window (window-chrome.css) takes about 190px of height. */
-@media screen and (min-width: 1000px) and (max-height: 1069px) {
-  .classic-gallery-rail > .classic-year-navigation {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 5px;
-    gap: 2px;
-  }
-  .classic-gallery-rail .classic-year-navigation .classic-button {
-    padding: 3px;
-    justify-content: center;
-    text-align: center;
-    font: 13px/1.2 var(--classic-font);
-  }
-  .classic-gallery-rail .classic-rail-heading {
-    grid-column: 1 / -1;
-    padding-block: 0 3px;
-    font-size: 13px;
-  }
-  .classic-gallery-rail .classic-collection-count,
-  .classic-gallery-rail .classic-small { display: none; }
-}
-@media screen and (min-width: 1000px) and (max-height: 930px) {
-  .classic-gallery-rail .classic-rail-heading { display: none; }
-}
-@media screen and (min-width: 1000px) and (max-height: 600px) {
-  .classic-pinned-rail > :is(.classic-year-navigation, .classic-page-index) {
-    display: flex;
-    flex-direction: row;
-    overflow-x: auto;
-    padding: 5px;
-    gap: 4px;
-    scroll-padding-inline: 5px;
-  }
-  .classic-pinned-rail > nav .classic-rail-heading,
-  .classic-pinned-rail > nav .classic-small { display: none; }
-  .classic-pinned-rail > nav a {
-    flex: none;
-    min-height: 34px;
-    font-size: 13px;
-    white-space: nowrap;
-  }
-}
 .classic-archive-grid > .classic-document {
   padding: 28px;
   margin: 0;
@@ -205,37 +132,6 @@
   background: var(--classic-document);
 }
 
-/* The home index and the radio share one sticky rail on desktop. */
-@media screen and (min-width: 1000px) {
-  .home-page .classic-pinned-rail { gap: 8px; }
-  .home-page .classic-pinned-rail > .classic-page-index {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2px;
-    padding: 5px;
-  }
-  .home-page .classic-pinned-rail .classic-rail-heading {
-    margin: 0 4px 2px;
-    font-size: 12px;
-  }
-  .home-page .classic-pinned-rail .classic-page-index a {
-    min-height: 26px;
-    justify-content: center;
-    padding: 2px;
-    font-size: 13px;
-  }
-}
-
-@media screen and (min-width: 1000px) and (max-height: 930px) {
-  /* Use the outer rail margins before shortening the camera or its controls
-     (the threshold allows for the pinned desktop window, window-chrome.css). */
-  .classic-pinned-rail {
-    top: 4px;
-    max-height: calc(100dvh - 8px);
-    gap: 4px;
-  }
-  .home-page .classic-pinned-rail .classic-rail-heading { display: none; }
-}
 .classic-year-navigation {
   position: sticky;
   top: 20px;
@@ -653,9 +549,6 @@ body.gallery-page.classic-site .page__content .classic-gallery-heading h1::befor
 .page__content h1.classic-section-heading:has(.classic-icon)::before {
   content: none;
   display: none;
-}
-.classic-document.blog-article {
-  padding: 24px;
 }
 @media (hover: hover) and (pointer: fine) {
   .gallery-page .classic-photo:hover {

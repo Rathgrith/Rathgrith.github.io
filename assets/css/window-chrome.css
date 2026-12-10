@@ -459,6 +459,8 @@ html {
   }
   .classic-site .classic-frame {
     max-width: none;
+    /* A short page still fills the window down to its status bar. */
+    min-height: calc(100dvh - var(--desk-top) - var(--desk-bottom));
     margin: 0;
     padding-block: 0;
     border-block-width: 0;
@@ -532,11 +534,6 @@ html {
   }
   .classic-site .classic-desktop__icon { width: var(--desk-icons); }
   html.is-window-maximized .classic-site .classic-desktop { display: none; }
-  /* Sticky rails sit just under the pinned window top. */
-  .classic-pinned-rail {
-    top: calc(var(--desk-top) + 10px);
-    max-height: calc(100dvh - var(--desk-top) - var(--desk-bottom) - 20px);
-  }
   /* Win98 scrollbar on the window's right edge: dithered track, raised thumb,
      arrow buttons. */
   html.classic-root::-webkit-scrollbar { width: 16px; }
@@ -580,38 +577,11 @@ html {
 @media (min-width: 1000px) and (max-height: 640px) {
   .classic-site .classic-desktop__icon img { width: 24px; height: 24px; }
 }
-/* Short desktops keep the pinned rail whole without shrinking the portrait or
-   the radio: up to 820px tall the homepage's section index leaves the rail
-   (the tabs and the document keep the sections); up to 900px the Gallery's
-   collections lose their heading and count; up to 800px the radio folds its lyric line
-   and the collections leave the rail (the page's headings remain). */
-@media (min-width: 1000px) and (max-height: 820px) {
-  .home-page .classic-profile-rail .classic-page-index { display: none; }
-}
-@media (min-width: 1000px) and (max-height: 900px) {
-  .classic-gallery-rail .classic-year-navigation :is(.classic-rail-heading, .classic-small) { display: none; }
-}
-@media (min-width: 1000px) and (max-height: 800px) {
-  #site-radio .vn-bgm-lyrics { display: none; }
-  .classic-gallery-rail .classic-year-navigation { display: none; }
-}
-/* A rail still taller than the window scrolls on its own. */
-@media (min-width: 1000px) {
-  .classic-gallery-rail.classic-pinned-rail {
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-  }
-}
-/* Short desktops give more height back: a tighter desktop margin, a slimmer
-   tab bar and rail insets. */
+/* Short desktops give more height back: a tighter desktop margin and a slimmer
+   tab bar (rail.css tightens the rail insets). */
 @media (min-width: 1000px) and (max-height: 820px) {
   html { --desk-gap: 4px; }
   .classic-window-top .classic-toolbar { padding-top: 6px; }
-  .classic-pinned-rail {
-    top: calc(var(--desk-top) + 4px);
-    max-height: calc(100dvh - var(--desk-top) - var(--desk-bottom) - 8px);
-  }
 }
 
 /* The active character's portrait drawn in ASCII on the desktop, in the accent
@@ -707,25 +677,6 @@ html[data-live2d-character="patchouli"] [data-ascii-character="patchouli"] { dis
   .classic-taskbar__clock { padding-left: 0; border-left: 0; box-shadow: none; }
 }
 
-/* The homepage rail is pinned from the portrait down: the whole profile,
-   the section index and the radio stay under the window top. A rail taller
-   than the window scrolls on its own. */
-@media (min-width: 1000px) {
-  .home-page .classic-profile-rail {
-    position: sticky;
-    top: calc(var(--desk-top) + 10px);
-    align-self: start;
-    max-height: calc(100dvh - var(--desk-top) - var(--desk-bottom) - 20px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-  }
-  .home-page .classic-profile-rail > .classic-pinned-rail {
-    position: static;
-    max-height: none;
-  }
-}
-
 /* A phone's sticky strip leads with a compact identity: the active
    character's portrait, the name and role, above the section links. */
 .classic-mobile-identity { display: none; }
@@ -761,126 +712,6 @@ html[data-live2d-character="patchouli"] [data-ascii-character="patchouli"] { dis
   .classic-mobile-identity small { color: var(--text-muted); font-size: 12px; }
   /* Section headings land below the taller strip. */
   .classic-main:has(.classic-mobile-identity) { --classic-index-clearance: 132px; }
-}
-
-@media (min-width: 1000px) {
-  /* The profile links become one Win98 toolbar row of pixel icons; names show
-     as tooltips and stay readable to assistive technology. */
-  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 2px;
-  }
-  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls li { margin: 0; }
-  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls li :is(a, button) {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    min-height: 32px;
-    padding: 0;
-    font-size: 0;
-    border: 1px solid transparent;
-  }
-  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls li :is(a, button):is(:hover, :focus-visible) {
-    border-color: var(--w98-light) var(--w98-dark) var(--w98-dark) var(--w98-light);
-    background: var(--classic-accent-wash);
-  }
-  :is(.classic-profile-rail, .classic-gallery-rail) .profile_box .author__urls :is(.classic-contact-icon, i) {
-    width: 16px;
-    height: 16px;
-    font-size: 15px;
-  }
-}
-
-/* The radio dock (companion/radio-dock.js): the station strip stays in the
-   page as a Win98 panel with its signal meter and lyric line, and two buttons
-   open the arcade and weather windows. It reads the page palette,
-   so it follows a theme change. */
-.classic-radio-slot:empty { display: none; }
-.classic-radio-dock {
-  --vn-font: var(--classic-font);
-  --vn-ink: var(--text);
-  --vn-panel: var(--classic-document);
-  --vn-rule: var(--classic-edge-light);
-  --vn-light: var(--classic-accent);
-  display: grid;
-  gap: 4px;
-  padding: 3px;
-  background: var(--w98-face);
-  box-shadow: var(--w98-raised);
-}
-.classic-radio-dock[hidden] { display: none; }
-/* A compact receiver: one display (title, lyric line, signal meter) over one
-   row of controls (play buttons, mute, the seek bar, then the arcade and
-   weather buttons). */
-#site-radio .vn-bgm {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "deck deck deck" "main transport links";
-  align-items: center;
-  gap: 4px 6px;
-  margin: 0;
-  padding: 4px;
-}
-#site-radio .vn-bgm-deck { grid-area: deck; padding: 2px 4px 3px; }
-#site-radio .vn-bgm-track { height: 18px; }
-#site-radio .vn-bgm-lyrics { height: 18px; padding: 1px 4px; }
-#site-radio [data-bgm-lyric] { -webkit-line-clamp: 1; max-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
-#site-radio .vn-radio-spectrum { height: 14px; margin-top: 2px; padding-block: 0; }
-#site-radio [data-radio-spectrum] { height: 10px; }
-#site-radio .vn-bgm-main { grid-area: main; grid-template-columns: repeat(4, 24px); gap: 2px; }
-#site-radio .vn-bgm .vn-bgm-button { width: 24px; height: 22px; }
-#site-radio .vn-bgm-transport { grid-area: transport; margin: 0; }
-.classic-radio-dock__links {
-  grid-area: links;
-  display: grid;
-  grid-template-columns: repeat(2, 24px);
-  gap: 2px;
-}
-.classic-radio-dock__links button {
-  display: grid;
-  place-items: center;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  background: var(--w98-face);
-  box-shadow: var(--w98-raised);
-  color: var(--classic-accent);
-  font: 12px/1 var(--classic-font);
-  cursor: pointer;
-}
-.classic-radio-dock__links button:is(:hover, :focus-visible) { color: var(--text); }
-.classic-radio-dock__links button:focus-visible { outline: 1px dotted currentColor; outline-offset: -3px; }
-.classic-radio-dock__links button:active { box-shadow: var(--w98-sunken); }
-@media (pointer: coarse) {
-  .classic-radio-dock__links { grid-template-columns: repeat(2, 36px); }
-  .classic-radio-dock__links button { height: 36px; }
-  #site-radio .vn-bgm .vn-bgm-button { width: 36px; height: 36px; }
-  #site-radio .vn-bgm-main { grid-template-columns: repeat(4, 36px); }
-}
-/* Phones: the radio follows the document, with the seek bar on its own row. */
-@media (max-width: 999px) {
-  .classic-radio-slot--mobile:not(:empty) { grid-column: 1 / -1; }
-  #site-radio .vn-bgm {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "deck deck deck" "main . links" "transport transport transport";
-  }
-}
-
-/* The Gallery rail opens with the same profile card as the homepage. */
-.classic-rail-profile { display: none; }
-@media (min-width: 1000px) {
-  .classic-gallery-rail .classic-rail-profile { display: block; flex: none; }
-  .classic-gallery-rail .profile_box {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    padding: 12px;
-    border: 1px solid var(--classic-edge-mid);
-    background: var(--classic-panel);
-    box-shadow: inset 0 1px color-mix(in srgb, var(--classic-accent) 14%, transparent);
-  }
-  .classic-gallery-rail .profile_box .author__avatar { width: 100%; margin: 0; }
 }
 
 /* ---------------------------------------------------------------------------

@@ -44,7 +44,7 @@ const runtime = /pixi|live2d-loader|cubism|model3\.json|danmaku\/(?!window\.js)|
     await dock.waitFor();
     // Inline: title and lyric are text; nothing opens the station window.
     assert.equal(await dock.locator("button[data-radio-open], button[data-radio-lyrics-open], [data-radio-pv]").count(), 0);
-    await dock.locator(".vn-bgm-track").click();
+    await dock.locator(".radio-tuner__title").click();
     assert.equal(await page.locator(".vn-radio-receiver").count(), 0, "No station window joins the page");
     assert(await dock.locator("[data-bgm-play]").isVisible());
     assert(await dock.locator("[data-bgm-mute]").isVisible());
