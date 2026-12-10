@@ -16,32 +16,21 @@
       reduced = motionPref.matches;
     canvas.width = W * 2;
     canvas.height = H * 2;
+    // Only the full-quality sheets: bust portraits here, the flight and boss
+    // atlases, and the scenery (their own loaders). The arcade waits for all
+    // of them before its first frame (danmaku/arcade.js).
     var ready = Promise.all(
-      Object.keys(DanmakuEngine.cast)
-        .reduce(function (ids, id) {
-          return ids.concat(
-            id,
-            id + "-player",
-            id + "-flight",
-            id + "-portraits"
-          );
-        }, [])
-        .map(function (id) {
-          return new Promise(function (resolve) {
-            var image = new Image();
-            image.onload = function () {
-              images[id] = image;
-              resolve();
-            };
-            image.onerror = resolve;
-            image.src = id.endsWith("-portraits")
-              ? assetBase +
-                "/assets/images/danmaku/portraits/" +
-                id.split("-")[0] +
-                "-expressions.png"
-              : assetBase + "/assets/images/danmaku/" + id + ".svg";
-          });
-        })
+      Object.keys(DanmakuEngine.cast).map(function (id) {
+        return new Promise(function (resolve) {
+          var image = new Image();
+          image.onload = function () {
+            images[id + "-portraits"] = image;
+            resolve();
+          };
+          image.onerror = resolve;
+          image.src = assetBase + "/assets/images/danmaku/portraits/" + id + "-expressions.png";
+        });
+      })
     );
     ready = Promise.all([
       ready,
@@ -75,41 +64,8 @@
         )
       )
         return;
-      var atlas = rear && images[id + "-flight"];
-      if (atlas) {
-        var col = Math.max(
-          0,
-          ["idle", "n", "ne", "e", "se", "s", "sw", "w", "nw"].indexOf(
-            pose || "idle"
-          )
-        );
-        var row = reduced ? 0 : Math.floor((time || 0) * 6) % 2;
-        ctx.drawImage(
-          atlas,
-          col * 40,
-          row * 48,
-          40,
-          48,
-          Math.round(x - width * 0.625),
-          Math.round(y - width * 0.79),
-          width * 1.25,
-          width * 1.5
-        );
-        return;
-      }
-      var image = images[id + (rear ? "-player" : "")];
-      if (image)
-        ctx.drawImage(
-          image,
-          Math.round(x - width / 2),
-          Math.round(y - width * 0.65),
-          width,
-          width * 1.25
-        );
-      else {
-        rect(x - 5, y - 9, 10, 19, DanmakuEngine.cast[id].color);
-        rect(x - 3, y - 6, 6, rear ? 9 : 5, rear ? "#b39c85" : "#f7ddba");
-      }
+      // Only if a sheet failed to load: a plain marker, never a stand-in sprite.
+      rect(x - 5, y - 9, 10, 19, DanmakuEngine.cast[id].color);
     }
     function drawBackground(s) {
       DanmakuScenery.draw(ctx, s.enemyId, DanmakuRun.sceneIndex(s),

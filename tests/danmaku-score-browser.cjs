@@ -86,28 +86,25 @@ fs.mkdirSync(out, { recursive: true });
           }
           ng.append(nf);
         }
-        const title = document.createElement("h3");
-        title.textContent = id;
-        const header = document.createElement("header");
-        header.innerHTML = ["idle", "N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-          .map((x) => "<span>" + x + "</span>")
-          .join("");
-        const img = new Image();
-        img.src = "/assets/images/danmaku/" + id + "-flight.svg";
-        await img.decode();
-        document.querySelector("#flights").append(title, header, img);
+        // The real rear-flight sheet: nine poses, each a distinct silhouette.
+        await DanmakuPlayerSprites.load();
         const c = document.createElement("canvas");
-        c.width = 40;
-        c.height = 48;
+        c.width = 96;
+        c.height = 96;
         const ctx = c.getContext("2d");
         const hashes = [];
-        for (let col = 0; col < 9; col++) {
-          ctx.clearRect(0, 0, 40, 48);
-          ctx.drawImage(img, col * 40, 0, 40, 48, 0, 0, 40, 48);
-          const pixels = ctx.getImageData(0, 0, 40, 48).data;
+        for (const pose of ["idle", "n", "ne", "e", "se", "s", "sw", "w", "nw"]) {
+          ctx.clearRect(0, 0, 96, 96);
+          if (!DanmakuPlayerSprites.draw(ctx, id, 48, 56, 0, pose, true, 64))
+            throw Error("Flight sheet missing " + id);
+          const pixels = ctx.getImageData(0, 0, 96, 96).data;
           if (!pixels.some((v) => v))
-            throw Error("Empty flight frame " + id + ":" + col);
+            throw Error("Empty flight frame " + id + ":" + pose);
           hashes.push([...pixels].join(","));
+          const frame = document.createElement("canvas");
+          frame.width = frame.height = 96;
+          frame.getContext("2d").drawImage(c, 0, 0);
+          document.querySelector("#flights").append(frame);
         }
         if (new Set(hashes).size !== 9)
           throw Error(

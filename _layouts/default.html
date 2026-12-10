@@ -83,6 +83,8 @@
     <div hidden data-weather-source>{% include weather-widget.html %}</div>
     {% include components/media-preview.html %}
     {% include components/control-icons.html %}
+    {%- comment -%} The 少女祈祷中… bar for surfaces that load later (the arcade). {%- endcomment -%}
+    <template id="prayer-loader-template">{% include prayer-loader.html %}</template>
     {% include scripts.html %}
   </body>
 

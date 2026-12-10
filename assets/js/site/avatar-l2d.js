@@ -1203,8 +1203,10 @@
   };
 
   AvatarL2DController.prototype._getMouthPose = function () {
-    if (!this.loaded || !this.loaded.rig || !this.loaded.rig.mouth) return null;
-    var mouth = this.loaded.rig.mouth;
+    if (!this.loaded || !this.loaded.rig) return null;
+    var rig = this.loaded.rig;
+    var mouth = rig.mouth || (rig.mouthRig && rig.mouthRig.pivot);
+    if (!mouth) return null;
     var h = this._getHeadTransform();
     var lx = (mouth[0] - h.px) * h.scaleX;
     var ly = (mouth[1] - h.py) * h.scaleY;

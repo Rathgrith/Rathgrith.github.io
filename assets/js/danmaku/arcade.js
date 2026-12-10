@@ -50,6 +50,7 @@
       });
     });
   } catch (_) {}
+  var startToken = 0;
   function q(s) {
     return view.querySelector(s);
   }
@@ -84,6 +85,7 @@
     if (view) q("[data-danmaku-slow]").setAttribute("aria-pressed", "false");
   }
   function stop() {
+    startToken++;
     cancelAnimationFrame(raf);
     raf = 0;
     previous = accumulator = 0;
@@ -596,16 +598,38 @@
       return;
     }
     overlay();
-    renderer.draw(game.state);
-    // A resize/pause can stop RAF before the new local artwork finishes loading.
-    renderer.ready.then(function () {
-      if (active && game) renderer.draw(game.state);
-    });
     canvas.focus({ preventScroll: true });
     q("[data-danmaku-announcement]").textContent =
       cast[enemyId].name + "に挑戦。自機は" + cast[playerId].name;
-    // Local sprites may finish decoding during the countdown; gameplay never awaits a CDN.
-    raf = requestAnimationFrame(frame);
+    // The battle draws only with its full sprite sheets: until they have
+    // decoded, the arena shows the 少女祈祷中… bar and the run waits.
+    var token = ++startToken;
+    function begin() {
+      if (token !== startToken || !active || !game) return;
+      showLoading(false);
+      renderer.draw(game.state);
+      raf = requestAnimationFrame(frame);
+    }
+    if (renderer.loaded) begin();
+    else {
+      showLoading(true);
+      renderer.ready.then(function () {
+        renderer.loaded = true;
+        begin();
+      });
+    }
+  }
+  function showLoading(on) {
+    var surface = q("[data-danmaku-loading]");
+    if (!surface) return;
+    var loader = surface.querySelector(".prayer-loader");
+    if (on) {
+      surface.hidden = false;
+      if (window.PrayerLoader) window.PrayerLoader.start(loader);
+    } else if (!surface.hidden) {
+      surface.hidden = true;
+      if (window.PrayerLoader) window.PrayerLoader.stop(loader);
+    }
   }
   function bomb() {
     if (game && game.bomb()) {
@@ -669,11 +693,11 @@
           return (
             '<button type="button" data-danmaku-player="' +
             id +
-            '" aria-pressed="false"><img src="' +
+            '" aria-pressed="false"><span class="danmaku-pilot-face" aria-hidden="true" style="background-image:url(' +
             assetBase +
-            "/assets/images/danmaku/" +
+            "/assets/images/danmaku/portraits/" +
             id +
-            '-player.svg" alt=""><strong>' +
+            '-expressions.png)"></span><strong>' +
             cast[id].name +
             "</strong><small>" +
             cast[id].shot +
@@ -710,6 +734,18 @@
       '<div class="danmaku-overlay" data-danmaku-overlay hidden><h3 data-danmaku-overlay-title></h3><p data-danmaku-result></p><button type="button" data-danmaku-resume>続ける</button><button type="button" data-danmaku-retry>もう一度</button><button type="button" data-danmaku-menu>相手を選ぶ</button></div></div>' +
       '<div class="danmaku-controls" data-danmaku-controls><button type="button" data-danmaku-slow aria-pressed="false">低速</button><button type="button" data-flower-charge aria-pressed="false" hidden>溜め Z</button><button type="button" data-danmaku-bomb>霊撃 X</button><button type="button" data-danmaku-auto aria-pressed="false">自動</button><button type="button" data-danmaku-pause>一時停止</button></div></div><span class="visually-hidden" data-danmaku-announcement aria-live="polite" aria-atomic="true"></span>';
     root.appendChild(view);
+    var loading = document.createElement("div");
+    loading.className = "danmaku-loading";
+    loading.dataset.danmakuLoading = "";
+    loading.hidden = true;
+    var template = document.getElementById("prayer-loader-template");
+    if (template) loading.appendChild(template.content.cloneNode(true));
+    else loading.textContent = "少女祈祷中…";
+    q("[data-danmaku-canvas-wrap]").after(loading);
+    // Start the full sprite sheets while the lobby is open (the loaders cache).
+    if (window.DanmakuPlayerSprites) DanmakuPlayerSprites.load();
+    DanmakuBossSprites.load();
+    DanmakuScenery.load();
     // Battle audio defaults on; it unlocks only on a real interaction.
     audio = DanmakuAudio.create(view, { enabled: true });
     canvas = q("[data-danmaku-canvas]");

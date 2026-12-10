@@ -1,8 +1,12 @@
 {
   "character": "alice",
-  "version": 20,
+  "version": 21,
   "canvas": 800,
   "exportSize": 640,
+  "mouth": [
+    504,
+    520
+  ],
   "pivot": {
     "head": [
       385,

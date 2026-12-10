@@ -23,6 +23,8 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await openArcade(page, base);
       if (out) await page.screenshot({path: path.join(out, "lobby-" + width + ".png")});
       await page.locator('[data-danmaku-challenge="' + enemy + '"]').click();
+      // The run begins once its sprite sheets have decoded (danmaku/arcade.js).
+      await page.locator("[data-danmaku-loading]").waitFor({ state: "hidden" });
       await page.evaluate(async id => {
         const s = expeditionGame.state;
         await DanmakuScenery.load();
@@ -36,7 +38,8 @@ if (out) fs.mkdirSync(out, { recursive: true });
       const entry = page.locator("[data-run-draft-open]");
       await page.waitForFunction(() => Boolean(expeditionGame.state.run.offer));
       await entry.waitFor({state:"visible"});
-      assert.equal(await page.locator("[data-run-location]").textContent(), await page.evaluate(id=>DanmakuRun.routes[id][1], enemy));
+      // The HUD refreshes every 100ms; wait for it to name the second stage.
+      await page.waitForFunction(id => document.querySelector("[data-run-location]").textContent === DanmakuRun.routes[id][1], enemy, { timeout: 3000 });
       if (out) await page.screenshot({path: path.join(out, "stage-" + enemy + "-" + width + ".png")});
       if (width === 1440) await page.keyboard.press("u"); else await entry.click();
       const draft = page.locator("[data-run-draft]");

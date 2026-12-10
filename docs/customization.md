@@ -49,7 +49,7 @@ For a 30-day view, open the provider’s statistics report and select **Last 30 
 | Header tabs and in-page index | `_data/navigation.yml` (`header` and `main`) |
 | Header character icons and profile portraits | `_data/characters.yml` |
 | Gallery collections and captions | `_data/gallery_groups.yml`, `_data/gallery_captions.yml` |
-| Gallery introduction and page structure | `assets/gallery.html` |
+| Gallery introduction and page structure | `_pages/gallery.html` |
 | Theme colors, wallpaper and fonts | `assets/css/theme.css` |
 | Component styles and responsive behavior | See [style ownership](architecture.md#style-ownership) |
 | Radio catalog, LRC metadata and cue points | `assets/js/radio/catalog.js` |

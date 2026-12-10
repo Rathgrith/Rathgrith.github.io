@@ -12,23 +12,17 @@
       compact = false;
     var motionPref = matchMedia("(prefers-reduced-motion: reduce)"),
       reduced = motionPref.matches;
+    // Only the full-quality sheets (see renderer.js).
     var ready = Promise.all(
-      Object.keys(cast).flatMap(function (id) {
-        return ["flight", "portraits"].map(function (kind) {
-          return new Promise(function (resolve) {
-            var img = new Image();
-            img.onload = function () {
-              images[id + "-" + kind] = img;
-              resolve();
-            };
-            img.onerror = resolve;
-            img.src =
-              assetBase +
-              "/assets/images/danmaku/" +
-              (kind === "portraits"
-                  ? "portraits/" + id + "-expressions.png"
-                  : id + "-" + kind + ".svg");
-          });
+      Object.keys(cast).map(function (id) {
+        return new Promise(function (resolve) {
+          var img = new Image();
+          img.onload = function () {
+            images[id + "-portraits"] = img;
+            resolve();
+          };
+          img.onerror = resolve;
+          img.src = assetBase + "/assets/images/danmaku/portraits/" + id + "-expressions.png";
         });
       })
     );
@@ -83,8 +77,7 @@
       ctx.stroke();
     }
     function pilot(f, time) {
-      var p = f.player,
-        img = images[f.id + "-flight"];
+      var p = f.player;
       ctx.save();
       if (!f.health) ctx.globalAlpha = 0;
       else if (f.missBurst && !reduced) ctx.globalAlpha = Math.min(0.72, f.missBurst.age * 1.5);
@@ -101,23 +94,8 @@
           reduced,
           32, p
         );
-      if (!drawn && img) {
-        var col = Math.max(
-          0,
-          ["idle", "n", "ne", "e", "se", "s", "sw", "w", "nw"].indexOf(p.facing)
-        );
-        ctx.drawImage(
-          img,
-          col * 40,
-          (reduced ? 0 : Math.floor(time * 6) % 2) * 48,
-          40,
-          48,
-          Math.round(p.x - 15),
-          Math.round(p.y - 19),
-          30,
-          36
-        );
-      } else if (!drawn) star(p.x, p.y, 10, cast[f.id].color);
+      // Only if a sheet failed to load: a plain marker, never a stand-in sprite.
+      if (!drawn) star(p.x, p.y, 10, cast[f.id].color);
       if (f.id === "alice" && scope.DanmakuPlayerSprites)
         scope.DanmakuPlayerSprites.drawPuppeteerHands(ctx, f, reduced, time);
       ctx.restore();
