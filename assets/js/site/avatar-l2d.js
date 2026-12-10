@@ -1929,7 +1929,7 @@
     }
 
     // LAYER 3: Draping Side Hair / Sunlit Curls (floats gracefully OVER shoulder/collar)
-    if (L.hair_left) {
+    if (L.hair_left && !rig.hairSidesInHead) {
       ctx.save();
       if (lockRoots) {
         ctx.translate(headPivotX + h.headTx, headPivotY + h.headTy);
@@ -1956,8 +1956,8 @@
       ctx.restore();
     }
 
-    // LAYER 3b: Optional Right Draping Hair (e.g. Patchouli's twin violet locks behind head group)
-    if (L.hair_right && !rig.hairRightInHead) {
+    // LAYER 3b: Optional Right Draping Hair (behind head group unless hairRightInHead or hairSidesInHead)
+    if (L.hair_right && !rig.hairRightInHead && !rig.hairSidesInHead) {
       ctx.save();
       if (lockRoots) {
         ctx.translate(headPivotX + h.headTx, headPivotY + h.headTy);
@@ -2436,6 +2436,36 @@
         anchorTop: true,
       });
       ctx.restore();
+    }
+
+    // Optional foreground side-framing hair locks inside Head Group (draping OVER cheeks/ear/collar, UNDER mobcap!)
+    if (rig.hairSidesInHead) {
+      if (L.hair_left) {
+        ctx.save();
+        drawSwayMesh(ctx, L.hair_left, {
+          slices: 20,
+          swayX: this.hairLeftSway.v,
+          swayY: (breathSlow * 3.6 - gust * 2.8) * leftSwayY,
+          waveAmp: leftWave * (0.75 + 0.3 * gust),
+          wavePhase: this.time * 1.9 + 0.9,
+          power: phys.leftPower != null ? phys.leftPower : 2.1,
+          anchorTop: true,
+        });
+        ctx.restore();
+      }
+      if (L.hair_right) {
+        ctx.save();
+        drawSwayMesh(ctx, L.hair_right, {
+          slices: 20,
+          swayX: this.hairRightSway.v,
+          swayY: (breathSlow * 3.4 - gust * 2.6) * rightSwayY,
+          waveAmp: rightWave * (0.75 + 0.3 * gust),
+          wavePhase: this.time * 1.85 + 2.25,
+          power: phys.rightPower != null ? phys.rightPower : 2.1,
+          anchorTop: true,
+        });
+        ctx.restore();
+      }
     }
 
     // Foreground headwear / ornament (headband, hat brim + gripping hand, mobcap + moon crest)
