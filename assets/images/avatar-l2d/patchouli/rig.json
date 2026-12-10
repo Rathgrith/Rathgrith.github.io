@@ -1,6 +1,6 @@
 {
   "character": "patchouli",
-  "version": 26,
+  "version": 30,
   "canvas": 800,
   "exportSize": 640,
   "hairRightInHead": false,
@@ -210,10 +210,10 @@
     "head_base": {
       "file": "head-base.webp",
       "x": 100,
-      "y": 85,
+      "y": 95,
       "w": 545,
-      "h": 525,
-      "bytes": 28252
+      "h": 515,
+      "bytes": 27850
     },
     "eye_sclera_left": {
       "file": "eye-sclera-left.webp",
@@ -347,9 +347,8 @@
       "file": "headband.webp",
       "x": -60,
       "y": -60,
-      "w": 920,
-      "h": 440,
-      "bytes": 51038
+      "w": 870,
+      "h": 385
     },
     "iris_highlight_left": {
       "file": "iris-highlight-left.webp",
