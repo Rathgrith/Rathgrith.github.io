@@ -25,7 +25,7 @@ The published site needs no Node. Node + Playwright + Chrome are only used by th
 | `_layouts/`, `_includes/` | Page shell; reusable widgets live in `_includes/components/` |
 | `assets/css/` | One file per area: `theme` (palettes) → `base` → `site` … → `motion` |
 | `assets/js/site/` | Navigation, page transitions, options menu, previews, gallery |
-| `assets/js/companion/` | The FM radio and its page dock; catalog in `companion/data/` |
+| `assets/js/radio/` | The FM radio receiver, its page dock and catalog |
 | `assets/js/weather/` | Weather widget, map samples and the Japanese calendar |
 | `assets/js/danmaku/` | Deterministic score-attack engine, patterns, renderers, audio |
 | `assets/images/` | Pixel icons, character portraits, sprites, scene paintings |

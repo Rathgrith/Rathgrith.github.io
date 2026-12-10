@@ -11,6 +11,15 @@ async function checkPortrait(page, id) {
   assert.equal(await portrait.count(), 1);
   const expected = new URL("images/avatars/" + id + "-portrait.png", base).href;
   await portrait.scrollIntoViewIfNeeded();
+  // A soft navigation's cross-fade overlays the page until it settles.
+  await portrait.evaluate((link) => new Promise((resolve) => {
+    (function probe() {
+      const rect = link.getBoundingClientRect();
+      const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      if (top && link.contains(top)) resolve();
+      else requestAnimationFrame(probe);
+    })();
+  }));
   const hit = await portrait.evaluate(async (link) => {
     await link.querySelector("img").decode();
     const rect = link.getBoundingClientRect();
@@ -255,7 +264,8 @@ const galleryMembership = (groups) => groups.map((items) => [...items].sort());
     );
     await page.screenshot({ path: out + "/gallery-viewer-mobile.png" });
     await page.keyboard.press("Escape");
-    assert.equal(await page.locator("#gallery-modal").isVisible(), false);
+    // Escape plays the viewer's short exit before it hides.
+    await page.locator("#gallery-modal").waitFor({ state: "hidden", timeout: 2000 });
     await page.locator('[data-classic-page="home"]').click();
     await page.waitForURL(base);
     await checkPortrait(page, "patchouli");

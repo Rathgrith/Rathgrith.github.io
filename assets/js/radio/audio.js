@@ -135,7 +135,7 @@
             ? Number(selection.startSeconds) || 0
             : 0;
         cueSeeking = false;
-        var track = window.CompanionRadioTracks.find(function (entry) {
+        var track = window.RadioTracks.find(function (entry) {
           return entry.id === id && entry.src;
         });
         if (!track) {
@@ -169,5 +169,5 @@
     }, 0);
     return api;
   }
-  window.CompanionRadioAudio = { Player: Player };
+  window.RadioAudio = { Player: Player };
 })();

@@ -961,7 +961,7 @@
       { threshold: [0, 0.3] }
     ).observe(canvas);
   }
-  window.CompanionDanmaku = {
+  window.DanmakuArcade = {
     mount: mount,
     open: open,
     close: close,

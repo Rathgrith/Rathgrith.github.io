@@ -89,14 +89,15 @@ fade-outs and isolated loud transients while leaving substantial music to play.
 
 Six vocal recordings retain their owner-supplied UTF-8 `.lrc` files. The two
 instrumentals have `instrumental: true` and an empty `lyrics` URL; they do not
-request a nonexistent LRC. Browser-local lyric imports still take priority.
+request a nonexistent LRC.
 
 The local インスタントブルー and 斑にマーガレット recordings have longer MV
 presentations. Fall in the Dark and the Halozy recording also differ slightly
-in container/video timing. PV uses its own lyric key and optional LRC import:
-the local recording's lyrics and cue times must not be copied blindly to it.
+in container/video timing. The site plays only the local recordings; the
+video links in the catalog are credits, and the local recording's lyrics and
+cue times must not be copied blindly to a video version.
 The local files exclude the Fall in the Dark remix and miscalc off-vocal version.
 
-RADIO and PV share these eight selections. The receiver starts silent and only
-loads audio/video after playback is requested. Battle music remains independent;
+The receiver starts silent and only loads audio after playback is
+requested. Battle music remains independent;
 its [dBu provenance and beat analysis](../danmaku/README.md) are separate.

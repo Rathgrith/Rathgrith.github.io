@@ -200,5 +200,5 @@
       },
     };
   }
-  window.CompanionRadioSignal = { create: create };
+  window.RadioSignal = { create: create };
 })();

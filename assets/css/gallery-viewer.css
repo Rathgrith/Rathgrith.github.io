@@ -54,7 +54,7 @@
 .gallery-modal__title {
   min-width: 0;
   color: #fff;
-  font: 17px/1.1 var(--classic-font);
+  font: 16px/1.1 var(--classic-font);
 }
 .gallery-modal__title::before {
   content: "";
@@ -123,7 +123,7 @@
   background: var(--classic-document);
   box-shadow: 2px 2px 0 #0005;
   color: var(--text-muted);
-  font: 14px/1.4 var(--classic-font);
+  font: 13px/1.4 var(--classic-font);
   pointer-events: none;
 }
 .gallery-modal__feedback:has(.classic-photo-status:empty),
@@ -171,7 +171,7 @@
   border-color: var(--classic-edge-dark) var(--classic-edge-light)
     var(--classic-edge-light) var(--classic-edge-dark);
   background: var(--classic-document);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.35;
 }
 .gallery-modal__meta-text {
@@ -189,14 +189,14 @@
 .gallery-modal__actions a {
   padding: 2px;
   color: var(--classic-accent);
-  font: 14px/1.35 var(--classic-font);
+  font: 13px/1.35 var(--classic-font);
   text-underline-offset: 2px;
 }
 .gallery-modal__counter {
   padding-inline-end: 10px;
   border-inline-end: 1px solid var(--border);
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
@@ -270,7 +270,7 @@
   width: 44px;
   height: 40px;
   padding: 0;
-  font-size: 17px;
+  font-size: 16px;
 }
 .gallery-modal__nav i,
 .gallery-modal__nav i::before {
@@ -372,7 +372,7 @@
     height: 44px;
   }
   .gallery-modal__meta {
-    font-size: 14px;
+    font-size: 13px;
     column-gap: 8px;
   }
   .gallery-modal__counter {

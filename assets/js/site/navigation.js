@@ -40,6 +40,8 @@
     identityWatch = null;
     var strip = document.querySelector("[data-mobile-page-index]");
     if (!strip || !strip.querySelector(".classic-mobile-identity") || !window.IntersectionObserver) return;
+    var portraits = strip.querySelector("template[data-identity-portraits]");
+    if (portraits) portraits.replaceWith(portraits.content);
     // Stuck at its 8px inset, the strip pokes above a root inset by 9px.
     identityWatch = new IntersectionObserver(function (entries) {
       var entry = entries[entries.length - 1];

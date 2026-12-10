@@ -21,7 +21,7 @@
   background: var(--classic-chrome);
   color: var(--text-muted);
   box-shadow: var(--classic-bevel-raised);
-  font-size: 14px;
+  font-size: 13px;
 }
 .site-options-fab__trigger:is(:hover, :focus-visible) {
   color: var(--classic-accent);
@@ -61,7 +61,7 @@
   padding: 3px 8px;
   color: #fff;
   background: linear-gradient(90deg, var(--classic-title), var(--classic-title-end));
-  font-size: 14px;
+  font-size: 13px;
 }
 .site-options-fab__action {
   display: flex;
@@ -75,7 +75,7 @@
     linear-gradient(90deg, var(--classic-panel) 0 39px, var(--classic-edge-mid) 39px 40px,
       var(--classic-document) 40px);
   text-align: left;
-  font-size: 16px;
+  font-size: 15px;
 }
 .site-options-fab__action:hover,
 .site-options-fab__action:focus-visible {

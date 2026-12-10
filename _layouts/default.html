@@ -29,9 +29,14 @@
         {%- if page.author_profile -%}
         {%- comment -%} Phones keep who this is in the sticky strip above the section links. {%- endcomment -%}
         <div class="classic-mobile-identity" aria-hidden="true">
+          {%- comment -%} The strip only shows once it sticks (site/navigation.js),
+               which also unpacks these thumbnails, so script-free reading
+               downloads none of them. {%- endcomment -%}
+          <template data-identity-portraits>
           {%- for character in site.data.characters -%}
           <img data-identity-character="{{ character.id }}" src="{{ character.portrait_preview | append: '-160.webp' | relative_url }}" alt="" width="36" height="36" loading="lazy" decoding="async">
           {%- endfor -%}
+          </template>
           <span><strong>{{ site.author.name | escape }}</strong>{% if site.author.role %}<small>{{ site.author.role | escape }}</small>{% endif %}</span>
         </div>
         {%- endif -%}

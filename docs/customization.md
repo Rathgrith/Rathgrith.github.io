@@ -52,7 +52,7 @@ For a 30-day view, open the provider’s statistics report and select **Last 30 
 | Gallery introduction and page structure | `assets/gallery.html` |
 | Theme colors, wallpaper and fonts | `assets/css/theme.css` |
 | Component styles and responsive behavior | See [style ownership](architecture.md#style-ownership) |
-| Radio catalog, LRC metadata and cue points | `assets/js/companion/data/radio-catalog.js` |
+| Radio catalog, LRC metadata and cue points | `assets/js/radio/catalog.js` |
 | Battle music timing and spell phases | `assets/js/danmaku/score.js` (see [game guide](danmaku.md)) |
 
 Header items accept `title`, `url`, optional `icon` (a filename in `assets/images/icons/16/`), and optional `page` for current-page highlighting. `apps` entries (`title`, `open`: `arcade` or `weather`, `icon`) appear as desktop icons and Start menu items that open the app windows. The section index uses the `main` entries with `/#section-id` URLs; those IDs must exist in the homepage content.

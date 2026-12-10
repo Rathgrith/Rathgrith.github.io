@@ -43,7 +43,7 @@
       host.textContent = "少女祈祷中…";
       return load().then(function () {
         host.textContent = "";
-        window.CompanionDanmaku.mount(host, {
+        window.DanmakuArcade.mount(host, {
           character: function () {
             return window.SiteCharacterTheme ? window.SiteCharacterTheme.selected() : "alice";
           },
@@ -59,10 +59,10 @@
       });
     },
     open: function () {
-      window.CompanionDanmaku.open();
+      window.DanmakuArcade.open();
     },
     close: function () {
-      if (window.CompanionDanmaku) window.CompanionDanmaku.close();
+      if (window.DanmakuArcade) window.DanmakuArcade.close();
     },
   });
 })();

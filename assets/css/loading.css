@@ -53,7 +53,7 @@
 .home-loading-screen.is-visible { display: grid; }
 .home-loading-screen.is-hidden { opacity: 0; visibility: hidden; }
 .home-loading-screen .prayer-loader { --pitch: 10px; --count: 20; gap: 12px; }
-.home-loading-screen .prayer-loader__label { font-size: 16px; }
+.home-loading-screen .prayer-loader__label { font-size: 15px; }
 
 .no-js .home-loading-screen { display: none; }
 

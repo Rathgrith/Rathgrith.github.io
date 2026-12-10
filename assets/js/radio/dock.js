@@ -3,13 +3,13 @@
    the arcade and weather windows. One dock outlives soft navigation,
    so a playing station keeps playing from page to page. */
 (function () {
-  if (!window.CompanionBGM) return;
+  if (!window.RadioReceiver) return;
   var dock = document.createElement("section");
   dock.className = "classic-radio-dock";
   dock.id = "site-radio";
   dock.lang = "ja";
   dock.setAttribute("aria-label", "幻想郷ラジオ");
-  var radio = window.CompanionBGM.mount(dock, { inline: true });
+  var radio = window.RadioReceiver.mount(dock);
   // The arcade and the weather share the control row as two buttons that
   // open their windows (site/float-window.js).
   var links = document.createElement("div");

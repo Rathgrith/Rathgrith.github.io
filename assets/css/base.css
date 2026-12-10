@@ -74,16 +74,16 @@ h6 {
   line-height: 1.3;
 }
 h1 {
-  font-size: 28px;
+  font-size: 26px;
 }
 h2,
 h3 {
-  font-size: 22px;
+  font-size: 20px;
 }
 h4,
 h5,
 h6 {
-  font-size: 18px;
+  font-size: 16px;
 }
 p {
   margin: 0 0 16px;
@@ -95,7 +95,7 @@ ol {
 small,
 .small,
 .classic-small {
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
 }
 strong,
@@ -196,7 +196,7 @@ pre {
   min-width: 0;
 }
 .classic-rail-heading {
-  font-size: 16px;
+  font-size: 15px;
   margin: 22px 0 10px;
 }
 .classic-contact-icon {

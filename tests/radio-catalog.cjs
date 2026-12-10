@@ -7,7 +7,7 @@ const { createHash } = require("node:crypto");
 const root = path.resolve(__dirname, "..");
 const folder = path.join(root, "assets/music/radio");
 const source = fs.readFileSync(
-  path.join(root, "assets/js/companion/data/radio-catalog.js"),
+  path.join(root, "assets/js/radio/catalog.js"),
   "utf8"
 );
 function catalog(audioBase) {
@@ -18,7 +18,7 @@ function catalog(audioBase) {
     document: { currentScript: { dataset: { audioBase } } },
   };
   vm.runInNewContext(source, context);
-  return context.window.CompanionRadioTracks;
+  return context.window.RadioTracks;
 }
 // The shipped files use MPEG-1 Layer III. Count their actual frame samples;
 // this also catches truncated uploads without relying on optional ID3 tags.

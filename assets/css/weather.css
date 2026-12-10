@@ -71,7 +71,7 @@
   border-bottom: 1px solid #394e443d;
 }
 .weather-terminal__station > span:first-child {
-  font-size: 14px;
+  font-size: 13px;
 }
 .weather-terminal__station > span:last-child {
   font: 10px/1.8 monospace;
@@ -190,7 +190,7 @@
 }
 .weather-dial__temperature {
   font:
-    30px/1.1 "W95FA",
+    28px/1.1 "W95FA",
     monospace;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -243,7 +243,7 @@
 .weather-terminal__metrics dd {
   margin: 2px 0;
   color: var(--vn-ink);
-  font-size: 14px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -442,7 +442,7 @@
 }
 .weather-dial__button > span {
   font:
-    16px/1 "W95FA",
+    15px/1 "W95FA",
     sans-serif;
   vertical-align: -1px;
 }
@@ -506,7 +506,7 @@
     padding-right: 16px;
   }
   .weather-dial__temperature {
-    font-size: 42px;
+    font-size: 39px;
   }
   .weather-trend__plot {
     height: 60px;
@@ -573,7 +573,7 @@
   border: 1px solid var(--classic-edge-mid);
   color: var(--classic-accent);
   background: var(--classic-chrome);
-  font: bold 15px/1 ui-monospace, monospace;
+  font: bold 14px/1 ui-monospace, monospace;
 }
 .atlas-zoom__controls button:hover:not(:disabled),
 #site-weather .atlas-zoom__controls button:hover:not(:disabled) {

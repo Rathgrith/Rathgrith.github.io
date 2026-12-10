@@ -84,7 +84,8 @@ async function check(browser, action) {
 
     if (action === "resume" || action === "retry") {
       if (action === "retry") {
-        const retry = page.getByRole("button", {name:"BGM を再試行"});
+        // The button reads "BGM：再試行"; its title spells the action out.
+        const retry = page.locator("[data-danmaku-music][title=\"BGM を再試行\"]");
         await retry.waitFor();
         assert.match(await page.getByRole("status").textContent(), /再試行/);
         // Keep the actual frame updates running across the resume throttle.
@@ -125,7 +126,7 @@ async function check(browser, action) {
         }, source);
       }
       assert.equal(await music.getAttribute("aria-pressed"), "true");
-      assert.equal(await music.getAttribute("aria-label"), "BGM を切る");
+      assert.equal(await music.getAttribute("title"), "BGM を切る");
     } else {
       if (action === "disable") await music.click();
       else await page.evaluate(() => {

@@ -57,7 +57,9 @@ let browser, server;
     {
       cwd: root,
       encoding: "utf8",
-      env: { ...process.env, LANG: "en_US.UTF-8", LC_ALL: "en_US.UTF-8" },
+      // Jekyll/Sass need a UTF-8 locale; Linux ships C.UTF-8, macOS en_US.UTF-8.
+      env: { ...process.env, ...(process.platform === "darwin"
+        ? { LANG: "en_US.UTF-8", LC_ALL: "en_US.UTF-8" } : { LANG: "C.UTF-8", LC_ALL: "C.UTF-8" }) },
     }
   );
   assert.equal(build.status, 0, build.stdout + build.stderr);

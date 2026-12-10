@@ -116,5 +116,5 @@
       : new URL(track.slug + ".lrc", base).href;
     track.url = "https://www.youtube.com/watch?v=" + track.videoId;
   });
-  root.CompanionRadioTracks = tracks;
+  root.RadioTracks = tracks;
 })(window);
