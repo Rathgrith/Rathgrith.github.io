@@ -10,7 +10,9 @@
      place   the profile's location line
      links   the profile's link toolbar (the desktop icons keep the links)
    Only then, on very short windows or at high zoom, does the portrait shrink
-   (to no less than 128px). The name, the page navigation and the radio
+   (to no less than 128px). A fitted rail never shows a scrollbar
+   (data-rail-fit="fit"): one appearing for a frame while content changes
+   would narrow the whole rail. The name, the page navigation and the radio
    controls never fold. Folds are listed in the rail's data-rail-fold. Without
    script, or if a rail still cannot fit, it scrolls. */
 (function () {
@@ -26,7 +28,11 @@
   function fit(rail) {
     rail.removeAttribute("data-rail-fold");
     rail.style.removeProperty("--rail-portrait");
-    if (!desktop.matches || getComputedStyle(rail).position !== "sticky") return;
+    if (!desktop.matches || getComputedStyle(rail).position !== "sticky") {
+      rail.removeAttribute("data-rail-fit");
+      return;
+    }
+    rail.setAttribute("data-rail-fit", "fit");
     var folds = [];
     for (var i = 0; i < LADDER.length && overflow(rail); i += 1) {
       folds.push(LADDER[i]);
@@ -45,6 +51,7 @@
         rail.style.setProperty("--rail-portrait", target + "px");
       }
     }
+    if (overflow(rail)) rail.setAttribute("data-rail-fit", "scroll");
   }
   function fitAll() {
     pending = 0;

@@ -29,10 +29,14 @@ const runtime = /pixi|live2d-loader|cubism|model3\.json|danmaku\/(?!window\.js)|
           need: element.scrollHeight,
           room: element.clientHeight,
           portrait: element.querySelector(".author__avatar").getBoundingClientRect().width,
+          mode: element.getAttribute("data-rail-fit"),
+          overflowY: getComputedStyle(element).overflowY,
           nav: [...element.querySelectorAll(".classic-page-index, .classic-year-navigation")]
             .some((nav) => nav.getClientRects().length && nav.querySelectorAll("a").length),
         }));
         assert(fit.need <= fit.room + 1, `${where}: the rail fits without a scrollbar ${JSON.stringify(fit)}`);
+        // A fitted rail shows no scrollbar, which would narrow it while content changes.
+        assert(fit.mode === "fit" && fit.overflowY === "hidden", `${where}: the fitted rail hides its scrollbar ${JSON.stringify(fit)}`);
         // Navigation never folds away; the portrait gives way a little first.
         assert(fit.nav, `${where}: the page's navigation stays on the rail`);
         assert(fit.portrait >= 200, `${where}: the portrait keeps most of its size`);

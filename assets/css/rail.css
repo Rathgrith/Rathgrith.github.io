@@ -75,6 +75,11 @@
     overscroll-behavior: contain;
     scrollbar-width: thin;
   }
+  /* A rail that site/rail-fit.js fits never flashes a scrollbar (which would
+     narrow it for a frame while its content changes); it scrolls only when
+     folding cannot make it fit. */
+  .classic-pinned-rail[data-rail-fit="fit"],
+  .home-page .classic-profile-rail[data-rail-fit="fit"] { overflow-y: hidden; }
   .home-page .classic-profile-rail > .classic-pinned-rail {
     position: static;
     max-height: none;
