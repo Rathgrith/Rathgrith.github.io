@@ -28,6 +28,9 @@ shared_scripts:
 site_scripts:
   - path: "/assets/js/site/panel-motion.js"
   - path: "/assets/js/site/float-window.js"
+  - path: "/assets/js/site/ascii-motion.js"
+  - path: "/assets/js/site/wallpaper-motion.js"
+  - path: "/assets/js/site/rail-fit.js"
   - path: "/assets/js/site/home-loading.js"
     feature: "home_loading"
   - path: "/assets/js/site/visitor-map.js"

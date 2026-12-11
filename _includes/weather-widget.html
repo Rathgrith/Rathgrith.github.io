@@ -76,52 +76,59 @@
     </symbol>
   </svg>
 
-  <div class="weather-terminal__header"><span>広域気象端末</span><span class="weather-terminal__signal" data-weather-signal>受信待機</span></div>
-  <div class="weather-terminal__lcd">
-    <div class="weather-terminal__face">
-      <div class="weather-terminal__station"><span data-weather-location>ウェスト・ミッドランズ</span><span data-weather-coordinates>52.49°N / 1.89°W</span></div>
-      <div class="weather-terminal__overview">
-        <div class="weather-terminal__reading">
-          <div class="weather-terminal__condition"><svg class="weather-dial__icon" viewBox="0 0 24 24" aria-hidden="true"><use data-weather-icon-use href="#weather-icon-observe"></use></svg><span data-weather-name>観測待ち</span></div>
-          <strong class="weather-dial__temperature" data-weather-temperature>--°C</strong>
-          <span class="weather-terminal__range" data-weather-range>-- / --</span>
-          <div class="weather-terminal__observed"><span>観測</span><time data-weather-time>--:--</time></div>
-        </div>
-        {% include components/weather-map.html launch=true %}
+  <header class="weather-station">
+    <span class="weather-station__name" data-weather-location>ウェスト・ミッドランズ</span>
+    <span class="weather-station__coords" data-weather-coordinates>52.49°N / 1.89°W</span>
+    <span class="weather-terminal__signal" data-weather-signal>受信待機</span>
+  </header>
+  <div class="weather-terminal__overview">
+    <section class="weather-terminal__reading classic-groupbox" aria-label="現在の天気">
+      <h3 class="classic-groupbox__legend">現在</h3>
+      <div class="weather-now">
+        <svg class="weather-dial__icon" viewBox="0 0 24 24" aria-hidden="true"><use data-weather-icon-use href="#weather-icon-observe"></use></svg>
+        <strong class="weather-dial__temperature" data-weather-temperature>--°C</strong>
       </div>
-      <div class="weather-dial__description" data-weather-description>空模様を観測しています</div>
-    </div>
+      <div class="weather-terminal__condition" data-weather-name>観測待ち</div>
+      <div class="weather-terminal__observed"><span class="weather-terminal__range" data-weather-range>-- / --</span><span>観測 <time data-weather-time>--:--</time></span></div>
+      <p class="weather-dial__description" data-weather-description>空模様を観測しています</p>
+    </section>
     <dl class="weather-terminal__metrics">
       <div><dt>湿度</dt><dd><span data-weather-humidity>--%</span><meter data-weather-humidity-meter min="0" max="100" value="0" aria-label="湿度" hidden></meter></dd></div>
       <div><dt>雲量</dt><dd><span data-weather-cloud>--%</span><meter data-weather-cloud-meter min="0" max="100" value="0" aria-label="雲量" hidden></meter></dd></div>
       <div><dt>風速</dt><dd><span data-weather-wind>--</span><small data-weather-direction>--</small></dd></div>
       <div><dt>気圧</dt><dd><span data-weather-pressure>--</span><small>hPa</small></dd></div>
     </dl>
-    <figure class="weather-trend">
-      <figcaption><span>24時間予報</span><span class="weather-trend__key"><i class="weather-trend__line-key" aria-hidden="true"></i>気温 <i class="weather-trend__bar-key" aria-hidden="true"></i>降水確率</span></figcaption>
-      <div class="weather-trend__plot">
-        <svg viewBox="0 0 360 100" preserveAspectRatio="none" data-weather-chart role="img" aria-label="予報データを待っています" hidden>
-          <path class="weather-trend__grid" d="M0 16H360M0 40H360M0 64H360M0 96H360M90 0V100M180 0V100M270 0V100"/>
-          <path class="weather-trend__rain" data-weather-chart-rain/>
-          <path class="weather-trend__temperature" data-weather-chart-temperature/>
-        </svg>
-        <span class="weather-trend__empty" data-weather-chart-empty>予報を受信中…</span>
-      </div>
-      <div class="weather-trend__axis"><span data-weather-chart-start>--:--</span><span data-weather-chart-range>--</span><span data-weather-chart-end>--:--</span></div>
-    </figure>
+    <section class="weather-calendar classic-groupbox" aria-label="暦の詳細">
+      <header><span class="classic-groupbox__legend">暦</span><time data-weather-calendar-time aria-label="端末時刻" title="端末時刻">--:--</time></header>
+      <dl>
+        <div><dt>新暦</dt><dd data-weather-calendar-gregorian>--</dd></div>
+        <div><dt>旧暦</dt><dd data-weather-calendar-kyureki>--</dd></div>
+        <div class="weather-calendar__gensokyo"><dt>幻想郷</dt><dd><span data-weather-calendar-gensokyo>--</span><small data-weather-calendar-attributes></small></dd></div>
+      </dl>
+    </section>
+    <section class="weather-atlas classic-groupbox" aria-label="観測地図">
+      <h3 class="classic-groupbox__legend">観測地図</h3>
+      {% include components/weather-map.html launch=true %}
+    </section>
   </div>
-  <section class="weather-calendar" aria-label="暦の詳細">
-    <header><span>暦</span><time data-weather-calendar-time aria-label="端末時刻" title="端末時刻">--:--</time></header>
-    <dl>
-      <div><dt>新暦</dt><dd data-weather-calendar-gregorian>--</dd></div>
-      <div><dt>旧暦</dt><dd data-weather-calendar-kyureki>--</dd></div>
-      <div class="weather-calendar__gensokyo"><dt>幻想郷</dt><dd><span data-weather-calendar-gensokyo>--</span><small data-weather-calendar-attributes></small></dd></div>
-    </dl>
-  </section>
-  <div class="weather-dial__actions" role="group" aria-label="天気の操作">
-    <button class="weather-dial__button" type="button" data-weather-action="refresh"><span aria-hidden="true">↻</span> 再観測</button>
-    <button class="weather-dial__button" type="button" data-weather-action="locate" aria-label="現在地を使う"><span aria-hidden="true">⌖</span> 現在地</button>
-  </div>
+  <figure class="weather-trend classic-groupbox">
+    <figcaption><span class="classic-groupbox__legend">24時間予報</span><span class="weather-trend__key"><i class="weather-trend__line-key" aria-hidden="true"></i>気温 <i class="weather-trend__bar-key" aria-hidden="true"></i>降水確率</span></figcaption>
+    <div class="weather-trend__plot">
+      <svg viewBox="0 0 360 100" preserveAspectRatio="none" data-weather-chart role="img" aria-label="予報データを待っています" hidden>
+        <path class="weather-trend__grid" d="M0 16H360M0 40H360M0 64H360M0 96H360M90 0V100M180 0V100M270 0V100"/>
+        <path class="weather-trend__rain" data-weather-chart-rain/>
+        <path class="weather-trend__temperature" data-weather-chart-temperature/>
+      </svg>
+      <span class="weather-trend__empty" data-weather-chart-empty>予報を受信中…</span>
+    </div>
+    <div class="weather-trend__axis"><span data-weather-chart-start>--:--</span><span data-weather-chart-range>--</span><span data-weather-chart-end>--:--</span></div>
+  </figure>
   <p class="weather-dial__status" data-weather-status aria-live="polite" hidden></p>
-  <footer class="weather-dial__footer"><span>地点予報</span><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo ↗</a></footer>
+  <div class="weather-bar">
+    <div class="weather-dial__actions" role="group" aria-label="天気の操作">
+      <button class="weather-dial__button" type="button" data-weather-action="refresh"><span aria-hidden="true">↻</span> 再観測</button>
+      <button class="weather-dial__button" type="button" data-weather-action="locate" aria-label="現在地を使う"><span aria-hidden="true">⌖</span> 現在地</button>
+    </div>
+    <footer class="weather-dial__footer"><span>地点予報</span><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo ↗</a></footer>
+  </div>
 </section>

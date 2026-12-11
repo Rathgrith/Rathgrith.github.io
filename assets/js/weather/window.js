@@ -6,9 +6,11 @@
   window.SiteFloatWindow.register("weather", {
     title: "天気観測",
     icon: window.SiteAssets.url("/assets/images/icons/16/weather.svg"),
+    // Landscape: the reading beside a large map; the height fits the content.
     size: function (width, height) {
-      return { width: Math.min(520, width - 16), height: Math.min(720, height - 24) };
+      return { width: Math.min(780, width - 16), height: Math.min(600, height - 24) };
     },
+    fit: true,
     mount: function (body) {
       var host = document.createElement("div");
       host.id = "site-weather";

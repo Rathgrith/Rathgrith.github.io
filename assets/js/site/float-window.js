@@ -4,7 +4,9 @@
    title bar, resizes from its corner, maximizes over the desktop and closes;
    the last one touched stays in front. Phones show a window full screen.
    Windows live outside #main, so they outlive soft navigation. Apps register
-   with SiteFloatWindow.register(id, app) before or after this script runs. */
+   with SiteFloatWindow.register(id, app) before or after this script runs.
+   An app with fit: true gets a window as tall as its content (up to the
+   space above the taskbar), refitted whenever that content changes height. */
 (function () {
   var apps = {};
   var windows = {};
@@ -53,6 +55,18 @@
     win.style.height = height + "px";
     place(win, (innerWidth - width) / 2, Math.max(8, (floor() - height) / 2));
   }
+  // Height to the content: the window's own chrome plus the app's height.
+  function fit(win, centre) {
+    var app = apps[win.dataset.floatWindow];
+    if (!app || !app.fit || win.hidden || win.classList.contains("is-maximized") || compact.matches) return;
+    var body = win.querySelector("[data-float-body]");
+    var content = body.firstElementChild;
+    if (!content) return;
+    var height = Math.min(win.offsetHeight - body.clientHeight + content.offsetHeight, floor() - 16);
+    if (Math.abs(height - win.offsetHeight) >= 1) win.style.height = Math.ceil(height) + "px";
+    var top = centre ? (floor() - height) / 2 : Math.min(win.offsetTop, floor() - height - 8);
+    place(win, win.offsetLeft, Math.max(8, top));
+  }
   function setMaximized(win, value) {
     win.classList.toggle("is-maximized", value);
     var button = win.querySelector("[data-float-maximize]");
@@ -60,7 +74,10 @@
     button.title = value ? "元のサイズに戻す" : "最大化";
     button.setAttribute("aria-label", button.title);
     button.setAttribute("aria-pressed", String(value));
-    if (!value) place(win, win.offsetLeft, win.offsetTop);
+    if (!value) {
+      place(win, win.offsetLeft, win.offsetTop);
+      fit(win, false);
+    }
     win.dispatchEvent(new Event("float-resize"));
   }
 
@@ -150,6 +167,11 @@
     win.dataset.mounted = "true";
     return ready.then(function () {
       if (win.hidden) return;
+      if (app.fit) {
+        if (first && window.ResizeObserver && body.firstElementChild)
+          new ResizeObserver(function () { fit(win, false); }).observe(body.firstElementChild);
+        fit(win, first);
+      }
       if (app.open) app.open(body, win);
       if (!win.contains(document.activeElement))
         win.querySelector("[data-float-close]").focus({ preventScroll: true });
@@ -197,12 +219,18 @@
     document.documentElement.style.setProperty("--float-taskbar", taskbarHeight() + "px");
     Object.keys(windows).forEach(function (id) {
       var win = windows[id];
-      if (!win.hidden) place(win, win.offsetLeft, win.offsetTop);
+      if (!win.hidden) {
+        place(win, win.offsetLeft, win.offsetTop);
+        fit(win, false);
+      }
     });
   });
   compact.addEventListener("change", function () {
     Object.keys(windows).forEach(function (id) {
-      if (!windows[id].hidden) placeCentred(windows[id], apps[id]);
+      if (!windows[id].hidden) {
+        placeCentred(windows[id], apps[id]);
+        fit(windows[id], true);
+      }
     });
   });
 

@@ -205,31 +205,31 @@
   }
 }
 
-/* Short desktops keep the rail whole without shrinking the portrait or the
-   tuner: up to 920px tall the Gallery's collections leave the rail (its
-   headings remain), up to 880px the homepage's index (the tabs and the
-   document keep the sections); up to 800px the
-   tuner folds its lyric line, and up to 760px its dial scale (the needle
-   stays on the meter). */
-@media (min-width: 1000px) and (max-height: 920px) {
-  .classic-gallery-rail .classic-year-navigation { display: none; }
-}
-@media (min-width: 1000px) and (max-height: 880px) {
-  .home-page .classic-profile-rail .classic-page-index { display: none; }
-}
-@media (min-width: 1000px) and (max-height: 820px) {
-  .classic-pinned-rail,
-  .home-page .classic-profile-rail {
+/* Folds (site/rail-fit.js): a pinned rail lists in data-rail-fold the parts
+   it has folded to fit the window's height, least important first; the
+   portrait shrinks only as a last resort. */
+@media (min-width: 1000px) {
+  [data-rail-fold~="count"] .classic-year-navigation .classic-small,
+  [data-rail-fold~="count"] .classic-collection-count { display: none; }
+  [data-rail-fold~="compact"] :is(.classic-page-index, .classic-year-navigation) { padding: 11px 5px 4px; }
+  [data-rail-fold~="compact"] .classic-rail-panel :is(.classic-page-index, .classic-year-navigation) a { min-height: 21px; padding-block: 0; }
+  [data-rail-fold~="compact"] .classic-year-navigation { --rail-columns: 2; }
+  [data-rail-fold~="lyric"] #site-radio .radio-tuner__lyric { display: none; }
+  [data-rail-fold~="dial"] #site-radio .radio-tuner__dial { display: none; }
+  [data-rail-fold~="dial"] #site-radio .radio-tuner__needle { top: -1px; bottom: -1px; }
+  .classic-pinned-rail[data-rail-fold~="tight"],
+  .home-page .classic-profile-rail[data-rail-fold~="tight"] {
     top: calc(var(--desk-top) + 4px);
+    gap: 8px;
     max-height: calc(100dvh - var(--desk-top) - var(--desk-bottom) - 8px);
   }
-}
-@media (min-width: 1000px) and (max-height: 800px) {
-  #site-radio .radio-tuner__lyric { display: none; }
-}
-@media (min-width: 1000px) and (max-height: 760px) {
-  #site-radio .radio-tuner__dial { display: none; }
-  #site-radio .radio-tuner__needle { top: -1px; bottom: -1px; }
-  .classic-rail-panel { gap: 8px; padding: 11px 7px 6px; }
-  #site-radio .radio-tuner { gap: 2px; }
+  [data-rail-fold~="tight"] .classic-rail-panel { gap: 8px; padding: 11px 7px 6px; }
+  [data-rail-fold~="tight"] #site-radio .radio-tuner { gap: 2px; }
+  [data-rail-fold~="tight"] .profile_box { padding-block: 8px; }
+  [data-rail-fold~="place"] .profile_box .author__location { display: none; }
+  [data-rail-fold~="links"] .profile_box .author__urls-wrapper { display: none; }
+  [data-rail-fold~="portrait"] .profile_box .author__avatar {
+    max-width: var(--rail-portrait, 260px);
+    margin-inline: auto;
+  }
 }

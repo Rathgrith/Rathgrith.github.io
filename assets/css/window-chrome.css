@@ -560,12 +560,6 @@ html {
   html.classic-root::-webkit-scrollbar-button:active { box-shadow: var(--w98-sunken); }
 }
 
-/* The status bar is a tall-screen nicety; laptops keep that height for the
-   page, and the bar folds down to the window's bottom edge. */
-@media (min-width: 1000px) and (max-height: 959px) {
-  .classic-site .classic-statusbar { padding: 0; }
-  .classic-site .classic-statusbar > span { display: none; }
-}
 @media (min-width: 1000px) and (max-height: 930px) {
   html { --desk-gap: 8px; }
 }
@@ -611,6 +605,26 @@ html {
     pointer-events: none;
   }
 }
+/* The portrait and its motion overlay (site/wallpaper-motion.js) share one
+   grid cell and one character grid. */
+.classic-ascii-portraits > * { grid-area: 1 / 1; }
+.classic-ascii-portrait,
+.classic-ascii-fx {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  font: 11px/1.2 "Courier New", ui-monospace, monospace;
+  letter-spacing: 0;
+  white-space: pre;
+}
+.classic-ascii-fx {
+  color: color-mix(in srgb, var(--classic-accent) 35%, #fff);
+  opacity: .9;
+  text-shadow: 0 0 6px var(--classic-accent), 0 0 1px #fff;
+  pointer-events: none;
+}
 .classic-ascii-portrait {
   display: none;
   margin: 0;
@@ -630,7 +644,7 @@ html[data-live2d-character="alice"] [data-ascii-character="alice"],
 html[data-live2d-character="marisa"] [data-ascii-character="marisa"],
 html[data-live2d-character="patchouli"] [data-ascii-character="patchouli"] { display: block; }
 @media (max-width: 999px) {
-  .classic-ascii-portrait { font-size: min(9px, 1.5vw); }
+  :is(.classic-ascii-portrait, .classic-ascii-fx) { font-size: min(9px, 1.5vw); }
 }
 @media print {
   .classic-ascii-portraits { display: none !important; }

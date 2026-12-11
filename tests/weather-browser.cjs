@@ -436,11 +436,13 @@ async function terminalCase(
         })
       );
     assert.equal(calendarCells.length, 3);
+    // A wide window sets the calendar beside the map as three rows; a narrow
+    // one sets the three dates in one line.
+    const ys = calendarCells.map((cell) => cell.y);
     assert(
-      Math.max(...calendarCells.map((cell) => cell.y)) -
-        Math.min(...calendarCells.map((cell) => cell.y)) <
-        1,
-      "all three calendar dates share one line"
+      Math.max(...ys) - Math.min(...ys) < 1 ||
+        ys.every((y, index) => index === 0 || y > ys[index - 1] + calendarCells[index - 1].height - 1),
+      "the calendar dates share one line or stand in rows: " + JSON.stringify(calendarCells)
     );
     calendarCells.forEach((cell) =>
       assert(
