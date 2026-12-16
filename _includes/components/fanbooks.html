@@ -29,7 +29,12 @@
           <li>
             <a class="fanbook-open" href="{{ pdf }}" data-media-preview="pdf"
                data-preview-title="{{ book.preview_title | default: book.name | escape }}" aria-haspopup="dialog" aria-controls="media-preview">
-              <span class="fanbook-cover"><img loading="lazy" decoding="async" alt="" src="{{ path | append: '.jpg' | relative_url }}"></span>
+              <span class="fanbook-cover{% if book.cover %} fanbook-cover--{{ book.cover.style | escape }}{% endif %}" aria-hidden="true">
+                <img loading="lazy" decoding="async" alt="" src="{{ path | append: '.jpg' | relative_url }}?v=2">
+                {% if book.cover %}
+                  <span class="fanbook-imprint" lang="ja"><span>{{ book.cover.heading | escape }}</span>{{ book.cover.title | escape }}</span>
+                {% endif %}
+              </span>
               <span class="fanbook-name">{{ book.name | escape }}</span>
               <span class="fanbook-title" lang="ja">{{ book.title_ja | escape }}</span>
             </a>

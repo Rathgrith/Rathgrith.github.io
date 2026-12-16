@@ -676,16 +676,110 @@ body.gallery-page.classic-site .page__content .classic-gallery-heading h1::befor
   text-decoration: none;
   text-align: center;
 }
+/* Scale the miniature printed covers as a unit with their file icon. */
 .fanbook-cover {
   display: block;
-  height: var(--cover-height);
-  margin: 0 0 12px;
+  position: relative;
+  height: 1em;
+  margin: 0 auto 12px;
+  font: var(--cover-height)/1 "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Songti SC", serif;
+  color: #852832;
+  filter: drop-shadow(3px 5px 2px #0007);
 }
 .fanbook-cover img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(3px 4px var(--classic-edge-dark));
+}
+.fanbook-imprint {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: absolute;
+  inset: auto 0 0;
+  font-size: .085em;
+  font-weight: bold;
+  letter-spacing: .1em;
+  white-space: nowrap;
+}
+/* Wire-bound calendar with an uncoated paper border and layered sheets. */
+.fanbook-cover--calendar {
+  width: 1.08em;
+  padding: .075em .03em .205em;
+  background: linear-gradient(transparent 4%, #fffdf5 4% 96%, #c5bfb4 96% 97%, #f8f3e9 97% 98%, #b9afa1 98% 99%, #eee5db 99%);
+}
+.fanbook-cover--calendar::before {
+  content: "";
+  position: absolute;
+  inset: 0 .05em auto;
+  height: .067em;
+  background:
+    linear-gradient(90deg, transparent 39%, #231e1a 39% 44%, #fffcf2 44% 49%, #a29c8f 49% 58%, #251e1b 58% 63%, transparent 63%) left top / 8.333% 85% repeat-x,
+    radial-gradient(circle at 50% 76%, #2e2423 17%, transparent 20%) left top / 8.333% 100% repeat-x;
+}
+.fanbook-cover--calendar img { object-fit: cover; object-position: center 21%; }
+.fanbook-cover--calendar .fanbook-imprint {
+  bottom: 4%;
+  height: 16.5%;
+  color: #293350;
+  font-size: .078em;
+}
+.fanbook-cover--calendar .fanbook-imprint span {
+  margin-right: .38em;
+  padding-right: .38em;
+  border-right: 1px solid #bd9a55;
+  color: #a42b2b;
+  font: 1.55em/.86 Georgia, serif;
+  letter-spacing: 0;
+}
+/* Cloth spine, fine gold tooling and a typeset title on the book jacket. */
+.fanbook-cover--book {
+  width: .8em;
+  padding: .012em .01em .195em .058em;
+  background: linear-gradient(#fff 97.5%, #ddd2be 97.5% 98%, #fcf6ec 98% 99%, #ae9b80 99% 99.5%, #eee2ce 99.5%);
+  box-shadow: inset -2px 0 #ad967240;
+}
+.fanbook-cover--book::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: .063em;
+  border-radius: 3px 0 0 3px;
+  background:
+    linear-gradient(transparent 4%, #edc27d 4% 4.7%, transparent 4.7% 6%, #edc27d 6% 6.7%, transparent 6.7% 92%, #edc27d 92% 92.7%, transparent 92.7% 94%, #edc27d 94% 94.7%, transparent 94.7%),
+    linear-gradient(90deg, #481823, #b63c41 30%, #892035 66%, #530822 86%, #d5a956 86%);
+  box-shadow: 2px 0 3px #62382040;
+}
+.fanbook-cover--book img {
+  width: .655em;
+  height: .77em;
+  margin: 0 auto;
+  object-fit: cover;
+  object-position: top;
+}
+.fanbook-cover--book .fanbook-imprint {
+  left: 8%;
+  bottom: 4.6%;
+  flex-direction: column;
+  gap: .2em;
+  font-size: .094em;
+  letter-spacing: .22em;
+  text-indent: .22em;
+}
+.fanbook-cover--book .fanbook-imprint span {
+  display: flex;
+  align-items: center;
+  gap: .65em;
+  color: #836336;
+  font-size: .48em;
+}
+.fanbook-cover--book .fanbook-imprint span::before,
+.fanbook-cover--book .fanbook-imprint span::after {
+  content: "";
+  width: 2.1em;
+  height: 1px;
+  background: #bf9d65;
 }
 .fanbook-name { padding: 1px 4px; font-size: 18px; color: var(--classic-accent); }
 .fanbook-open:is(:hover, :focus-visible) .fanbook-name {
@@ -737,7 +831,7 @@ body.gallery-page.classic-site .page__content .classic-gallery-heading h1::befor
   .fanbooks label { min-width: 36px; min-height: 36px; }
   .fanbook-save { min-width: 40px; min-height: 36px; }
   .fanbooks-files li + li { border-top: 1px solid var(--border); }
-  .fanbook-cover { height: min(57cqw, 200px); }
+  .fanbook-cover { font-size: min(65cqw, 205px); }
   .fanbooks:has(#fanbooks-details:checked) {
     .fanbooks-columns, .fanbook-save span { display: none; }
     .fanbooks-files li {
