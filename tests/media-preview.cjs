@@ -17,6 +17,8 @@ fs.mkdirSync(out, { recursive: true });
     await page.goto(base);
     await page.locator(".author__avatar-link:visible img").waitFor();
     await page.locator("#home-loading-screen").waitFor({ state: "hidden" });
+    const friend = page.locator('a[href="https://happy-new-bears.github.io/"]');
+    assert.equal(await friend.textContent(), "Han Hu");
     const dialog = page.locator("#media-preview");
     const close = dialog.locator("[data-preview-close]");
     const pdfs = () => requests.filter((url) => /\.pdf(?:[?#]|$)/.test(url));
@@ -86,11 +88,35 @@ fs.mkdirSync(out, { recursive: true });
 
     await page.locator('[data-classic-page="gallery"]').click();
     await page.waitForURL(new URL("gallery/", base).href);
-    const artwork = page.locator(".classic-gallery-artwork");
-    assert.equal(await artwork.textContent(), "I also do some AI-generated artwork just for fun, e.g., this AI-generated weather rhapsody fanbook.");
-    assert(await artwork.evaluate((paragraph) => paragraph.previousElementSibling.id === "gallery"), "Artwork follows every photo collection");
-    assert(!pdfs().some((url) => url.includes("weather-rhapsody")));
-    const fanbook = artwork.locator("a");
+    const artwork = page.locator("section.classic-gallery-artwork");
+    await artwork.locator("h2#fanbooks").waitFor();
+    assert(await page.locator('a[href="#fanbooks"]').isVisible());
+    assert(await artwork.evaluate((section) => section.previousElementSibling.id === "gallery"), "Fanbooks follow every photo collection");
+    const previews = artwork.locator('a[data-media-preview="pdf"]');
+    const calendar = artwork.locator('a[data-media-preview][href$="Gensokyo-2027-JA.pdf"]');
+    const fanbook = artwork.locator('a[data-media-preview][href$="weather-rhapsody-fanbook.pdf"]');
+    assert.equal(await previews.count(), 2);
+    for (const file of ["Gensokyo-2027-JA.pdf", "weather-rhapsody-fanbook.pdf"]) {
+      const download = artwork.locator(`a[download][href$="${file}"]`);
+      assert.equal(await download.evaluate((a) => a.href), new URL(`assets/artwork/${file}`, base).href);
+    }
+    assert(await artwork.locator("#fanbooks-icons").isChecked());
+    await artwork.scrollIntoViewIfNeeded();
+    await previews.locator("img").evaluateAll((covers) => Promise.all(covers.map((cover) => cover.decode())));
+    assert.equal(await previews.locator("img:visible").count(), 2);
+    await artwork.locator('label[for="fanbooks-details"]').click();
+    assert(await artwork.locator("#fanbooks-details").isChecked());
+    assert.equal(await previews.locator("img:visible").count(), 0);
+    assert(!pdfs().some((url) => url.includes("/assets/artwork/")), "Changing views loads no PDFs");
+    const calendarResponse = page.waitForResponse((res) => res.url() === new URL("assets/artwork/Gensokyo-2027-JA.pdf", base).href);
+    await calendar.click();
+    assert.equal((await calendarResponse).status(), 200);
+    assert.equal(await dialog.locator("iframe").getAttribute("title"), "Gensokyo 2027 PDF");
+    await close.click();
+    await dialog.waitFor({ state: "hidden" });
+    assert(!pdfs().some((url) => url.includes("weather-rhapsody")), "Only the selected PDF loads");
+    await artwork.locator('label[for="fanbooks-icons"]').click();
+    assert.equal(await previews.locator("img:visible").count(), 2);
     await fanbook.scrollIntoViewIfNeeded();
     const scroll = await page.evaluate(() => scrollY);
     const fanbookResponse = page.waitForResponse((response) => response.url().includes("weather-rhapsody-fanbook.pdf"));
@@ -135,7 +161,7 @@ fs.mkdirSync(out, { recursive: true });
     assert(await dialog.locator("[data-preview-original]").getAttribute("href"));
     await close.click();
     assert.deepEqual(errors, []);
-    console.log("Media previews passed: portraits, CV, fanbook, lazy loading, free window dragging, unmoved page, dismissal, responsive bounds and soft navigation.");
+    console.log("Media previews passed: portraits, CV, fanbook views and files, lazy loading, free window dragging, unmoved page, dismissal, responsive bounds and soft navigation.");
   } finally {
     await browser.close();
   }

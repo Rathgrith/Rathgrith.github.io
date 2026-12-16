@@ -1,0 +1,12 @@
+# Each entry uses a .pdf and a first-page .jpg with the same basename in assets/artwork.
+- file: Gensokyo-2027-JA
+  name: Gensokyo 2027
+  title_ja: 幻想郷歳時記 2027
+  pages: 13
+  bytes: 29124233
+- file: weather-rhapsody-fanbook
+  name: Weather Rhapsody
+  title_ja: 東方非想天則・天候図譜
+  preview_title: Weather rhapsody fanbook
+  pages: 20
+  bytes: 30494550

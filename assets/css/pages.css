@@ -519,6 +519,7 @@ body.gallery-page.classic-site .page__content .classic-gallery-heading h1::befor
     gap: 6px;
     white-space: nowrap;
   }
+  .gallery-page #gallery,
   .gallery-page .classic-archive-year > h2 {
     scroll-margin-top: 72px;
   }
@@ -585,4 +586,170 @@ body.gallery-page.classic-site .page__content .classic-gallery-heading h1::befor
 .gallery-page .classic-photo:active {
   border-color: var(--classic-accent);
   background: var(--classic-soft);
+}
+
+/* Fanbooks is a folder in Gallery. The two views share the same file links. */
+.fanbooks {
+  container-type: inline-size;
+  padding: 5px;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+  font: 15px/1.3 var(--classic-font);
+  --file-columns: minmax(0, 1fr) 82px 84px 110px;
+  --cover-height: clamp(144px, 28cqw, 220px);
+}
+.fanbooks-toolbar,
+.fanbooks-path,
+.fanbooks-view,
+.fanbooks label,
+.fanbook-save,
+.fanbooks-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fanbooks-toolbar { padding: 1px 1px 6px 4px; }
+.fanbooks-path {
+  flex: 1;
+  padding: 5px 8px;
+  box-shadow: var(--w98-sunken);
+  background: var(--classic-document);
+}
+.fanbooks-path::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: url("../images/icons/16/directory_open_file_mydocs_small-1.png") no-repeat center;
+  image-rendering: pixelated;
+}
+.fanbooks-path a { text-underline-offset: 2px; }
+.fanbooks-view { gap: 1px; }
+.fanbooks label,
+.fanbook-save {
+  cursor: pointer;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 10px;
+  color: var(--text);
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+  text-decoration: none;
+}
+.fanbooks label:hover,
+.fanbook-save:hover { background: var(--classic-title); }
+.fanbooks :checked + label,
+.fanbook-save:active {
+  background: var(--classic-dither), var(--classic-soft);
+  color: var(--classic-accent);
+  box-shadow: var(--w98-sunken);
+}
+.fanbooks :focus-visible + label {
+  outline: 1px dotted var(--text);
+  outline-offset: -4px;
+}
+.fanbooks-pane {
+  padding: 2px;
+  background: var(--classic-document);
+  box-shadow: var(--w98-sunken);
+}
+.fanbooks-columns { display: none; }
+.fanbooks .fanbooks-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.fanbooks-files li {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 20px 10px 16px;
+  margin: 0;
+}
+.fanbooks-files li:is(:hover, :focus-within) { background: var(--classic-accent-wash); }
+.fanbook-open {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+  text-align: center;
+}
+.fanbook-cover {
+  display: block;
+  height: var(--cover-height);
+  margin: 0 0 12px;
+}
+.fanbook-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(3px 4px var(--classic-edge-dark));
+}
+.fanbook-name { padding: 1px 4px; font-size: 18px; color: var(--classic-accent); }
+.fanbook-open:is(:hover, :focus-visible) .fanbook-name {
+  color: var(--classic-desktop);
+  background: var(--classic-accent);
+  outline: 1px dotted var(--text);
+  outline-offset: 1px;
+}
+.fanbook-title {
+  display: block;
+  margin-top: 4px;
+  font: 13px/1.5 sans-serif;
+}
+.fanbook-pages, .fanbook-size { color: var(--text-muted); font-size: 14px; }
+.fanbook-pages { text-align: right; }
+.fanbook-save { grid-column: 1 / -1; justify-self: center; margin-top: 6px; }
+.fanbooks-status { gap: 3px; margin-top: 4px; font-size: 14px; }
+.fanbooks-status span { padding: 3px 8px; box-shadow: var(--w98-sunken); }
+.fanbooks-status span:first-child { flex: 1; }
+
+/* Native radios work with keyboard navigation and after a soft page change. */
+.fanbooks:has(#fanbooks-details:checked) {
+  .fanbooks-files { display: block; }
+  .fanbooks-columns, .fanbooks-files li {
+    display: grid;
+    grid-template-columns: var(--file-columns);
+    text-align: center;
+    gap: 0;
+    padding: 0;
+  }
+  .fanbooks-columns span { padding: 4px 8px; background: var(--w98-face); box-shadow: var(--w98-raised); }
+  .fanbooks-columns span:first-child { text-align: left; }
+  .fanbooks-files li + li { border-top: 1px solid var(--border); }
+  .fanbook-open { grid-column: auto; text-align: left; padding: 9px 4px 9px 8px; }
+  .fanbook-cover { display: none; }
+  .fanbook-name { padding: 0; font-size: 16px; }
+  .fanbook-title { margin-top: 1px; }
+  .fanbook-pages { text-align: center; }
+  .fanbook-save { grid-column: auto; margin: 0; }
+}
+/* Keep the tool strip still when changing views at the bottom of the page. */
+@container (min-width: 464px) {
+  .fanbooks-pane { min-height: calc(var(--cover-height) + 162px); }
+}
+@container (max-width: 463px) {
+  .fanbooks-address, .fanbooks label span { display: none; }
+  .fanbooks-toolbar { padding-left: 0; }
+  .fanbooks-path { padding: 7px; gap: 4px; white-space: nowrap; }
+  .fanbooks label { min-width: 36px; min-height: 36px; }
+  .fanbook-save { min-width: 40px; min-height: 36px; }
+  .fanbooks-files li + li { border-top: 1px solid var(--border); }
+  .fanbook-cover { height: min(57cqw, 200px); }
+  .fanbooks:has(#fanbooks-details:checked) {
+    .fanbooks-columns, .fanbook-save span { display: none; }
+    .fanbooks-files li {
+      grid-template-columns: max-content 1fr 44px;
+      gap: 4px 12px;
+      padding: 10px 6px 10px 10px;
+      text-align: left;
+    }
+    .fanbook-open { grid-column: 1 / 3; padding: 0; }
+    .fanbook-save { grid-column: 3; grid-row: 1 / 3; }
+  }
+}
+@container (max-width: 235px) {
+  .fanbooks-path::before { display: none; }
 }
