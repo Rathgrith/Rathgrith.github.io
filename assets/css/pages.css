@@ -852,7 +852,7 @@ body.gallery-page.classic-site .page__content .classic-gallery-heading h1::befor
 .games-pane { min-height: 0; }
 .game-file {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(312px, 1fr);
+  grid-template-columns: min(40%, 320px) minmax(0, 1fr);
   align-items: center;
   gap: 20px;
   padding: 16px;
@@ -891,7 +891,7 @@ body.gallery-page.classic-site .page__content .classic-gallery-heading h1::befor
 }
 @container (max-width: 599px) {
   .game-file { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
-  .game-demo { max-width: 336px; justify-self: center; }
+  .game-demo { max-width: 288px; justify-self: center; }
 }
 @container (max-width: 334px) {
   .game-downloads { grid-template-columns: minmax(0, 1fr); }
