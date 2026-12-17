@@ -43,22 +43,13 @@
   },
   "eyes": {
     "left": {
-      "sclera": ["#f1bfad", "#ffdfd2"],
-      "glint": 0.58,
-      "reflection": {
-        "x": 267,
-        "y": 399,
-        "radius": 30,
-        "color": "#ffb5f5",
-        "opacity": 0.27
-      },
       "center": [
         278,
         378
       ],
-      "rangeLeft": 7.0,
+      "rangeLeft": 12.5,
       "rangeRight": 14.0,
-      "rangeUp": 3.0,
+      "rangeUp": 4.5,
       "rangeDown": 5.5,
       "angle": -0.06,
       "pivot": [
@@ -72,22 +63,13 @@
       "lashDrop": 34
     },
     "right": {
-      "sclera": ["#dfb49d", "#ffdfd3"],
-      "glint": 0.52,
-      "reflection": {
-        "x": 515,
-        "y": 365,
-        "radius": 23,
-        "color": "#fdbdf5",
-        "opacity": 0.25
-      },
       "center": [
         528,
         344
       ],
-      "rangeLeft": 6.0,
+      "rangeLeft": 11.5,
       "rangeRight": 12.5,
-      "rangeUp": 2.5,
+      "rangeUp": 4.5,
       "rangeDown": 5.5,
       "angle": -0.24,
       "pivot": [
@@ -99,6 +81,61 @@
         342
       ],
       "lashDrop": 40
+    }
+  },
+  "surpriseEyes": {
+    "opening": 1.12,
+    "left": {
+      "rangeLeft": 19,
+      "rangeRight": 22,
+      "rangeUp": 6,
+      "rangeDown": 6,
+      "iris": [232, 335],
+      "highlight": [258, 363],
+      "glint": 0.88,
+      "sclera": ["#f1bfad", "#ffdfd2"],
+      "fills": [
+        {
+          "color": "#514277",
+          "feather": 2.4,
+          "path": "M229 337 H324 V360 Q277 355 232 379 Z"
+        },
+        {
+          "color": "rgba(68,50,124,0.12)",
+          "feather": 0.5,
+          "path": "M205 285 H600 V445 H205 Z"
+        }
+      ],
+      "clip": {
+        "feather": 0.9,
+        "path": "M278 348 A35 32 0 1 0 278 412 A35 32 0 1 0 278 348 Z"
+      }
+    },
+    "right": {
+      "rangeLeft": 16.5,
+      "rangeRight": 19.5,
+      "rangeUp": 5,
+      "rangeDown": 6,
+      "iris": [495, 303],
+      "highlight": [499, 319],
+      "glint": 0.8,
+      "sclera": ["#dfb49d", "#ffdfd3"],
+      "fills": [
+        {
+          "color": "#514277",
+          "feather": 2.5,
+          "path": "M485 299 H578 V314 Q531 321 488 372 Z"
+        },
+        {
+          "color": "rgba(68,50,124,0.12)",
+          "feather": 0.5,
+          "path": "M205 285 H600 V445 H205 Z"
+        }
+      ],
+      "clip": {
+        "feather": 0.9,
+        "path": "M529 315 A30 29 0 1 0 529 373 A30 29 0 1 0 529 315 Z"
+      }
     }
   },
   "splits": {
@@ -267,16 +304,16 @@
     },
     "iris_left": {
       "file": "iris-left.webp",
-      "x": 211,
-      "y": 337,
+      "x": 230,
+      "y": 330,
       "w": 95,
       "h": 95,
       "bytes": 3170
     },
     "iris_right": {
       "file": "iris-right.webp",
-      "x": 469,
-      "y": 306,
+      "x": 485,
+      "y": 300,
       "w": 90,
       "h": 90,
       "bytes": 2946
@@ -370,16 +407,16 @@
     },
     "iris_highlight_left": {
       "file": "iris-highlight-left.webp",
-      "x": 244,
-      "y": 367,
+      "x": 265,
+      "y": 355,
       "w": 60,
       "h": 50,
       "bytes": 820
     },
     "iris_highlight_right": {
       "file": "iris-highlight-right.webp",
-      "x": 490,
-      "y": 332,
+      "x": 505,
+      "y": 315,
       "w": 65,
       "h": 55,
       "bytes": 808
@@ -428,6 +465,7 @@
     }
   },
   "gazeAngle": -0.14,
+  "eyeCausticColor": "rgba(246,198,255,",
   "hairShadow": {
     "x": 5,
     "y": 7,
@@ -469,6 +507,7 @@
           "path": "M475 304 Q527 272 606 266 L604 346 Q511 361 470 369 Z"
         },
         {
+          "openEyesOnly": true,
           "color": "rgba(109,50,79,0.33)",
           "path": "M478 324 Q503 290 559 268 Q580 263 602 276 L608 340 L583 354 L563 304 Q513 307 480 337 Z",
           "feather": 3
@@ -550,30 +589,6 @@
           "path": "M419 601 L485 599 L488 732 L470 723 L424 689 L419 653 Z"
         }
       ],
-      "iris_left": [
-        {
-          "color": "#544576",
-          "path": "M208 333 H302 L297 376 L209 384 Z",
-          "feather": 2
-        },
-        {
-          "portrait": true,
-          "feather": 1.5,
-          "path": "M228 372 Q268 368 291 368 L295 404 Q252 416 231 401 Z"
-        }
-      ],
-      "iris_right": [
-        {
-          "color": "#594779",
-          "path": "M455 288 H550 L550 334 L502 360 L477 372 H455 Z",
-          "feather": 2
-        },
-        {
-          "portrait": true,
-          "feather": 1.3,
-          "path": "M484 358 Q511 334 540 324 L542 365 Q529 378 482 367 Z"
-        }
-      ],
       "headband": [
         {
           "portrait": true,
@@ -633,7 +648,7 @@
       },
       "surprised": {
         "feather": 2.5,
-        "path": "M218 352 Q288 334 315 339 L362 343 V433 H223 Z M470 322 Q539 269 597 292 L610 386 H469 Z M381 472 H504 V570 H381 Z"
+        "path": "M381 472 H504 V570 H381 Z"
       },
       "eye_upper_lash_left": {
         "feather": 1.5,
@@ -658,14 +673,6 @@
       "hair_right": {
         "feather": 0.8,
         "path": "M0 0 H800 V800 H0 V389 L620 355 L602 264 Q594 220 576 198 L529 109 H0 Z"
-      },
-      "iris_left": {
-        "feather": 1.25,
-        "path": "M212 334 H284 Q296 378 287 397 Q276 412 247 409 Q225 405 218 382 Z"
-      },
-      "iris_right": {
-        "feather": 1.2,
-        "path": "M464 298 H540 Q546 346 527 367 Q504 375 478 364 L469 345 Z"
       }
     }
   },

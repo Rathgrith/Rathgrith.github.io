@@ -20,15 +20,6 @@
   },
   "eyes": {
     "left": {
-      "sclera": ["#78717f", "#b6a4a7"],
-      "glint": 0.94,
-      "reflection": {
-        "x": 307,
-        "y": 424,
-        "radius": 25,
-        "color": "#84d3fc",
-        "opacity": 0.15
-      },
       "center": [
         307,
         407
@@ -45,15 +36,6 @@
       "lashDrop": 41
     },
     "right": {
-      "sclera": ["#736c81", "#9d9098"],
-      "glint": 0.91,
-      "reflection": {
-        "x": 529,
-        "y": 357,
-        "radius": 19,
-        "color": "#90dcff",
-        "opacity": 0.15
-      },
       "center": [
         532,
         340
@@ -168,14 +150,14 @@
     "iris_left": {
       "file": "iris-left.webp",
       "x": 260,
-      "y": 358,
+      "y": 360,
       "w": 95,
       "h": 95,
       "bytes": 2906
     },
     "iris_right": {
       "file": "iris-right.webp",
-      "x": 492,
+      "x": 495,
       "y": 295,
       "w": 75,
       "h": 90,
@@ -296,14 +278,14 @@
     "iris_highlight_left": {
       "file": "iris-highlight-left.webp",
       "x": 325,
-      "y": 388,
+      "y": 390,
       "w": 30,
       "h": 30,
       "bytes": 360
     },
     "iris_highlight_right": {
       "file": "iris-highlight-right.webp",
-      "x": 507,
+      "x": 510,
       "y": 330,
       "w": 60,
       "h": 25,
@@ -368,12 +350,13 @@
     "angle": -0.27
   },
   "gazeAngle": -0.25,
+  "eyeCausticColor": "rgba(145,228,255,",
   "hairShadow": {
     "x": 14,
     "y": 21,
     "color": "rgba(45, 50, 89, 0.23)",
     "blur": 3,
-    "path": "M219 256 L269 157 L463 129 L555 195 L580 297 L497 394 L454 431 L389 427 L320 385 L265 443 L214 400 Z",
+    "path": "M219 256 L269 157 L463 86 L566 127 L580 297 L497 394 L454 431 L389 427 L320 385 L265 443 L214 400 Z",
     "accent": "M447 383 Q435 396 415 406 Q424 410 443 396 Q438 410 429 416 Q459 411 476 383 Q454 395 447 383 Z"
   },
   "leftHairShadow": {
@@ -465,6 +448,11 @@
           "to": [337, 172, 70, 116],
           "feather": 4.5,
           "path": "M352 189 H380 L372 282 L354 288 Z"
+        },
+        {
+          "color": "rgba(45,90,145,0.5)",
+          "feather": 15,
+          "path": "M451 65 Q522 62 560 111 L606 248 L599 299 L502 292 L457 235 Z"
         }
       ],
       "eye_upper_lash_left": [
@@ -540,19 +528,12 @@
           "feather": 1.2,
           "path": "M276 672 Q297 665 321 641 L335 648 Q325 664 302 670 Z M354 633 L396 648 L376 724 L351 710 L329 702 Q350 680 354 633 Z"
         }
-      ],
-      "iris_left": [
-        {
-          "color": "rgba(22,51,91,0.16)",
-          "path": "M252 378 L354 363 V441 H252 Z",
-          "feather": 3
-        }
       ]
     },
     "clips": {
       "hair_front": {
         "feather": 0.95,
-        "path": "M255 0 H505 Q536 136 573 209 L578 320 L559 394 L419 461 L341 442 L259 426 L253 427 Q276 316 262 226 Z"
+        "path": "M255 0 H680 V214 L578 320 L559 394 L419 461 L341 442 L259 426 L253 427 Q276 316 262 226 Z"
       },
       "hair_left": {
         "feather": 0.9,
@@ -589,18 +570,6 @@
       "eye_lower_lash_left": {
         "feather": 1.35,
         "path": "M284 426 L369 407 V460 H284 Z"
-      },
-      "iris_left": {
-        "feather": 2,
-        "path": "M254 349 H352 L339 408 Q331 437 302 435 Q275 433 274 408 Z"
-      },
-      "iris_right": {
-        "feather": 1.8,
-        "path": "M490 280 H550 L550 341 Q548 372 519 374 L490 367 Z"
-      },
-      "eye_sclera_left": {
-        "feather": 4.3,
-        "path": "M244 342 H389 L375 404 Q337 443 286 440 L244 412 Z"
       }
     }
   },

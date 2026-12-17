@@ -3,13 +3,19 @@ const assert = require("node:assert/strict");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
 
-// Compare the neck, eye whites and temple shadow with the portrait crop.
-// Sample away from moving edges and allow for resampling.
+// The animated eyes use the original layered colors. Compare the remaining
+// shadows to the static portrait and allow for resampling.
 async function checkPortraitColors(canvas, character) {
   const samples = {
-    alice: [[365, 645], [355, 405], [558, 350]],
+    alice: [[365, 645], [355, 405], [558, 350], [527, 192], [554, 158]],
     marisa: [[362, 604], [336, 415], [520, 314]],
-    patchouli: [[410, 622], [320, 386], [559, 347], [237, 298]],
+    patchouli: [[410, 622], [320, 386], [565, 334], [237, 298]],
+  };
+  // Left and right sclera sampled from the original neutral animation.
+  const sclera = {
+    alice: [[208, 197, 196], [180, 178, 186]],
+    marisa: [[235, 216, 199], [240, 221, 201]],
+    patchouli: [[251, 231, 222], [250, 231, 222]],
   };
   const colors = await canvas.evaluate(async (canvas, points) => {
     const image = canvas.closest(".author__avatar-media").querySelector("img.author__avatar-image");
@@ -33,9 +39,12 @@ async function checkPortraitColors(canvas, character) {
     }));
   }, samples[character]);
   colors.forEach(({ original, animated }, i) => {
-    const region = ["neck shadow", "left sclera", "right sclera", "left temple"][i];
-    assert(animated.every((v, c) => Math.abs(v - original[c]) < 25),
-      `${character} ${region} changed from ${original} to ${animated}`);
+    const region = ["neck shadow", "left sclera", "right sclera",
+      character === "alice" ? "right fringe shadow" : "left temple", "right fringe"][i];
+    const eye = sclera[character][i - 1];
+    const expected = eye || original;
+    assert(animated.every((v, c) => Math.abs(v - expected[c]) < (eye ? 12 : 25)),
+      `${character} ${region} changed from ${expected} to ${animated}`);
   });
 }
 
@@ -83,9 +92,9 @@ async function checkHairSeams(browser) {
   await page.close();
 }
 
-// Freeze the head and drive the springs separately. A duplicate painted on
-// the face can hide a moving tip even when the layer itself deforms correctly.
-async function checkHairMotion(browser) {
+// Freeze the head and drive individual springs separately. Check the pixels
+// on the finished canvas, since a static patch can hide a working mesh.
+async function checkLayerMotion(browser) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.route("**/avatar-l2d.js*", async route => {
     const response = await route.fetch();
@@ -140,8 +149,99 @@ async function checkHairMotion(browser) {
       assert(kind === "fringe" ? front > 5 : front < 1, label);
       assert(kind === "side" ? side > 1 : side < 1, label);
     }
+    if (id !== "alice") await checkEyeMotion(page, id);
   }
   await page.close();
+}
+
+async function checkEyeMotion(page, id) {
+  const samples = await page.evaluate(id => {
+    const a = avatarForTest();
+    a._resetPose();
+    a.time = 0;
+    a.fxEnabled = false;
+    a.canvas.width = a.canvas.height = 800;
+    const transform = a._getHeadTransform;
+    const pose = transform.call(a);
+    a._getHeadTransform = () => ({ ...pose, headTx: 0, headTy: 0, headRot: 0, scaleX: 1, scaleY: 1 });
+    function frame(blink, surprise, gaze) {
+      a.blinkVal = blink;
+      a.exprWeights.surprised = surprise;
+      a.setGaze(gaze, 0);
+      a.render();
+    }
+    function pixels(x, y, width, height) {
+      const pos = n => Math.round(400 + (n - 400) * 1.045);
+      return a.ctx.getImageData(pos(x), pos(y), width, height).data;
+    }
+    function light(data) {
+      let total = 0;
+      for (let i = 0; i < data.length; i += 4) total += data[i] + data[i + 1] + data[i + 2];
+      return total * 4 / (3 * data.length);
+    }
+    // Track the center of the visible violet pixels, including during surprise.
+    function irisX(x, y, w, h) {
+      const data = pixels(x, y, w, h);
+      let sum = 0, count = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const red = data[i], green = data[i + 1], blue = data[i + 2];
+        if (red > 65 && blue - red > 6 && blue - green > 27) {
+          sum += (i / 4) % w;
+          count++;
+        }
+      }
+      return sum / count;
+    }
+    try {
+      if (id === "marisa") {
+        const lash = [0, 0.95, 1].map(v => {
+          frame(0, v, 0);
+          return light(pixels(290, 458, 7, 7));
+        });
+        const cheek = [0, 0.5, 1].map(v => {
+          frame(v, 0, 0);
+          return light(pixels(452, 233, 91, 130));
+        });
+        return { lash, cheek };
+      }
+      const gaze = [0, 1].map(weight => [-1, 0, 1].map(x => {
+        frame(0, weight, x);
+        return [irisX(229, 369, 119, 40), irisX(484, 320, 96, 49)];
+      }));
+      // Both closed expressions should reveal the light skin under the right eyebrow.
+      const lid = ["blink", "happy"].map(expr => [0, 0.5, 1].map(weight => {
+        a.exprWeights.happy = expr === "happy" ? weight : 0;
+        frame(expr === "blink" ? weight : 0, 0, 0);
+        return light(pixels(525, 291, 17, 15));
+      }));
+      return { gaze, lid };
+    } finally {
+      a._getHeadTransform = transform;
+    }
+  }, id);
+  if (id === "marisa") {
+    const { lash, cheek: [open, half, closed] } = samples;
+    assert(Math.max(...lash) < 140 && Math.max(...lash) - Math.min(...lash) < 15,
+      `Lower lashes changed during surprise: ${lash}`);
+    assert(closed - open > 20 && Math.abs(half - (open + closed) / 2) < 5,
+      `Uneven right eyelid fade: ${open}, ${half}, ${closed}`);
+  } else {
+    // Original iris centers within each sample rectangle, looking left, ahead and right.
+    const [neutral, surprised] = samples.gaze;
+    const centers = [[34, 39], [45, 46], [57, 54]];
+    const wide = [[29, 33], [47, 46], [70, 64]];
+    for (const eye of [0, 1]) {
+      assert(neutral.every((pair, i) => Math.abs(pair[eye] - centers[i][eye]) < 2),
+        `Patchouli gaze range changed: ${neutral}`);
+      assert(surprised.every((pair, i) => Math.abs(pair[eye] - wide[i][eye]) < 2),
+        `Patchouli's surprised eyes should follow the pointer: ${surprised}`);
+    }
+    for (const [open, half, closed] of samples.lid) {
+      assert(Math.abs(open - 150) < 6 && Math.abs(closed - 216) < 6 &&
+        Math.abs(half - (open + closed) / 2) < 5,
+        `Patchouli's right eyelid shadow should fade out smoothly: ${open}, ${half}, ${closed}`);
+    }
+  }
 }
 
 (async () => {
@@ -206,6 +306,21 @@ async function checkHairMotion(browser) {
     await page.locator('[data-classic-character="patchouli"]').click();
     await ready("patchouli");
     await checkPortraitColors(canvas, "patchouli");
+    // Both sides use the same distance scale, even near the viewport edge.
+    const box = await page.locator(".author__avatar-media:visible").boundingBox();
+    const cx = box.x + box.width * (278 + 528) / 1600;
+    const span = Math.min(290, Math.max(125, box.width * 0.94));
+    for (const x of [8, page.viewportSize().width - 8]) {
+      await page.mouse.move(x, box.y + box.height * 0.45);
+      const expected = Math.tanh((x - cx) / span);
+      await page.waitForFunction(async target => {
+        for (let frame = 0; frame < 5; frame++) {
+          await new Promise(requestAnimationFrame);
+          if (Math.abs(SiteAvatarL2D.getState().gaze.x - target) > 0.035) return false;
+        }
+        return true;
+      }, expected);
+    }
     await portrait.click();
     const preview = page.locator("#media-preview");
     await preview.locator("img").evaluate(image => image.decode());
@@ -220,8 +335,8 @@ async function checkHairMotion(browser) {
     assert.deepEqual(layers.filter(path => /\/(?:eyelash-overlay|mouth-(?!closed)[^/]+)\.webp$/.test(path)), []);
     assert.deepEqual(errors, []);
     await checkHairSeams(browser);
-    await checkHairMotion(browser);
-    console.log("PASS: layered avatars, portrait colors, seamless hair, independent locks, reduced motion, gaze and wink, slow switching, portrait preview and soft navigation");
+    await checkLayerMotion(browser);
+    console.log("PASS: layered avatars, portrait colors, independent locks, eyelid fades, lower lashes, binocular gaze, reduced motion, wink, slow switching, portrait preview and soft navigation");
   } finally {
     await browser.close();
   }

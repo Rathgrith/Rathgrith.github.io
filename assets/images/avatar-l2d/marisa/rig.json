@@ -43,15 +43,7 @@
   },
   "eyes": {
     "left": {
-      "sclera": ["#6b514d", "#f1c4a8"],
-      "glint": 0.58,
-      "reflection": {
-        "x": 303,
-        "y": 429,
-        "radius": 27,
-        "color": "#ffc86f",
-        "opacity": 0.27
-      },
+      "keepLowerLashOnSurprise": true,
       "center": [
         292,
         415
@@ -72,15 +64,6 @@
       "lashDrop": 45
     },
     "right": {
-      "sclera": ["#584944", "#fed5b9"],
-      "glint": 0.5,
-      "reflection": {
-        "x": 490,
-        "y": 329,
-        "radius": 21,
-        "color": "#ffcc77",
-        "opacity": 0.23
-      },
       "center": [
         486,
         310
@@ -259,7 +242,7 @@
     },
     "iris_left": {
       "file": "iris-left.webp",
-      "x": 246,
+      "x": 250,
       "y": 370,
       "w": 85,
       "h": 90,
@@ -267,7 +250,7 @@
     },
     "iris_right": {
       "file": "iris-right.webp",
-      "x": 449,
+      "x": 450,
       "y": 260,
       "w": 75,
       "h": 100,
@@ -371,16 +354,16 @@
     },
     "iris_highlight_left": {
       "file": "iris-highlight-left.webp",
-      "x": 278,
-      "y": 398,
+      "x": 275,
+      "y": 395,
       "w": 60,
       "h": 30,
       "bytes": 512
     },
     "iris_highlight_right": {
       "file": "iris-highlight-right.webp",
-      "x": 471,
-      "y": 291,
+      "x": 470,
+      "y": 290,
       "w": 55,
       "h": 45,
       "bytes": 774
@@ -429,6 +412,7 @@
     }
   },
   "gazeAngle": -0.44,
+  "eyeCausticColor": "rgba(255,228,136,",
   "hairShadow": {
     "x": 7,
     "y": 10,
@@ -470,6 +454,11 @@
           "portrait": true,
           "feather": 1,
           "path": "M458 268 Q459 249 468 240 L489 213 L495 217 L475 244 Q465 256 461 269 Z"
+        },
+        {
+          "expression": "happy",
+          "feather": 3.4,
+          "path": "M504 185 L539 192 L552 269 L535 263 L515 219 Z"
         }
       ],
       "eye_upper_lash_left": [
@@ -513,37 +502,6 @@
           "feather": 1.3,
           "path": "M308 595 Q358 621 419 626 L421 653 Q368 650 316 630 Z"
         }
-      ],
-      "eye_sclera_right": [
-        {
-          "portrait": true,
-          "feather": 3,
-          "path": "M505 274 Q519 264 527 269 L531 288 L524 320 L518 316 L516 303 L508 297 Z"
-        }
-      ],
-      "iris_left": [
-        {
-          "color": "#35343c",
-          "path": "M242 386 L273 371 L303 372 L271 411 L267 450 H245 Z",
-          "feather": 3
-        },
-        {
-          "portrait": true,
-          "feather": 2,
-          "path": "M251 423 L288 388 L310 379 L320 395 L320 430 Q298 456 271 450 L258 438 Z"
-        }
-      ],
-      "iris_right": [
-        {
-          "color": "#2f2b2c",
-          "path": "M448 258 H498 L469 327 L448 326 Z",
-          "feather": 2
-        },
-        {
-          "portrait": true,
-          "feather": 1.7,
-          "path": "M469 307 Q483 286 500 272 L516 278 L508 338 Q485 355 469 348 Z"
-        }
       ]
     },
     "clips": {
@@ -553,7 +511,7 @@
       },
       "happy": {
         "feather": 3,
-        "path": "M254 423 Q318 361 376 359 V502 L334 536 L268 493 Z M457 304 Q488 255 538 257 L550 317 L493 385 L455 367 Z M372 462 L518 431 L489 553 L377 570 Z"
+        "path": "M254 423 Q318 361 376 359 V502 L334 536 L268 493 Z M457 304 Q485 263 505 254 L512 222 L540 214 L550 317 L493 385 L455 367 Z M372 462 L518 431 L489 553 L377 570 Z"
       },
       "wink": {
         "feather": 3,
@@ -594,26 +552,6 @@
       "hair_left": {
         "feather": 1,
         "path": "M0 0 H480 V542 H359 L352 573 Q348 577 336 577 L317 582 L291 578 L277 575 L293 607 L312 630 L349 643 L375 657 H450 V800 H0 Z"
-      },
-      "iris_left": {
-        "feather": 1.6,
-        "path": "M247 370 L316 370 Q324 417 312 430 Q301 451 278 450 L255 438 Z"
-      },
-      "iris_right": {
-        "feather": 1.5,
-        "path": "M468 250 L497 248 Q520 288 500 335 Q491 352 469 349 Q456 325 468 291 Z"
-      },
-      "eye_sclera_left": {
-        "feather": 5.5,
-        "path": "M227 348 H355 L349 399 Q336 436 303 445 Q267 454 242 437 Z"
-      },
-      "iris_highlight_left": {
-        "feather": 1,
-        "path": "M276 398 H298 V417 H276 Z"
-      },
-      "iris_highlight_right": {
-        "feather": 1,
-        "path": "M470 295 H492 V316 H470 Z"
       }
     }
   },

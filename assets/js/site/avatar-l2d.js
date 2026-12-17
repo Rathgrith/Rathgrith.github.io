@@ -115,45 +115,16 @@
       return ctx;
     }
 
-    // Keep the light under the upper lid in eye space. Only the iris and
-    // its catchlight travel with the pupil. Preserve the painted edge alpha.
-    ["left", "right"].forEach(function (side) {
-      var eye = rig.eyes[side];
-      var sclera = images.layers["eye_sclera_" + side];
-      if (!eye.sclera || !sclera) return;
-      var ctx = surface(sclera);
-      ctx.drawImage(sclera.img, sclera.x, sclera.y, sclera.w, sclera.h);
-      var x = eye.center[0], y = eye.center[1];
-      var dx = -Math.sin(eye.angle || 0), dy = Math.cos(eye.angle || 0);
-      var shade = ctx.createLinearGradient(x - dx * 21, y - dy * 21, x + dx * 10, y + dy * 10);
-      shade.addColorStop(0, eye.sclera[0]);
-      shade.addColorStop(1, eye.sclera[1]);
-      ctx.globalCompositeOperation = "source-atop";
-      ctx.globalAlpha = 0.63;
-      ctx.fillStyle = shade;
-      ctx.fillRect(sclera.x, sclera.y, sclera.w, sclera.h);
-      sclera.img = ctx.canvas;
-    });
-
-    // Some iris masks cover the old pupil before restoring the painted
-    // one. Keep the complete exported eye if the portrait failed to load.
-    function needsPortrait(key) {
-      return !portrait && (key === "iris_left" || key === "iris_right") &&
-        (masks.fills[key] || []).some(function (area) { return area.portrait; });
-    }
-
     // Read cross-layer patches before clipping the donor. A lock split
     // across two exports needs a single texture and a single sway mesh.
     var originals = {};
     Object.keys(images.layers).forEach(function (key) {
       originals[key] = images.layers[key].img;
     });
-    Object.keys(masks.fills).forEach(function (key) {
-      var layer = images.layers[key];
-      if (!layer || needsPortrait(key)) return;
+    function fillLayer(key, layer, areas) {
       var base = surface(layer);
       base.drawImage(layer.img, layer.x, layer.y, layer.w, layer.h);
-      masks.fills[key].forEach(function (area) {
+      areas.forEach(function (area) {
         if (area.portrait && !portrait) return;
         var stamp = matte(layer, area.path, area.feather);
         var src = area.from, dst = area.to;
@@ -188,7 +159,7 @@
         if (area.layer) {
           // The original was already attenuated by the inverse matte.
           base.globalCompositeOperation = "lighter";
-        } else if (area.color || (key === "head_base" && !area.portrait) || key.indexOf("eye_sclera_") === 0) {
+        } else if (area.color || (key === "head_base" && !area.portrait)) {
           base.globalCompositeOperation = "source-atop";
         } else {
           base.globalCompositeOperation = key === "hat" && !area.portrait ? "destination-over" : "source-over";
@@ -196,33 +167,91 @@
         base.drawImage(stamp.canvas, layer.x, layer.y, layer.w, layer.h);
       });
       layer.img = base.canvas;
-    });
+    }
 
-    Object.keys(masks.clips).forEach(function (key) {
-      var layer = images.expressions[key] || images.layers[key];
-      if (!layer || needsPortrait(key)) return;
-      var clip = masks.clips[key];
+    function clipLayer(layer, clip) {
       var ctx = matte(layer, clip.path, clip.feather);
       ctx.drawImage(layer.img, layer.x, layer.y, layer.w, layer.h);
       layer.img = ctx.canvas;
+    }
+
+    var layers = images.layers;
+    var closedHead;
+    Object.keys(masks.fills).forEach(function (key) {
+      var layer = layers[key];
+      if (!layer) return;
+      var areas = masks.fills[key];
+      // The shadow under an open lash should fade out with the eye.
+      if (key === "head_base" && areas.some(function (area) { return area.openEyesOnly; })) {
+        closedHead = Object.assign({}, layer);
+        fillLayer(key, closedHead, areas.filter(function (area) { return !area.openEyesOnly; }));
+      }
+      fillLayer(key, layer, areas);
+    });
+    Object.keys(masks.clips).forEach(function (key) {
+      var layer = images.expressions[key] || layers[key];
+      if (layer) clipLayer(layer, masks.clips[key]);
     });
 
-    // A faint reflection stays inside the moving iris, including at the
-    // edge of the eyelid. Bake it after the iris masks have been applied.
-    ["left", "right"].forEach(function (side) {
-      var spot = rig.eyes[side].reflection;
-      var iris = images.layers["iris_" + side];
-      if (!spot || !iris) return;
-      var ctx = surface(iris);
-      ctx.drawImage(iris.img, iris.x, iris.y, iris.w, iris.h);
-      var light = ctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, spot.radius);
-      light.addColorStop(0, spot.color);
-      light.addColorStop(1, spot.color + "00");
-      ctx.globalAlpha = spot.opacity;
-      ctx.globalCompositeOperation = "source-atop";
-      ctx.fillStyle = light;
-      ctx.fillRect(iris.x, iris.y, iris.w, iris.h);
-      iris.img = ctx.canvas;
+    // Reuse the decoded art for the wider, rounder surprised eyes. Keep the
+    // neutral textures untouched and prepare the alternate shading only once.
+    if (rig.surpriseEyes) {
+      ["left", "right"].forEach(function (side) {
+        var style = rig.surpriseEyes[side];
+        var iris = layers["iris_" + side];
+        var alt = Object.assign({}, iris, { x: style.iris[0], y: style.iris[1] });
+        fillLayer("iris_" + side, alt, style.fills);
+        clipLayer(alt, style.clip);
+        iris.surprised = alt.img;
+
+        var eye = rig.eyes[side];
+        var sclera = layers["eye_sclera_" + side];
+        var ctx = surface(sclera);
+        ctx.drawImage(sclera.img, sclera.x, sclera.y, sclera.w, sclera.h);
+        var x = eye.center[0], y = eye.center[1];
+        var dx = -Math.sin(eye.angle || 0), dy = Math.cos(eye.angle || 0);
+        var shade = ctx.createLinearGradient(x - dx * 21, y - dy * 21, x + dx * 10, y + dy * 10);
+        shade.addColorStop(0, style.sclera[0]);
+        shade.addColorStop(1, style.sclera[1]);
+        ctx.globalCompositeOperation = "source-atop";
+        ctx.globalAlpha = 0.63;
+        ctx.fillStyle = shade;
+        ctx.fillRect(sclera.x, sclera.y, sclera.w, sclera.h);
+        sclera.surprised = ctx.canvas;
+      });
+    }
+
+    // The cropped expression artwork omits parts of the resting eye. Fill
+    // those areas from the clean face once, so a single opacity can blend
+    // the whole eye without abruptly hiding the lashes or changing the cheek.
+    ["blink", "happy", "wink", "surprised"].forEach(function (name) {
+      var expression = images.expressions[name];
+      if (rig.expressionMode !== "patch" || !expression) return;
+      if (name === "surprised" && rig.surpriseEyes) return;
+      var head = closedHead && (name === "blink" || name === "happy") ? closedHead : layers.head_base;
+      var bounds = "";
+      ["left", "right"].forEach(function (side) {
+        if (side === "right" && name === "wink") return;
+        var upper = layers["eye_upper_lash_" + side];
+        var lower = layers["eye_lower_lash_" + side];
+        var white = layers["eye_sclera_" + side];
+        if (!upper || !lower || !white) return;
+        var x = Math.min(white.x, upper.x, lower.x);
+        var y = Math.min(white.y, upper.y);
+        var right = Math.max(white.x + white.w, upper.x + upper.w, lower.x + lower.w);
+        var bottom = Math.max(white.y + white.h, lower.y + lower.h);
+        bounds += "M" + x + " " + y + " H" + right + " V" + bottom + " H" + x + " Z";
+      });
+      if (!bounds) return;
+      var ctx = matte(expression, bounds, 4);
+      ctx.drawImage(head.img, head.x, head.y, head.w, head.h);
+      ctx.globalCompositeOperation = "source-over";
+      if (name === "surprised" && rig.eyes.left.keepLowerLashOnSurprise) {
+        var lower = layers.eye_lower_lash_left;
+        ctx.drawImage(lower.img, lower.x, lower.y, lower.w, lower.h);
+      }
+      ctx.drawImage(expression.img, expression.x, expression.y, expression.w, expression.h);
+      expression.img = ctx.canvas;
     });
 
     // Cast each shadow on the face only. Bake it into the corresponding
@@ -1379,6 +1408,27 @@
     }
   };
 
+  // Interpolate the textures before moving the iris, so a fading expression
+  // never shows two pupils. Only the in-between frames need a scratch canvas.
+  function eyeTexture(layer, mix) {
+    if (!mix) return layer.img;
+    if (mix === 1) return layer.surprised;
+    if (!layer.mixCtx) {
+      var canvas = document.createElement("canvas");
+      canvas.width = layer.img.width;
+      canvas.height = layer.img.height;
+      layer.mixCtx = canvas.getContext("2d");
+    }
+    var ctx = layer.mixCtx;
+    ctx.globalCompositeOperation = "copy";
+    ctx.globalAlpha = 1 - mix;
+    ctx.drawImage(layer.img, 0, 0);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = mix;
+    ctx.drawImage(layer.surprised, 0, 0);
+    return ctx.canvas;
+  }
+
   /* True Live2D Cubism-style eye deformation:
    *  - Keeps blue iris round & undistorted while tracking cursor inside eyeBuf
    *  - Clips BOTH sclera & iris to the eye_mask vertically compressed around the closed-lash pivot
@@ -1398,7 +1448,8 @@
     dy,
     openVal,
     irisAlpha,
-    smile
+    smile,
+    surprise
   ) {
     if (!sclLayer || !irisLayer || !maskLayer) return;
     var ov = clamp(openVal == null ? 1 : openVal, 0, 1.18);
@@ -1429,18 +1480,22 @@
     var px = pivotX - bx;
     var py = pivotY - by;
     var alpha = irisAlpha == null ? 1 : clamp(irisAlpha, 0, 1);
+    var wSurp = this.exprWeights.surprised;
+    var mix = surprise ? smoothstep(0, 1, wSurp) : 0;
 
     // 1. Draw opaque eyeball white (sclera)
-    ec.drawImage(sclLayer.img, sclLayer.x - bx, sclLayer.y - by, sclLayer.w, sclLayer.h);
+    ec.drawImage(eyeTexture(sclLayer, mix), sclLayer.x - bx, sclLayer.y - by, sclLayer.w, sclLayer.h);
 
     // 2. Draw ROUND undistorted moving iris + dedicated corneal highlight layer!
     if (alpha > 0.01) {
       var pushY = (1 - clamp(ov, 0, 1)) * 3.5;
-      var wSurp = this.exprWeights.surprised;
       var wShy = this.exprWeights.shy;
+      var wHappy = this.exprWeights.happy;
       var irisScale = 1 - wSurp * 0.09 + wShy * 0.025;
       var icx = eyeCfg.center[0] - bx + dx;
       var icy = eyeCfg.center[1] - by + dy + pushY;
+      var irisX = mix ? lerp(irisLayer.x, surprise.iris[0], mix) : irisLayer.x;
+      var irisY = mix ? lerp(irisLayer.y, surprise.iris[1], mix) : irisLayer.y;
 
       ec.save();
       ec.globalAlpha = alpha;
@@ -1448,16 +1503,40 @@
       ec.scale(irisScale, irisScale);
       ec.translate(-icx, -icy);
       ec.drawImage(
-        irisLayer.img,
-        irisLayer.x - bx + dx,
-        irisLayer.y - by + dy + pushY,
+        eyeTexture(irisLayer, mix),
+        irisX - bx + dx,
+        irisY - by + dy + pushY,
         irisLayer.w,
         irisLayer.h
       );
       ec.restore();
 
-      // The painted iris already contains the reflected light. Move its
-      // separate glint just a little less than the eye itself.
+      // Soft reflected light follows the lower half of the iris.
+      var causticCol = (this.loaded && this.loaded.rig && this.loaded.rig.eyeCausticColor) || "rgba(155,228,255,";
+      var causticA =
+        (0.24 + 0.08 * Math.sin(this.time * 2.8) + 0.14 * this.hoverGlow + 0.14 * wShy + 0.16 * wSurp) *
+        clamp(ov, 0, 1) * (1 - mix);
+      if (causticA > 0.02) {
+        var cAng = (this.loaded && this.loaded.rig && this.loaded.rig.gazeAngle) || 0;
+        var caC = Math.cos(cAng), saC = Math.sin(cAng);
+        // Offset caustic gently into the lower translucent half of the iris along the head's down axis
+        var cOx = -saC * 9.5;
+        var cOy = caC * 9.5;
+        var cRad = 22 * irisScale;
+        ec.save();
+        ec.globalCompositeOperation = "screen";
+        var cg = ec.createRadialGradient(icx + cOx, icy + cOy, 1, icx + cOx, icy + cOy, cRad);
+        cg.addColorStop(0, causticCol + (causticA * 0.92).toFixed(3) + ")");
+        cg.addColorStop(0.52, causticCol + (causticA * 0.42).toFixed(3) + ")");
+        cg.addColorStop(1, causticCol + "0)");
+        ec.fillStyle = cg;
+        ec.beginPath();
+        ec.arc(icx + cOx, icy + cOy, cRad, 0, Math.PI * 2);
+        ec.fill();
+        ec.restore();
+      }
+
+      // Keep the painted highlight slightly ahead of the iris.
       if (hlLayer) {
         var tremble = (wShy * 0.85 + wSurp * 1.15) * Math.sin(this.time * 17.5);
         var specOx = clamp(this.eyeSpecX.v * 0.72, -3.2, 3.2) + Math.sin(this.time * 2.4) * 0.45 + tremble * 0.55;
@@ -1465,19 +1544,40 @@
         // Cornea sits slightly in front of iris -> ~0.86x gaze shift + lively micro-jiggle
         var hdx = dx * 0.86 + specOx;
         var hdy = dy * 0.86 + pushY * 0.86 + specOy;
-        var hScale = 1 + this.hoverGlow * 0.04 + wShy * 0.03;
+        var hScale = 1.02 + 0.04 * Math.sin(this.time * 3.6) + this.hoverGlow * 0.05 + wShy * 0.07 + wSurp * 0.08;
+        var hlX = hlLayer.x, hlY = hlLayer.y;
+        if (mix) {
+          hScale = lerp(hScale, 1 + this.hoverGlow * 0.04 + wShy * 0.03, mix);
+          hlX = lerp(hlX, surprise.highlight[0], mix);
+          hlY = lerp(hlY, surprise.highlight[1], mix);
+        }
         var hcx = eyeCfg.center[0] - bx + hdx;
         var hcy = eyeCfg.center[1] - by + hdy;
 
         ec.save();
-        ec.globalAlpha = alpha * (eyeCfg.glint == null ? 1 : eyeCfg.glint);
+        ec.globalAlpha = mix ? alpha * lerp(1, surprise.glint, mix) : alpha;
         ec.translate(hcx, hcy);
         ec.scale(hScale, hScale);
         ec.translate(-hcx, -hcy);
         ec.drawImage(
           hlLayer.img,
-          hlLayer.x - bx + hdx,
-          hlLayer.y - by + hdy,
+          hlX - bx + hdx,
+          hlY - by + hdy,
+          hlLayer.w,
+          hlLayer.h
+        );
+        // Brighten the same highlight on hover and expression changes.
+        var boost = clamp(
+          0.34 + 0.12 * Math.sin(this.time * 3.4) + this.hoverGlow * 0.28 + wShy * 0.34 + wSurp * 0.42 + wHappy * 0.18,
+          0,
+          0.85
+        );
+        ec.globalCompositeOperation = "screen";
+        ec.globalAlpha = alpha * boost * (1 - mix);
+        ec.drawImage(
+          hlLayer.img,
+          hlX - bx + hdx,
+          hlY - by + hdy,
           hlLayer.w,
           hlLayer.h
         );
@@ -1736,10 +1836,14 @@
     var reach = Math.max(1, Math.hypot(gx, gy));
     var ug = (gx * gCos + gy * gSin) / reach;
     var vg = (-gx * gSin + gy * gCos) / reach;
-    var uxL = ug >= 0 ? ug * eyeL.rangeRight : ug * eyeL.rangeLeft;
-    var vyL = vg >= 0 ? vg * eyeL.rangeDown : vg * eyeL.rangeUp;
-    var uxR = ug >= 0 ? ug * eyeR.rangeRight : ug * eyeR.rangeLeft;
-    var vyR = vg >= 0 ? vg * eyeR.rangeDown : vg * eyeR.rangeUp;
+    var surprise = L.iris_left.surprised && rig.surpriseEyes;
+    var mix = surprise ? smoothstep(0, 1, this.exprWeights.surprised) : 0;
+    var horizontal = ug >= 0 ? "rangeRight" : "rangeLeft";
+    var vertical = vg >= 0 ? "rangeDown" : "rangeUp";
+    var uxL = ug * (mix ? lerp(eyeL[horizontal], surprise.left[horizontal], mix) : eyeL[horizontal]);
+    var vyL = vg * (mix ? lerp(eyeL[vertical], surprise.left[vertical], mix) : eyeL[vertical]);
+    var uxR = ug * (mix ? lerp(eyeR[horizontal], surprise.right[horizontal], mix) : eyeR[horizontal]);
+    var vyR = vg * (mix ? lerp(eyeR[vertical], surprise.right[vertical], mix) : eyeR[vertical]);
     var dxL = uxL * gCos - vyL * gSin;
     var dyL = uxL * gSin + vyL * gCos;
     var dxR = uxR * gCos - vyR * gSin;
@@ -1755,15 +1859,12 @@
     var blinkClipR = splits.blinkClipR || [455, 220, 240, 270];
 
     if (rig.expressionMode === "patch") {
-      // The clean base shows through as the lid moves. Fade to the painted
-      // closed lid only at the end so there is never a second set underneath.
       var blink = this.blinkVal;
-      var squint = smoothstep(0, 0.85, wHappy);
-      var leftSquint = Math.max(squint, smoothstep(0, 0.85, wWink));
-      var leftClose = Math.max(blink, leftSquint);
-      var rightClose = Math.max(blink, squint);
-      if (wHappy < 0.96 && wSurp < 0.96) {
-        if (wWink < 0.94) {
+      // Keep the live eyes behind each painted expression until the fade ends.
+      var covered = Math.max(wHappy, surprise ? 0 : wSurp, blink);
+      var opening = surprise ? lerp(1, surprise.opening, wSurp) : 1;
+      if (covered < 1) {
+        if (wWink < 1) {
           this._drawDeformEye(
             ctx,
             L.eye_sclera_left,
@@ -1775,9 +1876,10 @@
             eyeL,
             dxL,
             dyL,
-            1 - leftClose,
+            opening,
             1,
-            leftSquint
+            0,
+            surprise && surprise.left
           );
         }
         this._drawDeformEye(
@@ -1791,18 +1893,18 @@
           eyeR,
           dxR,
           dyR,
-          1 - rightClose,
+          opening,
           1,
-          squint
+          0,
+          surprise && surprise.right
         );
       }
 
-      // A painted mouth can be offset from the resting lips. Withdraw the
-      // resting line before it can show through the open mouth.
+      // Fade the resting lips at the same rate as the incoming expression.
       var mouthBlend = Math.max(wShy, wWink, wSurp, wHappy);
-      if (L.mouth_closed && mouthBlend < 0.61) {
+      if (L.mouth_closed && mouthBlend < 1) {
         ctx.save();
-        ctx.globalAlpha = 1 - smoothstep(0.28, 0.61, mouthBlend);
+        ctx.globalAlpha = 1 - smoothstep(0, 1, mouthBlend);
         ctx.drawImage(L.mouth_closed.img, L.mouth_closed.x, L.mouth_closed.y, L.mouth_closed.w, L.mouth_closed.h);
         ctx.restore();
       }
@@ -1813,19 +1915,15 @@
         var pw = this.exprWeights[pk];
         if (pw > 0.008 && E[pk]) {
           ctx.save();
-          // Blush can fade in gradually. Wait for the moving eyes to
-          // narrow before switching to the smiling or winking lashes.
-          if (pk === "shy") ctx.globalAlpha = smoothstep(0, 1, pw);
-          else if (pk === "surprised") ctx.globalAlpha = smoothstep(0.32, 0.59, pw);
-          else ctx.globalAlpha = smoothstep(0.4, 0.69, pw);
+          ctx.globalAlpha = smoothstep(0, 1, pw);
           ctx.drawImage(E[pk].img, E[pk].x, E[pk].y, E[pk].w, E[pk].h);
           ctx.restore();
         }
       }
 
-      if (blink > 0.74 && E.blink) {
+      if (blink > 0 && E.blink) {
         ctx.save();
-        ctx.globalAlpha = smoothstep(0.74, 0.92, blink) * (1 - Math.max(wHappy, wWink, wSurp));
+        ctx.globalAlpha = smoothstep(0, 1, blink) * (1 - smoothstep(0, 1, Math.max(wHappy, wWink, wSurp)));
         ctx.drawImage(E.blink.img, E.blink.x, E.blink.y, E.blink.w, E.blink.h);
         ctx.restore();
       }
