@@ -1,11 +1,15 @@
 {%- comment -%} A free Win98 window for portraits and PDFs (site/media-preview.js):
 non-modal, dragged by its title bar, resized from its corner. {%- endcomment -%}
-<dialog id="media-preview" class="media-preview" aria-labelledby="media-preview-title">
-  <header class="media-preview__titlebar" data-preview-titlebar>
+<dialog id="media-preview" class="media-preview classic-float" hidden lang="en" data-float-window="preview" aria-labelledby="media-preview-title">
+  <header class="media-preview__titlebar" data-preview-titlebar data-float-titlebar>
     <h2 id="media-preview-title">Preview</h2>
-    <button type="button" class="media-preview__close classic-caption-button" data-preview-close autofocus aria-label="Close preview" title="Close"><svg viewBox="0 0 10 9" width="10" height="9" aria-hidden="true" shape-rendering="crispEdges"><path d="M1 1h2v1h-2zM7 1h2v1h-2zM2 2h2v1h-2zM6 2h2v1h-2zM3 3h4v1h-4zM4 4h2v1h-2zM3 5h4v1h-4zM2 6h2v1h-2zM6 6h2v1h-2zM1 7h2v1h-2zM7 7h2v1h-2z"/></svg></button>
+    <div class="classic-float__controls">
+      <button type="button" class="classic-caption-button" data-float-minimize aria-label="Minimize preview" title="Minimize"></button>
+      <button type="button" class="classic-caption-button" data-float-maximize></button>
+      <button type="button" class="media-preview__close classic-caption-button" data-float-close data-preview-close autofocus aria-label="Close preview" title="Close"><svg viewBox="0 0 10 9" width="10" height="9" aria-hidden="true" shape-rendering="crispEdges"><path d="M1 1h2v1h-2zM7 1h2v1h-2zM2 2h2v1h-2zM6 2h2v1h-2zM3 3h4v1h-4zM4 4h2v1h-2zM3 5h4v1h-4zM2 6h2v1h-2zM6 6h2v1h-2zM1 7h2v1h-2zM7 7h2v1h-2z"/></svg></button>
+    </div>
   </header>
-  <div class="media-preview__content" data-preview-content></div>
+  <div class="media-preview__content" data-preview-content data-float-body></div>
   <footer class="media-preview__footer">
     <span class="media-preview__status" data-preview-status role="status" aria-live="polite"></span>
     <div class="media-preview__actions">

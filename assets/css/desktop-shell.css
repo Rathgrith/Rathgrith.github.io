@@ -1,0 +1,115 @@
+/* Keep the document as the browser's scrolling surface. Moving its outer
+   edges leaves links, sticky rails and Back/Forward working as usual. */
+[data-desktop-run], .desktop-size-grip { display: none; }
+@media (min-width: 1000px) and (min-height: 500px) {
+  .classic-masthead { touch-action: none; user-select: none; }
+  .classic-masthead-icon { cursor: default; -webkit-user-drag: none; }
+  .classic-masthead-icon[aria-expanded="true"] { background: var(--w98-title-a); outline: 1px dotted var(--text); }
+  .classic-frame { position: relative; z-index: 2; }
+  html.is-page-raised .classic-frame { z-index: calc(var(--layer-companion) - 8); }
+  html.is-page-raised::before, html.is-page-raised::after { z-index: calc(var(--layer-companion) - 7); }
+
+  html.is-desk-placed:not(.is-window-maximized) {
+    --desk-left: var(--win-x);
+  }
+  .is-desk-placed:not(.is-window-maximized) body.classic-site { padding-right: var(--win-right); }
+  .is-desk-placed:not(.is-window-maximized) .classic-window-top {
+    top: var(--win-y);
+    right: var(--win-right);
+  }
+  .is-desk-placed:not(.is-window-maximized) .classic-site .classic-statusbar {
+    right: var(--win-right);
+    bottom: calc(var(--desk-taskbar) + var(--win-bottom));
+  }
+  html.is-desk-placed:not(.is-window-maximized, .is-window-minimized)::before,
+  html.is-desk-placed:not(.is-window-maximized, .is-window-minimized)::after {
+    left: var(--win-x);
+    right: var(--win-right);
+    height: var(--win-y);
+  }
+  html.is-desk-placed:not(.is-window-maximized, .is-window-minimized)::after { height: var(--win-bottom); }
+  .classic-statusbar [data-status-page] { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .classic-statusbar [data-status-text] { flex: none; }
+  html:not(.is-window-maximized) .desktop-size-grip {
+    display: block;
+    flex: none;
+    width: 17px;
+    margin: -1px -2px -2px 0;
+    cursor: nwse-resize;
+    touch-action: none;
+    background: repeating-linear-gradient(135deg, var(--w98-light) 0 1px, var(--w98-dark) 1px 3px, transparent 3px 5px);
+    clip-path: polygon(100% 15%, 100% 100%, 0 100%);
+  }
+  .js .classic-start__links [data-desktop-run] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+    padding: 2px 10px;
+    min-height: 34px;
+    font: inherit;
+    text-align: left;
+    color: var(--text);
+    background: transparent;
+    border: 0;
+    box-shadow: 0 -1px var(--w98-light), 0 -2px var(--w98-dark);
+  }
+  .js .classic-start__links [data-desktop-run]:is(:hover,:focus-visible) {
+    background: var(--w98-title-a);
+    color: white;
+    outline: none;
+  }
+  .classic-desktop__icon:focus-visible { outline: 0; }
+}
+.desktop-move-outline {
+  position: fixed;
+  pointer-events: none;
+  z-index: var(--layer-modal);
+  border: 2px dashed white;
+  outline: 1px solid #000;
+  box-shadow: inset 0 0 0 1px #000;
+  mix-blend-mode: difference;
+}
+.desktop-menu {
+  position: fixed;
+  z-index: calc(var(--layer-modal) - 1);
+  min-width: 170px;
+  max-width: calc(100vw - 8px);
+  max-height: calc(100dvh - 8px);
+  padding: 3px;
+  overflow-y: auto;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised), 2px 2px #0009;
+  color: var(--text);
+  font: 14px/1.25 var(--classic-font);
+  user-select: none;
+}
+.desktop-menu button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 22px 2px 6px;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  white-space: nowrap;
+  cursor: default;
+}
+.desktop-menu button[data-default] { font-weight: 700; }
+.desktop-menu button:disabled { color: var(--text-muted); opacity: .66; text-shadow: 1px 1px var(--w98-dark); }
+.desktop-menu button:focus {
+  background: var(--w98-title-a);
+  outline: 0;
+  color: #fff;
+}
+.desktop-menu [role="separator"] { height: 2px; margin: 3px 1px; background: var(--w98-dark); border-bottom: 1px solid var(--w98-light); }
+.desktop-menu svg, .desktop-menu img { width: 16px; height: 16px; flex: none; image-rendering: pixelated; }
+.desktop-menu svg { fill: currentColor; fill-rule: evenodd; }
+@media print {
+  .desktop-menu, .desktop-move-outline { display: none; }
+}

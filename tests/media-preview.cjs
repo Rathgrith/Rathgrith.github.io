@@ -28,6 +28,9 @@ fs.mkdirSync(out, { recursive: true });
     for (const character of ["alice", "marisa", "patchouli"]) {
       await page.locator(`[data-classic-character="${character}"]`).click();
       const portrait = page.locator(`.author__avatar-link[data-avatar-character="${character}"]`);
+      // The view transition applies the new theme asynchronously. Wait for the
+      // selected link to become focusable before activating it by keyboard.
+      await portrait.waitFor({ state: "visible" });
       const avatarBefore = await portrait.boundingBox();
       await portrait.focus();
       await page.keyboard.press("Enter");
@@ -117,7 +120,10 @@ fs.mkdirSync(out, { recursive: true });
     assert(!pdfs().some((url) => url.includes("weather-rhapsody")), "Only the selected PDF loads");
     await artwork.locator('label[for="fanbooks-icons"]').click();
     assert.equal(await previews.locator("img:visible").count(), 2);
-    await fanbook.scrollIntoViewIfNeeded();
+    // The URL changes before the Gallery finishes restoring its scroll position.
+    // Let Playwright finish positioning the link before measuring the page.
+    await page.waitForFunction(() => !document.documentElement.hasAttribute("data-document-transition"));
+    await fanbook.click({ trial: true });
     const scroll = await page.evaluate(() => scrollY);
     const fanbookResponse = page.waitForResponse((response) => response.url().includes("weather-rhapsody-fanbook.pdf"));
     await fanbook.click();

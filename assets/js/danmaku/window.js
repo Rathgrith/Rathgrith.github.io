@@ -58,8 +58,14 @@
         });
       });
     },
-    open: function () {
-      window.DanmakuArcade.open();
+    open: function (body, win) {
+      window.DanmakuArcade.setVisible(true);
+      // Finishing a lazy load behind another window must not steal focus.
+      window.DanmakuArcade.open(win.classList.contains("is-front"));
+    },
+    visibility: function (on) {
+      window.DanmakuArcade.setVisible(on);
+      if (window.SiteRadio) window.SiteRadio.setGameActive(on);
     },
     close: function () {
       if (window.DanmakuArcade) window.DanmakuArcade.close();

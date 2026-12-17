@@ -1,6 +1,6 @@
 (function () {
   var dialog = document.getElementById("media-preview");
-  if (!dialog || !dialog.show || dialog.dataset.bound) return;
+  if (!dialog || !dialog.show || dialog.dataset.bound || !window.SiteFloatWindow) return;
   dialog.dataset.bound = "true";
 
   var title = document.getElementById("media-preview-title");
@@ -11,9 +11,11 @@
   var closeButton = dialog.querySelector("[data-preview-close]");
   var opener = null;
   var generation = 0;
+  var task = window.SiteFloatWindow.registerDialog(dialog, close);
 
   function release() {
     if (window.SitePanelMotion) window.SitePanelMotion.cancel(dialog);
+    task.release();
     generation += 1;
     // Removing the iframe also stops an unfinished PDF load.
     content.replaceChildren();
@@ -31,55 +33,22 @@
       if (dialog.open) dialog.close();
       release();
     }
-    if (dialog.open && window.SitePanelMotion)
+    if (dialog.open && !dialog.hidden && window.SitePanelMotion)
       window.SitePanelMotion.exit(dialog, finish, immediate === true);
     else finish();
   }
 
-  // The preview is a free window: it opens centred above the taskbar, moves
-  // by its title bar and keeps a grip on the screen.
-  function taskbarHeight() {
-    var bar = document.querySelector(".classic-taskbar");
-    return bar && getComputedStyle(bar).position === "fixed" ? bar.offsetHeight : 0;
-  }
-  function place(left, top) {
-    var width = dialog.offsetWidth, height = dialog.offsetHeight;
-    var floor = window.innerHeight - taskbarHeight();
-    left = Math.min(Math.max(left, 64 - width), window.innerWidth - 64);
-    top = Math.min(Math.max(top, 0), floor - 36);
-    dialog.style.left = Math.round(left) + "px";
-    dialog.style.top = Math.round(top) + "px";
-  }
   function placeCentred(kind) {
-    var floor = window.innerHeight - taskbarHeight();
+    if (dialog.classList.contains("is-maximized")) return;
+    var taskbar = document.querySelector(".classic-taskbar");
+    var floor = window.innerHeight - (taskbar && getComputedStyle(taskbar).position === "fixed" ? taskbar.offsetHeight : 0);
     var width = Math.min(kind === "pdf" ? 1000 : 760, window.innerWidth - 24);
     var height = Math.min(kind === "pdf" ? 900 : 820, floor - 24);
     dialog.style.width = width + "px";
     dialog.style.height = height + "px";
-    place((window.innerWidth - width) / 2, Math.max(12, (floor - height) / 2));
+    dialog.style.left = Math.round((window.innerWidth - width) / 2) + "px";
+    dialog.style.top = Math.max(12, Math.round((floor - height) / 2)) + "px";
   }
-  var drag = null;
-  var titlebar = dialog.querySelector("[data-preview-titlebar]");
-  titlebar.addEventListener("pointerdown", function (event) {
-    if (event.button !== 0 || event.target.closest("button, a")) return;
-    var box = dialog.getBoundingClientRect();
-    drag = { x: event.clientX - box.left, y: event.clientY - box.top };
-    titlebar.setPointerCapture(event.pointerId);
-    dialog.classList.add("is-dragging");
-    event.preventDefault();
-  });
-  titlebar.addEventListener("pointermove", function (event) {
-    if (drag) place(event.clientX - drag.x, event.clientY - drag.y);
-  });
-  function endDrag() {
-    drag = null;
-    dialog.classList.remove("is-dragging");
-  }
-  titlebar.addEventListener("pointerup", endDrag);
-  titlebar.addEventListener("pointercancel", endDrag);
-  window.addEventListener("resize", function () {
-    if (dialog.open) place(dialog.offsetLeft, dialog.offsetTop);
-  });
 
   function open(anchor, url) {
     var kind = anchor.dataset.mediaPreview;
@@ -113,7 +82,7 @@
     });
     content.replaceChildren(media);
     // Non-modal: the page keeps its scroll position, rails and taskbar.
-    if (!dialog.open) dialog.show();
+    task.show();
     placeCentred(kind);
     if (window.SitePanelMotion) window.SitePanelMotion.enter(dialog);
     closeButton.focus({ preventScroll: true });
@@ -135,7 +104,6 @@
     open(anchor, url);
   }, true);
 
-  closeButton.addEventListener("click", close);
   dialog.addEventListener("keydown", function (event) {
     if (event.key !== "Escape") return;
     event.preventDefault();
@@ -147,7 +115,7 @@
   });
   dialog.addEventListener("close", function () {
     // An older queued close event must not clear a newly opened preview.
-    if (!dialog.open) release();
+    if (!dialog.open && !dialog.hidden) release();
   });
   document.addEventListener("site:before-content-replace", function () {
     opener = null;

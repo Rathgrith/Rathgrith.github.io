@@ -24,7 +24,7 @@
 }
 .media-preview.is-dragging { user-select: none; }
 .media-preview.is-dragging .media-preview__content { pointer-events: none; }
-.media-preview[open] {
+.classic-float.media-preview[open]:not([hidden]) {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 6px;
@@ -118,5 +118,23 @@
   }
   .media-preview__actions a {
     min-height: 40px;
+  }
+}
+
+.media-preview:not(.is-front) .media-preview__titlebar {
+  background: linear-gradient(90deg, var(--w98-inactive-a), var(--w98-inactive-b));
+}
+[data-float-task="preview"]::before {
+  content: "";
+  flex: 0 0 16px;
+  height: 16px;
+  background: url("../images/icons/16/notepad_file-1.png") center / contain no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Leave an inset for the native preview on phones, including its entrance. */
+@media (max-width: 599px), (max-height: 499px) {
+  .classic-float.media-preview {
+    inset: 12px 12px calc(var(--float-taskbar, 0px) + 12px) !important;
   }
 }

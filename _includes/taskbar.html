@@ -16,11 +16,12 @@
       <div class="classic-start__content">
         <nav class="classic-start__links" aria-label="Start menu">
           {%- for link in site.data.navigation.header -%}
-          <a href="{{ link.url | relative_url }}">{% if link.icon %}<img src="{{ '/assets/images/icons/16/' | append: link.icon | relative_url }}" alt="" width="16" height="16">{% endif %}{{ link.title | escape }}</a>
+          <a href="{{ link.url | relative_url }}"{% if link.preview %} data-media-preview="{{ link.preview | escape }}" data-preview-title="{{ link.title | escape }}" aria-haspopup="dialog" aria-controls="media-preview"{% endif %}>{% if link.icon %}<img src="{{ '/assets/images/icons/16/' | append: link.icon | relative_url }}" alt="" width="16" height="16">{% endif %}{{ link.title | escape }}</a>
           {%- endfor -%}
           {%- for app in site.data.navigation.apps -%}
           <a href="{{ '/' | relative_url }}?open={{ app.open | url_encode }}" data-float-open="{{ app.open | escape }}" lang="ja"><img src="{{ '/assets/images/icons/16/' | append: app.icon | relative_url }}" alt="" width="16" height="16">{{ app.title | escape }}</a>
           {%- endfor -%}
+          <button type="button" data-desktop-run aria-haspopup="dialog"><img src="{{ '/assets/images/icons/16/briefcase-1.png' | relative_url }}" alt="" width="16" height="16">Run…</button>
         </nav>
         <div class="classic-start__about">
           <p>© {{ site.time | date: '%Y' }} {{ site.author.name | escape }} · Made with Jekyll · <a href="https://github.com/luost26/academic-homepage-nostalgia-1990s">Nostalgia 1990s</a></p>

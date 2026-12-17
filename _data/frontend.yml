@@ -14,6 +14,11 @@ site_styles:
   - loading.css
   - ornaments.css
   - window-chrome.css
+  - float-tasks.css
+  - desktop-icons.css
+  - desktop-clock.css
+  - desktop-run.css
+  - desktop-shell.css
   - rail.css
   - motion.css
 shared_scripts:
@@ -23,11 +28,15 @@ shared_scripts:
   - path: "/assets/js/site/link-policy.js"
   - path: "/assets/js/site/atlas-zoom.js"
   - path: "/assets/js/site/prayer-loader.js"
+  - path: "/assets/js/site/desktop-icons.js"
   - path: "/assets/js/site/window-chrome.js"
   - path: "/assets/js/site/character-theme.js"
 site_scripts:
   - path: "/assets/js/site/panel-motion.js"
   - path: "/assets/js/site/float-window.js"
+  - path: "/assets/js/site/desktop-clock.js"
+  - path: "/assets/js/site/desktop-run.js"
+  - path: "/assets/js/site/desktop-shell.js"
   - path: "/assets/js/site/ascii-motion.js"
   - path: "/assets/js/site/wallpaper-motion.js"
   - path: "/assets/js/site/rail-fit.js"

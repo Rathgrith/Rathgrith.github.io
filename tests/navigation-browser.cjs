@@ -334,7 +334,7 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
     await weatherWindow.locator("[data-float-close]").click();
     await weatherWindow.waitFor({ state: "hidden" });
     // A minimized page window shows the desktop; double-clicking an app icon
-    // restores the page and opens the app.
+    // opens just that app, leaving the document in the taskbar.
     await page.locator("[data-window-minimize]").click();
     const icon = page.locator(".classic-desktop [data-float-open='weather']");
     await icon.waitFor({ state: "visible" });
@@ -342,7 +342,9 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
     assert(await weatherWindow.isHidden(), "A single click only selects the icon");
     await icon.dblclick();
     await weatherWindow.waitFor({ state: "visible" });
-    await page.waitForFunction(() => !document.documentElement.classList.contains("is-window-minimized"));
+    assert(await page.evaluate(() => document.documentElement.classList.contains("is-window-minimized")));
+    await page.locator("[data-window-task]").click();
+    await page.waitForSelector(".classic-frame");
     assert.deepEqual(errors, []);
     console.log(
       "PASS: forward/back document motion, persistent masthead and radio dock, latest intent, Back during fetch, scroll and focus, reduced motion, fragment fallback, app windows from the Start menu and desktop icons, keyboard options, theme cycling and preview"

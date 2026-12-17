@@ -5,7 +5,7 @@
 {%- endcomment -%}
 <nav class="classic-desktop" aria-label="Desktop">
   {%- for link in site.data.navigation.header -%}
-  <a class="classic-desktop__icon" href="{{ link.url | relative_url }}">
+  <a class="classic-desktop__icon" href="{{ link.url | relative_url }}"{% if link.preview %} data-media-preview="{{ link.preview | escape }}" data-preview-title="{{ link.title | escape }}" aria-haspopup="dialog" aria-controls="media-preview"{% endif %}>
     <img src="{{ '/assets/images/icons/16/' | append: link.icon | relative_url }}" alt="" width="32" height="32">
     <span>{{ link.title | escape }}</span>
   </a>

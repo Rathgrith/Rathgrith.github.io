@@ -500,7 +500,7 @@ html {
     text-overflow: ellipsis;
   }
   .classic-statusbar > span:first-child { flex: 0 0 120px; }
-  .classic-statusbar > span:last-child { flex: 1; }
+  .classic-statusbar > [data-status-page] { flex: 1; }
   /* Desktop bands over the gaps above and below the window. */
   html.classic-root::before,
   html.classic-root::after {

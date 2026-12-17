@@ -22,7 +22,9 @@ The site has one active visual system: the dark Nostalgia desktop, with Alice, M
 | `rail.css` | The page rails: the sticky profile rail, the profile card's icon toolbar, one panel of Win98 group boxes (the index or collections, and the radio), and the short-screen folds that keep each rail free of a scrollbar at full portrait size from 1280×720 up |
 | `danmaku.css` | The arcade window (`#site-arcade`): lobby, score HUD, playfield, pause/result screens; its layout uses container queries on the window body |
 | `ornaments.css` | Full-resolution flat squadron insignia in document corners |
-| `window-chrome.css` | The Win98 desktop shell. From 1000px the page is a desktop: a column of icons on the left, the window to their right and the taskbar along the bottom. The window's top (title bar and tabs) and its status bar are pinned while the document scrolls between them with a Win98-styled page scrollbar; `--desk-top` / `--desk-bottom` (measured by `site/window-chrome.js`) feed `scroll-padding`, the sticky rails and the section-index threshold, and short screens fold the status bar and tighten the margins. Title bar: minimize / maximize (also by double-click) and a disabled close; the caption greys while the Start menu is open or the tab is in the background; window state changes play Win98's zoom outline. Taskbar: Start menu (keyboard navigable links), Quick Launch palette buttons, the window's task button, a tray with runtime and clock. Desktop icons: click selects, double-click / Enter / tap opens; their column tightens on short screens and clips (never spills) icons that still find no room, so none lands on the window. The active character's ASCII portrait (`scripts/draw-ascii-portraits.py` → `_includes/ascii-portraits.html`) lies on the wallpaper. The rails themselves are `rail.css`. Phones carry the portrait, name and role in the sticky strip above the section tabs once it sticks (`site/navigation.js`), so only one portrait is ever on screen. The desktop icons and Start menu also list the apps (`apps` in `_data/navigation.yml`), which open as windows (`site/float-window.js`): free Win98 windows with drag, corner resize, maximize, close and a front-most accent caption, full screen on phones. Markup: `_includes/masthead.html`, `taskbar.html`, `desktop-icons.html` |
+| `window-chrome.css` | Win98 title bars, taskbar, Start menu, pinned window edges, wallpaper, compact identity and shared window controls |
+| `desktop-shell.css`, `desktop-icons.css` | Main window placement, drag outline, context menus and desktop shortcut layout |
+| `float-tasks.css`, `desktop-clock.css`, `desktop-run.css` | App tasks, calendar, analog clock and the Run dialog |
 | `motion.css` | Shared short transitions, page cross-fades, the palette iris and reduced-motion handling |
 
 Shared motion uses `--motion-fast` (120ms), `--motion-ui` (180ms) and `--motion-panel` (240ms). Page changes crossfade through the browser's View Transition API; the existing document fade and directional heading settle remain the fallback. Same-origin full navigations also opt into crossfading where supported. The toolbar indicates a pending fetch. Modal panels enter over 240ms with a 10px rise and slight scale, then exit over 140ms while their backdrop fades. On scroll, the next heading draws its divider in pixel steps while the text stays in place. List entries settle by six pixels. Gallery prints gain colour inside stationary frames, with at most 72ms between the first and last start in a row. The active section link shows a segmented reading-progress line. Reduced motion keeps the active link highlight and immediately finishes pending panel closures without decorative animation.
@@ -66,6 +68,15 @@ Gallery cards always crop to 4:3, with five columns at 1280px and above and thre
 `danmaku/scroll.js` integrates decorative displacement independently of combat physics. Both game modes use each recording’s silent beat map, elapsed combat time and local pressure to smoothly adjust speed; per-character base speeds retain distinct pacing. Pauses and countdowns freeze the scenery, intermissions coast to rest, and round transitions preserve its offset. Reduced-motion rendering still freezes decorative movement. `tests/danmaku-scroll.cjs` verifies these transitions. `tests/danmaku-flower-presentation.cjs` exercises real Canvas C1–C4 effects for all nine pilot/CPU matchups, including the Patchouli palette path that formerly interrupted RAF.
 
 
+## Desktop interaction
+
+On screens at least 1000px wide and 500px high, the title bar moves the document window. Its lower right grip resizes it. The page stays in the browser's normal scroll flow. `site/window-chrome.js` measures the visible edges for scrolling and pinned rails and preserves the reading position when minimized. Closing the main window leaves the desktop running. Double-click a shortcut, use Enter or open Start to bring the page back.
+
+- `site/desktop-shell.js` provides menus on the desktop, shortcuts, title bars and tasks. Shift+F10 opens the keyboard menu. Move and Size accept arrow keys, Ctrl for one-pixel increments, Enter to commit and Escape to cancel. The article keeps its browser menu. The status bar shows link destinations.
+- `site/desktop-icons.js` lets a drag reorder the shortcut column. Minimize the page to place icons freely. Positions are local to the browser. Arrange Icons resets them and Line Up Icons snaps them to the grid.
+- `site/float-window.js` manages focus, stacking and task buttons for the weather terminal, arcade and media dialog. Minimizing pauses a running game and keeps a loaded PDF mounted. Switching to a compact screen restores minimized apps. Closing the media dialog releases the document.
+- `site/desktop-run.js` activates an existing shortcut from the Start menu. It recognizes home, publications, gallery, cv, weather, arcade and clock. `site/desktop-clock.js` opens a local calendar and analog clock from the tray.
+
 ## Running checks
 
 Build Jekyll and serve `_site` first. Audio seeking checks need a server with HTTP byte-range support (Jekyll/WEBrick and GitHub Pages support this; Python’s basic `http.server` does not). Tests require Node and an installed Playwright module plus Chrome. `PLAYWRIGHT_MODULE` can point to an existing Playwright installation; otherwise Node resolves the regular `playwright` package. No Node tooling is required for the published site.
@@ -77,6 +88,11 @@ node tests/radio-lyrics.cjs
 node tests/radio-lyrics-browser.cjs
 PREVIEW_URL=http://127.0.0.1:4100/ node tests/visitor-map.cjs
 PREVIEW_URL=http://127.0.0.1:4100/ node tests/app-windows.cjs
+PREVIEW_URL=http://127.0.0.1:4100/ node tests/desktop-shell.cjs
+PREVIEW_URL=http://127.0.0.1:4100/ node tests/desktop-icons.cjs
+PREVIEW_URL=http://127.0.0.1:4100/ node tests/desktop-clock.cjs
+PREVIEW_URL=http://127.0.0.1:4100/ node tests/desktop-run.cjs
+PREVIEW_URL=http://127.0.0.1:4100/ node tests/float-tasks.cjs
 PREVIEW_URL=http://127.0.0.1:4100/ node tests/radio-dock.cjs
 node tests/template-config.cjs
 node tests/danmaku-engine.cjs

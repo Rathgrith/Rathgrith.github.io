@@ -522,14 +522,14 @@
       ? "自動操作"
       : "手動操作";
   }
-  function open() {
+  function open(focus) {
     if (active) return;
     active = true;
     playerId = hooks.character();
     view.hidden = false;
     hooks.activate(true);
     lobby();
-    q('[data-danmaku-challenge="' + hooks.character() + '"]').focus({
+    if (focus !== false) q('[data-danmaku-challenge="' + hooks.character() + '"]').focus({
       preventScroll: true,
     });
   }
