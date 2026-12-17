@@ -9,14 +9,14 @@
     <div class="fanbooks-pane games-pane">
       {% for game in site.data.games %}
         {% assign release = game.repo | append: '/releases/download/' | append: game.version | append: '/' %}
-        {% assign demo = release | append: game.demo %}
+        {% assign demo = game.demo | relative_url %}
         <article class="game-file">
           <figure class="game-demo">
-            <video controls playsinline preload="none" width="840" height="472"
+            <video controls playsinline preload="none" width="960" height="540"
                    poster="{{ '/assets/games/' | append: game.cover | relative_url }}"
                    src="{{ demo | escape }}" aria-label="{{ game.name | escape }} expert demo, {{ game.duration }} seconds, scripted inputs"></video>
             <figcaption>
-              <span>Expert demo · {{ game.duration }} s · scripted inputs</span>
+              <span>Expert demo {{ game.demo_version | escape }} · {{ game.duration }} s · scripted inputs</span>
               <a href="{{ demo | escape }}" download>Download MP4</a>
             </figcaption>
           </figure>
