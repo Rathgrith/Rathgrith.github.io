@@ -115,11 +115,19 @@
       return ctx;
     }
 
+    // One export can contain locks driven by different springs. Share the
+    // source image until each lock receives its own mask.
+    var layers = images.layers;
+    Object.keys(masks.splitLayers || {}).forEach(function (key) {
+      var source = layers[masks.splitLayers[key]];
+      if (source && !layers[key]) layers[key] = Object.assign({}, source);
+    });
+
     // Read cross-layer patches before clipping the donor. A lock split
     // across two exports needs a single texture and a single sway mesh.
     var originals = {};
-    Object.keys(images.layers).forEach(function (key) {
-      originals[key] = images.layers[key].img;
+    Object.keys(layers).forEach(function (key) {
+      originals[key] = layers[key].img;
     });
     function fillLayer(key, layer, areas) {
       var base = surface(layer);
@@ -175,7 +183,6 @@
       layer.img = ctx.canvas;
     }
 
-    var layers = images.layers;
     var closedHead;
     Object.keys(masks.fills).forEach(function (key) {
       var layer = layers[key];
@@ -191,6 +198,24 @@
     Object.keys(masks.clips).forEach(function (key) {
       var layer = images.expressions[key] || layers[key];
       if (layer) clipLayer(layer, masks.clips[key]);
+    });
+
+    // Preserve the painted glint's alpha and bake its warm halo into the same
+    // texture so both follow the iris and disappear under the eyelid together.
+    ["left", "right"].forEach(function (side) {
+      var layer = layers["iris_highlight_" + side];
+      var light = rig.eyes[side].highlight;
+      if (!layer || !light) return;
+      var core = surface(layer);
+      core.drawImage(layer.img, layer.x, layer.y, layer.w, layer.h);
+      core.globalCompositeOperation = "source-in";
+      core.fillStyle = light.color;
+      core.fillRect(layer.x, layer.y, layer.w, layer.h);
+      var glow = surface(layer);
+      glow.shadowColor = light.halo;
+      glow.shadowBlur = light.blur * glow.canvas.width / layer.w;
+      glow.drawImage(core.canvas, layer.x, layer.y, layer.w, layer.h);
+      layer.img = glow.canvas;
     });
 
     // Reuse the decoded art for the wider, rounder surprised eyes. Keep the
@@ -496,8 +521,10 @@
     // rotated source strips leaves antialiased cracks, but overlapping them
     // paints translucent strands twice. Each row samples the intact texture.
     var base = ctx.getTransform();
-    var top = base.b * (layer.x + layer.w * 0.5) + base.d * layer.y + base.f;
-    var step = base.d * layer.h / slices;
+    // Extra paint beyond the crop must not move the roots or change the bend.
+    var bounds = opts.meshBounds || layer;
+    var top = base.b * (bounds.x + bounds.w * 0.5) + base.d * bounds.y + base.f;
+    var step = base.d * bounds.h / slices;
     var prevX = 0, prevY = 0, row = 0;
     for (var i = 0; i <= slices; i++) {
       var t = anchorTop ? i / slices : 1 - i / slices;
@@ -507,7 +534,7 @@
       // A hat can cover part of the painted fringe. Keep the roots
       // attached to the brim and ease into the free ends below it.
       if (opts.rootRange) {
-        var free = smoothstep(opts.rootRange[0], opts.rootRange[1], layer.y + layer.h * t);
+        var free = smoothstep(opts.rootRange[0], opts.rootRange[1], bounds.y + bounds.h * t);
         dx = (dx + opts.offsetX) * free;
         dy = (dy + opts.offsetY) * free;
       }
@@ -1573,7 +1600,7 @@
           0.85
         );
         ec.globalCompositeOperation = "screen";
-        ec.globalAlpha = alpha * boost * (1 - mix);
+        ec.globalAlpha = alpha * boost * (1 - mix) * (eyeCfg.highlight ? eyeCfg.highlight.boost : 1);
         ec.drawImage(
           hlLayer.img,
           hlX - bx + hdx,
@@ -2263,6 +2290,7 @@
         ctx.save();
         drawSwayMesh(ctx, L.hair_left, {
           slices: 20,
+          meshBounds: L.hair_left_detail,
           swayX: this.hairLeftSway.v,
           swayY: (breathSlow * 3.6 - gust * 2.8) * leftSwayY,
           waveAmp: leftWave * (0.75 + 0.3 * gust),
