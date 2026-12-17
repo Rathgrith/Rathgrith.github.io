@@ -847,3 +847,52 @@ body.gallery-page.classic-site .page__content .classic-gallery-heading h1::befor
 @container (max-width: 235px) {
   .fanbooks-path::before { display: none; }
 }
+
+/* Games share the Fanbooks folder chrome. Keep downloads beside the preview. */
+.games-pane { min-height: 0; }
+.game-file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(312px, 1fr);
+  align-items: center;
+  gap: 20px;
+  padding: 16px;
+}
+.game-file + .game-file { border-top: 1px solid var(--border); }
+.game-demo { width: 100%; min-width: 0; margin: 0; }
+.game-demo video { display: block; width: 100%; height: auto; background: #000; }
+.game-demo figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 14px;
+  text-underline-offset: 3px;
+}
+.game-info h3 { margin: 0; color: var(--classic-accent); font-size: 22px; }
+.game-info h3 span { font: 14px sans-serif; color: var(--text); }
+.game-info p { margin: 6px 0 12px; line-height: 1.4; }
+.game-downloads {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.game-downloads .fanbook-save {
+  grid-column: auto;
+  justify-self: stretch;
+  margin: 0;
+  padding-inline: 4px;
+}
+.game-links {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  color: var(--text-muted);
+}
+@container (max-width: 599px) {
+  .game-file { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .game-demo { max-width: 336px; justify-self: center; }
+}
+@container (max-width: 334px) {
+  .game-downloads { grid-template-columns: minmax(0, 1fr); }
+}

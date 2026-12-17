@@ -544,6 +544,17 @@
     restoreModalMount();
     gallery.setAttribute("data-gallery-bound", "true");
 
+    // A poster click may only reveal the native controls with preload="none".
+    // Handle the first play above the button strip. Leave later clicks to the player.
+    container.querySelectorAll(".game-demo video").forEach(function (video) {
+      video.addEventListener("click", function (event) {
+        if (video.readyState !== video.HAVE_NOTHING || video.error || !video.paused) return;
+        if (event.offsetY >= video.clientHeight - 56) return;
+        event.preventDefault();
+        video.play().catch(function () { /* The MP4 link stays available. */ });
+      });
+    });
+
     // Shuffle once per page load, before deriving the viewer's navigation order.
     shuffleCollections(gallery);
     state.gallery = gallery;

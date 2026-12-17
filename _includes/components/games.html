@@ -1,0 +1,43 @@
+<section class="classic-archive-year" aria-labelledby="games">
+  <h2 id="games">Games <span class="classic-tag">{{ site.data.games.size }}</span></h2>
+  <p>I also vibe-code games at my leisure time, but since I do not have too much leisure time and testing ai-generated games makes me feel very tired, most games are just reflecting some concepts and gameplays I may find interesting. Here, I attach some of them:</p>
+  <div class="fanbooks">
+    <div class="fanbooks-toolbar">
+      <span class="fanbooks-address">Address</span>
+      <span class="fanbooks-path"><a href="#gallery">Gallery</a> &#92; Games</span>
+    </div>
+    <div class="fanbooks-pane games-pane">
+      {% for game in site.data.games %}
+        {% assign release = game.repo | append: '/releases/download/' | append: game.version | append: '/' %}
+        {% assign demo = release | append: game.demo %}
+        <article class="game-file">
+          <figure class="game-demo">
+            <video controls playsinline preload="none" width="840" height="472"
+                   poster="{{ '/assets/games/' | append: game.cover | relative_url }}"
+                   src="{{ demo | escape }}" aria-label="{{ game.name | escape }} expert demo, {{ game.duration }} seconds, scripted inputs"></video>
+            <figcaption>
+              <span>Expert demo · {{ game.duration }} s · scripted inputs</span>
+              <a href="{{ demo | escape }}" download>Download MP4</a>
+            </figcaption>
+          </figure>
+          <div class="game-info">
+            <h3>{{ game.name | escape }} <span lang="zh-Hans">{{ game.title_zh | escape }}</span></h3>
+            <p>{{ game.description | escape }}</p>
+            <div class="game-downloads" role="group" aria-label="Download {{ game.name | escape }} {{ game.version | escape }}">
+              {% for build in game.downloads %}
+                <a class="fanbook-save" href="{{ release | append: build.file | escape }}" title="{{ build.file | escape }}" aria-label="Download {{ game.name | escape }} for {{ build.platform | escape }} {{ build.cpu | escape }}">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M6 1h2v5h3v1h-1v1H9v1H8v1H6V9H5V8H4V7H3V6h3zM1 10h2v2h8v-2h2v4H1z"/></svg>
+                  {{ build.platform | escape }} {{ build.cpu | escape }}
+                </a>
+              {% endfor %}
+            </div>
+            <div class="game-links">
+              <a href="{{ game.repo | escape }}">GitHub repo ↗</a>
+              <a href="{{ game.repo | escape }}/releases/tag/{{ game.version | escape }}">Release {{ game.version | escape }}</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>

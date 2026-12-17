@@ -1,0 +1,13 @@
+- name: Sky Duet
+  title_zh: 东方云隙战线
+  description: A Touhou fan game. Switch between a fighter jet and Reimu or Marisa in midair.
+  cover: sky-duet.png
+  repo: https://github.com/Rathgrith/sky-duet-godot
+  version: v1.0.36
+  demo: SkyDuet-Expert.mp4
+  duration: 47
+  downloads:
+    - { platform: macOS,   cpu: Universal, file: SkyDuet-macOS-universal.zip }
+    - { platform: Windows, cpu: x64,       file: SkyDuet-Windows-x64.zip }
+    - { platform: Linux,   cpu: x64,       file: SkyDuet-Linux-x64.tar.gz }
+    - { platform: Linux,   cpu: ARM64,     file: SkyDuet-Linux-arm64.tar.gz }
