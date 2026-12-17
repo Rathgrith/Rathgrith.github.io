@@ -6,23 +6,29 @@
 (function (scope) {
   "use strict";
 
+  // Breath uses radians/second. The other timing and travel factors are relative to Alice.
   var SUPPORTED_RIGS = {
     alice: {
       enabled: true,
       basePath: "/assets/images/avatar-l2d/alice/",
       fxProfile: "alice",
+      breathRate: 1.52, blinkDuration: 1, idleRange: 1, followSpeed: 1,
     },
     marisa: {
       enabled: true,
       basePath: "/assets/images/avatar-l2d/marisa/",
       fxProfile: "marisa",
+      breathRate: 1.71, blinkDuration: 0.88, idleRange: 1.16, followSpeed: 1.12,
     },
     patchouli: {
       enabled: true,
       basePath: "/assets/images/avatar-l2d/patchouli/",
       fxProfile: "patchouli",
+      breathRate: 1.28, blinkDuration: 1.16, idleRange: 0.78, followSpeed: 0.84,
     },
   };
+
+  var PORTRAIT_ZOOM = 1.045;
 
   var clamp = function (v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
@@ -75,38 +81,217 @@
     });
   }
 
+  // Remove stray expression fragments and restore shadows lost when the
+  // head was cut away from the neck. Bake once before caching the rig.
+  function prepareLayers(images, rig, portrait) {
+    var masks = rig.faceMasks;
+    if (!masks || typeof Path2D !== "function") return;
+
+    function surface(layer) {
+      var canvas = document.createElement("canvas");
+      canvas.width = layer.img.width;
+      canvas.height = layer.img.height;
+      var ctx = canvas.getContext("2d");
+      ctx.scale(canvas.width / layer.w, canvas.height / layer.h);
+      ctx.translate(-layer.x, -layer.y);
+      return ctx;
+    }
+
+    function matte(layer, path, feather) {
+      var ctx = surface(layer);
+      ctx.save();
+      // Use the soft shadow alone on browsers without Canvas 2D filters.
+      if ("filter" in ctx) {
+        ctx.filter = "blur(" + feather + "px)";
+      } else {
+        ctx.shadowColor = "black";
+        ctx.shadowBlur = 2 * feather;
+        ctx.shadowOffsetX = 2 * ctx.canvas.width;
+        ctx.translate(-2 * layer.w, 0);
+      }
+      ctx.fill(new Path2D(path));
+      ctx.restore();
+      ctx.globalCompositeOperation = "source-in";
+      return ctx;
+    }
+
+    // Keep the light under the upper lid in eye space. Only the iris and
+    // its catchlight travel with the pupil. Preserve the painted edge alpha.
+    ["left", "right"].forEach(function (side) {
+      var eye = rig.eyes[side];
+      var sclera = images.layers["eye_sclera_" + side];
+      if (!eye.sclera || !sclera) return;
+      var ctx = surface(sclera);
+      ctx.drawImage(sclera.img, sclera.x, sclera.y, sclera.w, sclera.h);
+      var x = eye.center[0], y = eye.center[1];
+      var dx = -Math.sin(eye.angle || 0), dy = Math.cos(eye.angle || 0);
+      var shade = ctx.createLinearGradient(x - dx * 21, y - dy * 21, x + dx * 10, y + dy * 10);
+      shade.addColorStop(0, eye.sclera[0]);
+      shade.addColorStop(1, eye.sclera[1]);
+      ctx.globalCompositeOperation = "source-atop";
+      ctx.globalAlpha = 0.63;
+      ctx.fillStyle = shade;
+      ctx.fillRect(sclera.x, sclera.y, sclera.w, sclera.h);
+      sclera.img = ctx.canvas;
+    });
+
+    // Some iris masks cover the old pupil before restoring the painted
+    // one. Keep the complete exported eye if the portrait failed to load.
+    function needsPortrait(key) {
+      return !portrait && (key === "iris_left" || key === "iris_right") &&
+        (masks.fills[key] || []).some(function (area) { return area.portrait; });
+    }
+
+    // Read cross-layer patches before clipping the donor. A lock split
+    // across two exports needs a single texture and a single sway mesh.
+    var originals = {};
+    Object.keys(images.layers).forEach(function (key) {
+      originals[key] = images.layers[key].img;
+    });
+    Object.keys(masks.fills).forEach(function (key) {
+      var layer = images.layers[key];
+      if (!layer || needsPortrait(key)) return;
+      var base = surface(layer);
+      base.drawImage(layer.img, layer.x, layer.y, layer.w, layer.h);
+      masks.fills[key].forEach(function (area) {
+        if (area.portrait && !portrait) return;
+        var stamp = matte(layer, area.path, area.feather);
+        var src = area.from, dst = area.to;
+        if (area.color) {
+          stamp.fillStyle = area.color;
+          stamp.fillRect(layer.x, layer.y, layer.w, layer.h);
+        } else if (area.layer) {
+          var donor = images.layers[area.layer];
+          // Replace even transparent gaps between the strands, otherwise
+          // the overlapping cutout leaves a dark fringe on the cheek.
+          base.globalCompositeOperation = "destination-out";
+          base.drawImage(stamp.canvas, layer.x, layer.y, layer.w, layer.h);
+          stamp.drawImage(originals[area.layer], donor.x, donor.y, donor.w, donor.h);
+        } else if (area.expression) {
+          // A strand of hair that was exported only with a closed eyelid.
+          var patch = images.expressions[area.expression];
+          stamp.drawImage(patch.img, patch.x, patch.y, patch.w, patch.h);
+        } else if (area.portrait) {
+          // The square portrait and rig share coordinates. Transform the
+          // whole image so srcset density never changes the sampled region.
+          if (src) {
+            stamp.translate(dst[0], dst[1]);
+            stamp.scale(dst[2] / src[2], dst[3] / src[3]);
+            stamp.translate(-src[0], -src[1]);
+          }
+          stamp.drawImage(portrait, 0, 0, rig.canvas, rig.canvas);
+        } else {
+          var sx = layer.img.width / layer.w, sy = layer.img.height / layer.h;
+          stamp.drawImage(layer.img, (src[0] - layer.x) * sx, (src[1] - layer.y) * sy,
+            src[2] * sx, src[3] * sy, dst[0], dst[1], dst[2], dst[3]);
+        }
+        if (area.layer) {
+          // The original was already attenuated by the inverse matte.
+          base.globalCompositeOperation = "lighter";
+        } else if (area.color || (key === "head_base" && !area.portrait) || key.indexOf("eye_sclera_") === 0) {
+          base.globalCompositeOperation = "source-atop";
+        } else {
+          base.globalCompositeOperation = key === "hat" && !area.portrait ? "destination-over" : "source-over";
+        }
+        base.drawImage(stamp.canvas, layer.x, layer.y, layer.w, layer.h);
+      });
+      layer.img = base.canvas;
+    });
+
+    Object.keys(masks.clips).forEach(function (key) {
+      var layer = images.expressions[key] || images.layers[key];
+      if (!layer || needsPortrait(key)) return;
+      var clip = masks.clips[key];
+      var ctx = matte(layer, clip.path, clip.feather);
+      ctx.drawImage(layer.img, layer.x, layer.y, layer.w, layer.h);
+      layer.img = ctx.canvas;
+    });
+
+    // A faint reflection stays inside the moving iris, including at the
+    // edge of the eyelid. Bake it after the iris masks have been applied.
+    ["left", "right"].forEach(function (side) {
+      var spot = rig.eyes[side].reflection;
+      var iris = images.layers["iris_" + side];
+      if (!spot || !iris) return;
+      var ctx = surface(iris);
+      ctx.drawImage(iris.img, iris.x, iris.y, iris.w, iris.h);
+      var light = ctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, spot.radius);
+      light.addColorStop(0, spot.color);
+      light.addColorStop(1, spot.color + "00");
+      ctx.globalAlpha = spot.opacity;
+      ctx.globalCompositeOperation = "source-atop";
+      ctx.fillStyle = light;
+      ctx.fillRect(iris.x, iris.y, iris.w, iris.h);
+      iris.img = ctx.canvas;
+    });
+
+    // Cast each shadow on the face only. Bake it into the corresponding
+    // hair texture so it follows the same mesh, even when the locks diverge.
+    function bakeShadow(layer, shadow) {
+      var head = images.layers.head_base;
+      if (!layer || !head || !shadow) return;
+      var cast = surface(layer);
+      var scale = cast.canvas.width / layer.w;
+      cast.save();
+      cast.shadowColor = shadow.color;
+      cast.shadowBlur = shadow.blur * scale;
+      // Draw the strands out of bounds so only their shadow lands here.
+      cast.shadowOffsetX = (layer.w * 2 + shadow.x) * scale;
+      cast.shadowOffsetY = shadow.y * scale;
+      cast.drawImage(layer.img, layer.x - layer.w * 2, layer.y, layer.w, layer.h);
+      cast.restore();
+      if (shadow.accent) {
+        cast.fillStyle = shadow.color;
+        cast.fill(new Path2D(shadow.accent));
+      }
+      cast.globalCompositeOperation = "destination-in";
+      cast.drawImage(head.img, head.x, head.y, head.w, head.h);
+      cast.drawImage(matte(layer, shadow.path, 4).canvas, layer.x, layer.y, layer.w, layer.h);
+      cast.globalCompositeOperation = "source-over";
+      cast.drawImage(layer.img, layer.x, layer.y, layer.w, layer.h);
+      layer.img = cast.canvas;
+    }
+    bakeShadow(images.layers.hair_front, rig.hairShadow);
+    bakeShadow(images.layers.hair_left, rig.leftHairShadow);
+  }
+
   var rigCache = {};
 
-  function loadCharacterRig(characterId) {
+  function loadCharacterRig(characterId, portrait) {
     var spec = SUPPORTED_RIGS[characterId];
     if (!spec || !spec.enabled) return Promise.resolve(null);
     if (rigCache[characterId]) return rigCache[characterId];
 
     var base = assetUrl(spec.basePath);
+    // Decode the already requested portrait crop alongside the layers.
+    var reference = portrait && portrait.decode
+      ? portrait.decode().then(function () { return portrait; }).catch(function () { return null; })
+      : Promise.resolve(portrait && portrait.naturalWidth ? portrait : null);
     rigCache[characterId] = fetch(base + "rig.json", { cache: "no-cache" })
       .then(function (res) {
-        if (!res.ok) return null;
+        if (!res.ok) throw new Error("Failed to load avatar rig: " + characterId);
         return res.json();
       })
       .then(function (rig) {
-        if (!rig) return null;
         var ver = rig.version ? "?v=" + encodeURIComponent(rig.version) : "";
         var entries = [];
         Object.keys(rig.layers || {}).forEach(function (key) {
+          // A patch contains its own mouth. Only the resting lips are drawn separately.
+          if (key === "eyelash_overlay") return;
+          if (rig.expressionMode === "patch" && /^mouth_(happy|shy|wink|surprised)$/.test(key)) return;
           entries.push({ group: "layers", key: key, meta: rig.layers[key] });
         });
         Object.keys(rig.expressions || {}).forEach(function (key) {
           entries.push({ group: "expressions", key: key, meta: rig.expressions[key] });
         });
-        return Promise.all(
-          entries.map(function (item) {
-            return loadImage(base + item.meta.file + ver).then(function (img) {
-              return { group: item.group, key: item.key, img: img, meta: item.meta };
-            });
-          })
-        ).then(function (loaded) {
+        var layers = entries.map(function (item) {
+          return loadImage(base + item.meta.file + ver).then(function (img) {
+            return { group: item.group, key: item.key, img: img, meta: item.meta };
+          });
+        });
+        return Promise.all([Promise.all(layers), reference]).then(function (results) {
           var images = { layers: {}, expressions: {} };
-          loaded.forEach(function (item) {
+          results[0].forEach(function (item) {
             images[item.group][item.key] = {
               img: item.img,
               x: item.meta.x,
@@ -115,589 +300,152 @@
               h: item.meta.h,
             };
           });
+          prepareLayers(images, rig, results[1]);
+          if (!results[1]) delete rigCache[characterId];
           return { id: characterId, spec: spec, rig: rig, images: images };
         });
       })
       .catch(function () {
+        // Keep the static portrait on failure; a later visit or selection can retry.
+        delete rigCache[characterId];
         return null;
       });
     return rigCache[characterId];
   }
 
-  /* ------------------------------------------------------------------ *
-   * Per-Character Ambient & Interactive Particle FX                    *
-   *  - alice:     winter snow crystals + puppeteer azure/gold threads  *
-   *  - marisa:    sunlit forest dappled motes + golden 5-pt stardust   *
-   *  - patchouli: arcane library light dust + seven-element moon glow  *
-   * ------------------------------------------------------------------ */
-  var PATCHOULI_ELEMENTS = [
-    "#ff9aa2", // fire
-    "#9ed8ff", // water
-    "#a8e6b8", // wood
-    "#ffe599", // metal
-    "#e5c185", // earth
-    "#fff2b2", // sun
-    "#d2b8ff", // moon
-  ];
+  // The accent sits on the painted headband, brim or crescent. Use the same
+  // coordinate space as the rig so the light follows the head, not the page.
+  var FX_ACCENTS = {
+    alice:     { x: 125, y: 143, tint: "#c3e5ff", slope: -1.1 },
+    marisa:    { x: 280, y: 142, tint: "#ffdf91", slope: -0.62 },
+    patchouli: { x: 451, y: 90,  tint: "#ebd6ff", slope: 0.42 },
+  };
 
-  function createFXSystem(profile) {
-    var backParticles = [];
-    var frontParticles = [];
-    var bursts = [];
-    var ribbons = [];
-    var breathPuffs = [];
-    var breathStreams = [];
+  // Reuse a small soft light, including for Alice's wisps of cold air.
+  function makeGlow(tint) {
+    var image = document.createElement("canvas");
+    image.width = image.height = 64;
+    var ctx = image.getContext("2d");
+    var paint = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    paint.addColorStop(0, "#ffffff");
+    paint.addColorStop(0.25, tint + "c0");
+    paint.addColorStop(0.65, tint + "30");
+    paint.addColorStop(1, tint + "00");
+    ctx.fillStyle = paint;
+    ctx.fillRect(0, 0, 64, 64);
+    return image;
+  }
 
-    function seedAmbient(list, count, isFront) {
-      list.length = 0;
-      for (var i = 0; i < count; i++) {
-        var isMarisa = profile === "marisa";
-        var isPatch = profile === "patchouli";
-        list.push({
-          x: Math.random() * 800,
-          y: Math.random() * 800,
-          r: isFront ? 1.8 + Math.random() * 3.4 : 2.6 + Math.random() * 6.5,
-          vx: isPatch
-            ? (Math.random() - 0.5) * 8
-            : (isFront ? -14 : -8) - Math.random() * 12,
-          vy: isPatch
-            ? -6 - Math.random() * 11
-            : isMarisa
-              ? 8 + Math.random() * 14
-              : (isFront ? 22 : 12) + Math.random() * 20,
-          phase: Math.random() * Math.PI * 2,
-          alpha: isFront ? 0.28 + Math.random() * 0.45 : 0.16 + Math.random() * 0.28,
-          sparkle: Math.random() < (isMarisa ? 0.5 : 0.35),
-          colorIdx: i % PATCHOULI_ELEMENTS.length,
-        });
-      }
+  function createFXSystem(profile, rig) {
+    var accent = FX_ACCENTS[profile];
+    var glow = makeGlow(accent.tint);
+    var eyes = rig.zones.eyes;
+    var flash = null, hovering = false;
+    var breath = null, wisps = [];
+
+    function clear() {
+      flash = breath = null;
+      hovering = false;
+      wisps.length = 0;
     }
 
-    seedAmbient(backParticles, 22, false);
-    seedAmbient(frontParticles, 16, true);
-
-    function spawnBurst(kind, cx, cy) {
-      var count = kind === "happy" ? 16 : kind === "wink" ? 13 : kind === "surprised" ? 14 : 10;
-      for (var i = 0; i < count; i++) {
-        var ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-        var spd = 45 + Math.random() * 115;
-        var shape = "spark";
-        if (kind === "happy") {
-          shape =
-            profile === "marisa"
-              ? i % 3 === 0
-                ? "star5"
-                : "star"
-              : i % 3 === 0
-                ? "heart"
-                : "star";
-        } else if (kind === "shy") {
-          shape = i % 2 === 0 ? "petal" : "dot";
-        } else if (kind === "wink") {
-          shape = profile === "marisa" ? "star5" : i % 2 === 0 ? "star" : "diamond";
-        } else if (kind === "surprised") {
-          shape = "shard";
-        }
-
-        bursts.push({
-          kind: kind,
-          shape: shape,
-          x: cx + (Math.random() - 0.5) * 44,
-          y: cy + (Math.random() - 0.5) * 34,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - (kind === "happy" ? 45 : 15),
-          size: 5 + Math.random() * 9,
-          rot: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 4.5,
-          colorIdx: i % PATCHOULI_ELEMENTS.length,
-          life: 0,
-          maxLife: 0.75 + Math.random() * 0.65,
-        });
-      }
-
-      if (kind === "surprised") {
-        bursts.push({
-          kind: "surprised",
-          shape: "bang",
-          x: 210,
-          y: 135,
-          vx: -14,
-          vy: -26,
-          size: 32,
-          rot: -0.22,
-          vrot: 0,
-          colorIdx: 0,
-          life: 0,
-          maxLife: 0.95,
-        });
-      }
-
-      if (kind === "wink" || kind === "happy") {
-        ribbons.push({
-          kind: kind,
-          cx: cx,
-          cy: cy,
-          life: 0,
-          maxLife: 1.05,
-          seed: Math.random() * 6.28,
-        });
-      }
+    // One short glint sequence at a time. Never emit from an eye or cheek.
+    function spark(kind, x, y) {
+      if (flash && flash.age < 0.24 && flash.kind !== "hover") return;
+      var onCrown = Number.isFinite(x) && Number.isFinite(y) && y < eyes.y - 76;
+      flash = {
+        kind: kind, age: 0,
+        x: onCrown ? clamp(x, 92, 708) : accent.x,
+        y: onCrown ? clamp(y, 80, eyes.y - 90) : accent.y,
+      };
     }
 
     function spawnBreath(strength) {
-      if (profile !== "alice") return;
-      var s = strength || 1.0;
-      breathStreams.push({
-        elapsed: 0,
-        duration: 0.44 + 0.12 * s,
-        accum: 0,
-        rate: 13 * s,
-        strength: s,
-      });
+      if (breath || wisps.length) return;
+      breath = { age: 0, next: 0, strength: clamp(Number.isFinite(strength) ? strength : 1, 0.5, 1.25) };
     }
 
-    function emitBreathWisp(mx, my, headRot, strength, progress) {
-      var dirAngle = -0.26 + headRot * 0.85 + (Math.random() - 0.5) * 0.32;
-      var spd = (62 + Math.random() * 38) * (0.88 + 0.32 * (1 - progress)) * strength;
-      var isLead = progress < 0.55;
-      breathPuffs.push({
-        x: mx + 6 + (Math.random() - 0.5) * 7,
-        y: my - 2 + (Math.random() - 0.5) * 5,
-        vx: Math.cos(dirAngle) * spd,
-        vy: Math.sin(dirAngle) * spd - 8 - Math.random() * 10,
-        r0: (7 + Math.random() * 4) * (isLead ? 1.05 : 0.88),
-        r1: (44 + Math.random() * 28) * strength,
-        aspectX: 1.35 + Math.random() * 0.45,
-        aspectY: 0.7 + Math.random() * 0.24,
-        rot: dirAngle + (Math.random() - 0.5) * 0.8,
-        vrot: (Math.random() - 0.5) * 0.75,
-        lobeOx: (Math.random() - 0.5) * 0.55,
-        lobeOy: -0.14 - Math.random() * 0.28,
-        lobeScale: 0.62 + Math.random() * 0.26,
-        peakAlpha: (0.068 + Math.random() * 0.042) * (isLead ? 1.12 : 0.84) * clamp(strength, 0.7, 1.3),
-        life: 0,
-        maxLife: 1.35 + Math.random() * 0.6,
-        phase: Math.random() * Math.PI * 2,
-      });
-    }
-
-    function update(dt, time, windX, exprState, mouthPose) {
-      var stepList = function (list, mult) {
-        for (var i = 0; i < list.length; i++) {
-          var p = list[i];
-          p.x += (p.vx + windX * mult + Math.sin(time * 1.4 + p.phase) * 9) * dt;
-          p.y += p.vy * dt;
-          if (p.y > 820) {
-            p.y = -20;
-            p.x = Math.random() * 820;
-          } else if (p.y < -25) {
-            p.y = 815;
-            p.x = Math.random() * 820;
-          }
-          if (p.x < -30) p.x = 830;
-          if (p.x > 830) p.x = -30;
-        }
-      };
-      stepList(backParticles, 26);
-      stepList(frontParticles, 48);
-
-      if (exprState.happy > 0.65 && Math.random() < dt * 3.5) {
-        bursts.push({
-          kind: "happy",
-          shape: profile === "marisa" ? "star5" : Math.random() < 0.4 ? "heart" : "star",
-          x: 190 + Math.random() * 420,
-          y: 230 + Math.random() * 240,
-          vx: (Math.random() - 0.5) * 24,
-          vy: -38 - Math.random() * 32,
-          size: 5 + Math.random() * 6,
-          rot: 0,
-          vrot: (Math.random() - 0.5) * 2.5,
-          colorIdx: Math.floor(Math.random() * PATCHOULI_ELEMENTS.length),
-          life: 0,
-          maxLife: 1.15,
-        });
-      } else if (exprState.shy > 0.65 && Math.random() < dt * 2.4) {
-        bursts.push({
-          kind: "shy",
-          shape: "petal",
-          x: 240 + Math.random() * 340,
-          y: 350 + Math.random() * 180,
-          vx: (Math.random() - 0.5) * 18,
-          vy: -22 - Math.random() * 20,
-          size: 4 + Math.random() * 5,
-          rot: Math.random() * 6,
-          vrot: 1.8,
-          colorIdx: 0,
-          life: 0,
-          maxLife: 1.2,
-        });
+    function update(dt, hover, mouth) {
+      if (hover > 0.12 && !hovering && !flash) spark("hover");
+      hovering = hover > 0.12;
+      if (flash) {
+        flash.age += dt;
+        if (flash.age >= 0.84) flash = null;
       }
-
-      for (var i = bursts.length - 1; i >= 0; i--) {
-        var b = bursts[i];
-        b.life += dt;
-        if (b.life >= b.maxLife) {
-          bursts.splice(i, 1);
-          continue;
+      if (breath && mouth) {
+        breath.age += dt;
+        if (breath.age >= breath.next) {
+          wisps.push({ age: 0, x: mouth.x + 18, y: mouth.y,
+            vx: (95 + Math.random() * 38) * breath.strength,
+            vy: -12 + mouth.rot * 90 - Math.random() * 18 });
+          breath.next += 0.12;
         }
-        b.x += b.vx * dt;
-        b.y += b.vy * dt;
-        b.vx *= Math.pow(0.28, dt);
-        b.vy *= Math.pow(0.45, dt);
-        if (b.shape !== "bang") b.vy += 18 * dt;
-        b.rot += b.vrot * dt;
+        if (breath.age >= 0.43) breath = null;
       }
-
-      for (var j = ribbons.length - 1; j >= 0; j--) {
-        ribbons[j].life += dt;
-        if (ribbons[j].life >= ribbons[j].maxLife) ribbons.splice(j, 1);
-      }
-
-      // Advance Alice's cold-breath vapor streams & billowing mist wisps
-      if (mouthPose) {
-        for (var sIdx = breathStreams.length - 1; sIdx >= 0; sIdx--) {
-          var st = breathStreams[sIdx];
-          st.elapsed += dt;
-          st.accum += dt * st.rate;
-          var prog = clamp(st.elapsed / st.duration, 0, 1);
-          while (st.accum >= 1 && st.elapsed <= st.duration + dt) {
-            st.accum -= 1;
-            emitBreathWisp(mouthPose.x, mouthPose.y, mouthPose.rot, st.strength, prog);
-          }
-          if (st.elapsed >= st.duration) breathStreams.splice(sIdx, 1);
-        }
-      }
-
-      for (var pIdx = breathPuffs.length - 1; pIdx >= 0; pIdx--) {
-        var pf = breathPuffs[pIdx];
-        pf.life += dt;
-        if (pf.life >= pf.maxLife) {
-          breathPuffs.splice(pIdx, 1);
-          continue;
-        }
-        var u = pf.life / pf.maxLife;
-        // Air drag slows initial exhale velocity while warm vapor rises & curls with winter breeze
-        var drag = Math.pow(0.22, dt);
-        pf.vx *= drag;
-        pf.vy = pf.vy * Math.pow(0.45, dt) - (28 + 16 * u) * dt;
-        pf.x += (pf.vx + windX * 15 + Math.sin(time * 2.1 + pf.phase) * 11) * dt;
-        pf.y += pf.vy * dt;
-        pf.rot += pf.vrot * dt;
+      for (var i = wisps.length - 1; i >= 0; i--) {
+        var p = wisps[i];
+        p.age += dt;
+        if (p.age > 1.15) { wisps.splice(i, 1); continue; }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= Math.exp(-1.32 * dt);
+        p.vy -= 18 * dt;
       }
     }
 
-    function drawStar(ctx, x, y, r, rot, color, alpha, points) {
-      var pts = points || 4;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(rot);
+    function glint(ctx, x, y, size, alpha) {
+      if (alpha < 0.015) return;
+      ctx.globalAlpha = alpha * 0.72;
+      ctx.drawImage(glow, x - 2 * size, y - 2 * size, size * 4, size * 4);
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = color;
+      ctx.fillStyle = accent.tint;
       ctx.beginPath();
-      for (var i = 0; i < pts * 2; i++) {
-        var rad = i % 2 === 0 ? r : r * (pts === 5 ? 0.44 : 0.28);
-        var a = (i * Math.PI) / pts - Math.PI / 2;
-        var px = Math.cos(a) * rad;
-        var py = Math.sin(a) * rad;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
+      ctx.moveTo(x, y - size);
+      ctx.quadraticCurveTo(x + 1, y - 1, x + 0.82 * size, y);
+      ctx.quadraticCurveTo(x + 1, y + 1, x, y + size);
+      ctx.quadraticCurveTo(x - 1, y + 1, x - 0.82 * size, y);
+      ctx.quadraticCurveTo(x - 1, y - 1, x, y - size);
       ctx.fill();
-      ctx.restore();
     }
 
-    function drawHeart(ctx, x, y, r, color, alpha) {
+    function drawFront(ctx, time, head) {
       ctx.save();
-      ctx.translate(x, y);
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(0, r * 0.35);
-      ctx.bezierCurveTo(-r * 0.85, -r * 0.35, -r * 0.9, r * 0.65, 0, r * 1.1);
-      ctx.bezierCurveTo(r * 0.9, r * 0.65, r * 0.85, -r * 0.35, 0, r * 0.35);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawBack(ctx, time, parallaxX, parallaxY) {
-      ctx.save();
-      for (var i = 0; i < backParticles.length; i++) {
-        var p = backParticles[i];
-        var px = p.x + parallaxX;
-        var py = p.y + parallaxY;
-        var tw = 0.65 + 0.35 * Math.sin(time * 2.3 + p.phase);
-        var grad = ctx.createRadialGradient(px, py, 0, px, py, p.r * 2.1);
-        if (profile === "marisa") {
-          grad.addColorStop(0, "rgba(255,248,214," + (p.alpha * tw).toFixed(3) + ")");
-          grad.addColorStop(0.55, "rgba(255,222,140," + (p.alpha * 0.52 * tw).toFixed(3) + ")");
-          grad.addColorStop(1, "rgba(255,222,140,0)");
-        } else if (profile === "patchouli") {
-          grad.addColorStop(0, "rgba(246,238,255," + (p.alpha * tw).toFixed(3) + ")");
-          grad.addColorStop(0.55, "rgba(205,181,233," + (p.alpha * 0.55 * tw).toFixed(3) + ")");
-          grad.addColorStop(1, "rgba(205,181,233,0)");
-        } else {
-          grad.addColorStop(0, "rgba(255,255,255," + (p.alpha * tw).toFixed(3) + ")");
-          grad.addColorStop(0.55, "rgba(182,222,255," + (p.alpha * 0.55 * tw).toFixed(3) + ")");
-          grad.addColorStop(1, "rgba(182,222,255,0)");
-        }
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(px, py, p.r * 2.1, 0, Math.PI * 2);
-        ctx.fill();
+      // Dim motes fade in and out along the margins, away from the portrait.
+      for (var i = 0; i < 4; i++) {
+        var t = (time * 0.19 + i * 0.25) % 1;
+        var x = (i % 2 ? 720 : 86) + 39 * Math.sin(time * 0.48 + i * 4);
+        var y = 140 + i * 154 + (profile === "alice" ? 1 : -1) * (t - 0.5) * 160;
+        ctx.globalAlpha = 0.24 * Math.pow(Math.sin(t * Math.PI), 2);
+        ctx.drawImage(glow, x - 8, y - 8, 16, 16);
       }
-      ctx.restore();
-    }
-
-    function drawFront(ctx, time, exprState, hoverGlow) {
-      ctx.save();
-
-      if (exprState.happy > 0.04) {
-        var hg = ctx.createRadialGradient(340, 440, 40, 340, 440, 460);
-        hg.addColorStop(0, "rgba(255, 226, 174, " + (0.14 * exprState.happy).toFixed(3) + ")");
-        hg.addColorStop(0.6, "rgba(255, 188, 165, " + (0.06 * exprState.happy).toFixed(3) + ")");
-        hg.addColorStop(1, "rgba(255, 226, 174, 0)");
-        ctx.globalCompositeOperation = "screen";
-        ctx.fillStyle = hg;
-        ctx.fillRect(0, 0, 800, 800);
-        ctx.globalCompositeOperation = "source-over";
+      for (var j = 0; j < wisps.length; j++) {
+        var w = wisps[j], u = w.age / 1.15;
+        var radius = 9 + 46 * (2 - u) * u;
+        ctx.globalAlpha = 0.095 * smoothstep(0, 0.25, u) * (1 - smoothstep(0.24, 1, u));
+        ctx.drawImage(glow, w.x - radius, w.y - radius * 0.61, 2 * radius, 1.22 * radius);
       }
-
-      if (exprState.shy > 0.04) {
-        var sg = ctx.createRadialGradient(430, 450, 30, 430, 450, 430);
-        sg.addColorStop(0, "rgba(255, 148, 174, " + (0.11 * exprState.shy).toFixed(3) + ")");
-        sg.addColorStop(1, "rgba(255, 148, 174, 0)");
-        ctx.globalCompositeOperation = "screen";
-        ctx.fillStyle = sg;
-        ctx.fillRect(0, 0, 800, 800);
-        ctx.globalCompositeOperation = "source-over";
-      }
-
-      // Character-signature hover aura / filaments
-      if (hoverGlow > 0.03) {
-        ctx.save();
-        ctx.globalCompositeOperation = "screen";
-        ctx.lineWidth = 1.6;
-        for (var t = 0; t < 2; t++) {
-          var offset = t * 1.9;
-          var alpha = hoverGlow * (0.18 + 0.08 * Math.sin(time * 3 + offset));
-          var grad = ctx.createLinearGradient(80, 120 + t * 240, 740, 560 - t * 140);
-          if (profile === "marisa") {
-            grad.addColorStop(0, "rgba(255,220,130,0)");
-            grad.addColorStop(0.5, "rgba(255,235,165," + alpha.toFixed(3) + ")");
-            grad.addColorStop(1, "rgba(255,220,130,0)");
-          } else if (profile === "patchouli") {
-            grad.addColorStop(0, "rgba(205,181,233,0)");
-            grad.addColorStop(0.5, "rgba(225,205,255," + alpha.toFixed(3) + ")");
-            grad.addColorStop(1, "rgba(255,224,160,0)");
-          } else {
-            grad.addColorStop(0, "rgba(169,204,233,0)");
-            grad.addColorStop(0.45, "rgba(255,232,175," + alpha.toFixed(3) + ")");
-            grad.addColorStop(0.65, "rgba(169,215,255," + alpha.toFixed(3) + ")");
-            grad.addColorStop(1, "rgba(169,204,233,0)");
-          }
-          ctx.strokeStyle = grad;
-          ctx.beginPath();
-          var y0 = 150 + t * 440;
-          ctx.moveTo(60, y0);
-          ctx.bezierCurveTo(
-            260,
-            y0 - 65 + Math.sin(time * 2.2 + offset) * 28,
-            540,
-            y0 + 55 + Math.cos(time * 1.9 + offset) * 26,
-            760,
-            y0 - 40
-          );
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      for (var r = 0; r < ribbons.length; r++) {
-        var rb = ribbons[r];
-        var prog = rb.life / rb.maxLife;
-        var a = Math.sin(prog * Math.PI) * 0.72;
-        ctx.save();
-        ctx.globalCompositeOperation = "screen";
-        ctx.strokeStyle =
-          profile === "marisa"
-            ? "rgba(255, 228, 138, " + a.toFixed(3) + ")"
-            : profile === "patchouli"
-              ? "rgba(214, 186, 255, " + a.toFixed(3) + ")"
-              : rb.kind === "wink"
-                ? "rgba(162, 218, 255, " + a.toFixed(3) + ")"
-                : "rgba(255, 224, 152, " + a.toFixed(3) + ")";
-        ctx.lineWidth = 2.6 * (1 - prog * 0.4);
-        ctx.beginPath();
-        var span = 75 + prog * 155;
-        ctx.arc(rb.cx, rb.cy, span, rb.seed + prog * 1.4, rb.seed + prog * 1.4 + 1.55);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Alice winter cold-breath vapor (soft multi-lobe curling mist rising from lips)
-      if (breathPuffs.length > 0) {
-        ctx.save();
-        for (var bi = 0; bi < breathPuffs.length; bi++) {
-          var pf = breathPuffs[bi];
-          var bu = pf.life / pf.maxLife;
-          var fadeIn = bu < 0.14 ? bu / 0.14 : 1;
-          var fadeOut = Math.pow(1 - clamp((bu - 0.14) / 0.86, 0, 1), 1.55);
-          var ba = pf.peakAlpha * fadeIn * fadeOut;
-          if (ba < 0.004) continue;
-
-          // Smooth ease-out expansion as breath mixes into chilly winter air
-          var grow = 1 - Math.pow(1 - bu, 2.1);
-          var rad = lerp(pf.r0, pf.r1, grow);
-
-          ctx.save();
-          ctx.translate(pf.x, pf.y);
-          ctx.rotate(pf.rot);
-          ctx.scale(pf.aspectX, pf.aspectY);
-
-          // Primary silky white-ice mist lobe (light, gossamer translucency)
-          var g1 = ctx.createRadialGradient(0, 0, rad * 0.06, 0, 0, rad);
-          g1.addColorStop(0, "rgba(255, 255, 255, " + (ba * 0.82).toFixed(3) + ")");
-          g1.addColorStop(0.42, "rgba(236, 247, 255, " + (ba * 0.48).toFixed(3) + ")");
-          g1.addColorStop(0.76, "rgba(210, 232, 252, " + (ba * 0.14).toFixed(3) + ")");
-          g1.addColorStop(1, "rgba(205, 230, 252, 0)");
-          ctx.fillStyle = g1;
-          ctx.beginPath();
-          ctx.arc(0, 0, rad, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Offset secondary wisp lobe for organic anime curl silhouette
-          var ox = pf.lobeOx * rad;
-          var oy = pf.lobeOy * rad;
-          var r2 = rad * pf.lobeScale;
-          var g2 = ctx.createRadialGradient(ox, oy, r2 * 0.05, ox, oy, r2);
-          g2.addColorStop(0, "rgba(255, 255, 255, " + (ba * 0.55).toFixed(3) + ")");
-          g2.addColorStop(0.55, "rgba(224, 242, 255, " + (ba * 0.22).toFixed(3) + ")");
-          g2.addColorStop(1, "rgba(212, 236, 255, 0)");
-          ctx.fillStyle = g2;
-          ctx.beginPath();
-          ctx.arc(ox, oy, r2, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.restore();
-        }
-        ctx.restore();
-      }
-
-      // Foreground ambient crystals / stardust / elemental motes
-      for (var i = 0; i < frontParticles.length; i++) {
-        var p = frontParticles[i];
-        var tw = 0.55 + 0.45 * Math.sin(time * 3.1 + p.phase);
-        var fgCol =
-          profile === "marisa"
-            ? "#fff1b8"
-            : profile === "patchouli"
-              ? PATCHOULI_ELEMENTS[p.colorIdx]
-              : "#eef7ff";
-        if (p.sparkle) {
-          drawStar(
-            ctx,
-            p.x,
-            p.y,
-            p.r * 2.2,
-            time * 0.7 + p.phase,
-            fgCol,
-            p.alpha * tw,
-            profile === "marisa" ? 5 : 4
-          );
-        } else {
-          ctx.globalAlpha = p.alpha * tw;
-          ctx.fillStyle = fgCol;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fill();
+      if (flash) {
+        ctx.translate(head.px + head.headTx, head.py + head.headTy);
+        ctx.rotate(head.headRot);
+        ctx.scale(head.scaleX, head.scaleY);
+        ctx.translate(-head.px, -head.py);
+        var count = flash.kind === "hover" ? 1 : flash.kind === "happy" ? 3 : 2;
+        var peak = count === 1 ? 0.46 : flash.kind === "shy" ? 0.48 : 0.8;
+        for (var k = 0; k < count; k++) {
+          var age = (flash.age - k * 0.14) / 0.55;
+          if (age <= 0 || age >= 1) continue;
+          var fade = Math.sin(Math.PI * age);
+          var offset = k === 0 ? 0 : k === 1 ? 32 : -26;
+          var r = (k === 0 ? 11 : 7) * (0.58 + 0.42 * fade);
+          glint(ctx, flash.x + offset, flash.y + offset * accent.slope - 12 * age, r, peak * fade);
         }
       }
-
-      for (var k = 0; k < bursts.length; k++) {
-        var b = bursts[k];
-        var u = b.life / b.maxLife;
-        var fade = u < 0.18 ? u / 0.18 : 1 - (u - 0.18) / 0.82;
-        if (b.shape === "star" || b.shape === "star5") {
-          var col =
-            profile === "patchouli"
-              ? PATCHOULI_ELEMENTS[b.colorIdx]
-              : profile === "marisa"
-                ? "#ffe48a"
-                : b.kind === "wink"
-                  ? "#a9dcff"
-                  : "#ffe69c";
-          drawStar(
-            ctx,
-            b.x,
-            b.y,
-            b.size * (0.7 + 0.5 * fade),
-            b.rot,
-            col,
-            fade * 0.92,
-            b.shape === "star5" ? 5 : 4
-          );
-        } else if (b.shape === "heart") {
-          drawHeart(ctx, b.x, b.y, b.size * 0.9, "#ff9bb5", fade * 0.86);
-        } else if (b.shape === "petal") {
-          ctx.save();
-          ctx.translate(b.x, b.y);
-          ctx.rotate(b.rot);
-          ctx.globalAlpha = fade * 0.78;
-          ctx.fillStyle = "#ffadc4";
-          ctx.beginPath();
-          ctx.ellipse(0, 0, b.size * 0.8, b.size * 0.42, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        } else if (b.shape === "diamond" || b.shape === "shard") {
-          drawStar(
-            ctx,
-            b.x,
-            b.y,
-            b.size * 0.95,
-            b.rot,
-            b.shape === "shard" ? "#cceaff" : "#fff1b8",
-            fade * 0.9,
-            4
-          );
-        } else if (b.shape === "dot") {
-          ctx.globalAlpha = fade * 0.7;
-          ctx.fillStyle = "#ffc6d6";
-          ctx.beginPath();
-          ctx.arc(b.x, b.y, b.size * 0.45, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (b.shape === "bang") {
-          ctx.save();
-          ctx.translate(b.x, b.y);
-          ctx.rotate(b.rot);
-          var pop = u < 0.15 ? 0.5 + (u / 0.15) * 0.65 : 1.0;
-          ctx.scale(pop, pop);
-          ctx.globalAlpha = fade * 0.95;
-          ctx.fillStyle = "#fff8dc";
-          ctx.strokeStyle = profile === "marisa" ? "#c27a2c" : profile === "patchouli" ? "#7e57a8" : "#b44961";
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.roundRect(-6, -24, 12, 28, 5);
-          ctx.fill();
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(0, 14, 6, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
       ctx.restore();
     }
 
     return {
-      profile: profile,
-      spawnBurst: spawnBurst,
-      spawnBreath: spawnBreath,
-      update: update,
-      drawBack: drawBack,
-      drawFront: drawFront,
+      spark: spark, clear: clear, update: update, drawFront: drawFront,
+      spawnBreath: profile === "alice" ? spawnBreath : null,
     };
   }
 
@@ -708,10 +456,6 @@
     if (!layer || !layer.img) return;
     var img = layer.img;
     var slices = opts.slices || 16;
-    var sw = img.naturalWidth || img.width;
-    var sh = img.naturalHeight || img.height;
-    var sliceSrcH = sh / slices;
-    var sliceDstH = layer.h / slices;
     var swayX = opts.swayX || 0;
     var swayY = opts.swayY || 0;
     var waveAmp = opts.waveAmp || 0;
@@ -719,17 +463,48 @@
     var power = opts.power || 1.65;
     var anchorTop = opts.anchorTop !== false;
 
-    for (var i = 0; i < slices; i++) {
-      var t0 = i / slices;
-      var t = anchorTop ? t0 : 1 - t0;
+    // Partition the destination into disjoint whole pixel rows. Cropping
+    // rotated source strips leaves antialiased cracks, but overlapping them
+    // paints translucent strands twice. Each row samples the intact texture.
+    var base = ctx.getTransform();
+    var top = base.b * (layer.x + layer.w * 0.5) + base.d * layer.y + base.f;
+    var step = base.d * layer.h / slices;
+    var prevX = 0, prevY = 0, row = 0;
+    for (var i = 0; i <= slices; i++) {
+      var t = anchorTop ? i / slices : 1 - i / slices;
       var bend = Math.pow(t, power);
-      var dx = swayX * bend + Math.sin(wavePhase + t * 2.5) * waveAmp * bend;
+      var dx = (swayX + Math.sin(wavePhase + t * 2.5) * waveAmp) * bend;
       var dy = swayY * bend;
-      var sy = i * sliceSrcH;
-      var shClip = Math.min(sh - sy, sliceSrcH + 1.2);
-      var dstY = layer.y + i * sliceDstH + dy;
-      var dstH = sliceDstH + 0.85;
-      ctx.drawImage(img, 0, sy, sw, shClip, layer.x + dx, dstY, layer.w, dstH);
+      // A hat can cover part of the painted fringe. Keep the roots
+      // attached to the brim and ease into the free ends below it.
+      if (opts.rootRange) {
+        var free = smoothstep(opts.rootRange[0], opts.rootRange[1], layer.y + layer.h * t);
+        dx = (dx + opts.offsetX) * free;
+        dy = (dy + opts.offsetY) * free;
+      }
+      var x = base.a * dx + base.c * dy;
+      var y = base.b * dx + base.d * dy;
+      if (i > 0) {
+        var end = i === slices ? ctx.canvas.height :
+          clamp(Math.round(top + i * step + y), row, ctx.canvas.height);
+        // Only the clip is rounded. The shear interpolates the exact
+        // displacement on either side of each boundary, even at small sizes.
+        var start = top + (i - 1) * step;
+        var shear = (x - prevX) / step;
+        var stretch = (y - prevY) / step;
+        ctx.save();
+        ctx.resetTransform();
+        ctx.beginPath();
+        ctx.rect(0, row, ctx.canvas.width, end - row);
+        ctx.clip();
+        ctx.setTransform(1, 0, shear, 1 + stretch, prevX - shear * start, prevY - stretch * start);
+        ctx.transform(base.a, base.b, base.c, base.d, base.e, base.f);
+        ctx.drawImage(img, layer.x, layer.y, layer.w, layer.h);
+        ctx.restore();
+        row = end;
+      }
+      prevX = x;
+      prevY = y;
     }
   }
 
@@ -751,17 +526,27 @@
 
     this.destroyed = false;
     this.characterId = null;
-    this.loadToken = 0;
+    this.pendingRig = null;
     this.loaded = null;
     this.fx = null;
     this.fxEnabled = true;
 
     this.rafId = 0;
     this.lastTs = 0;
-    this.time = 0;
-    this.inView = true;
+    this.inView = !("IntersectionObserver" in window);
     this.reducedMotion = false;
 
+    this._resetPose();
+    this._initDOM();
+    if (!this.ctx || !this.eyeCtx) return;
+    this._bindEvents();
+    this._updateReducedMotion();
+  }
+
+  AvatarL2DController.prototype._resetPose = function () {
+    this.time = 0;
+    this.breezeGust = 1;
+    this.contactPat = false;
     // Live2D spring parameters
     this.angleX = makeSpring(0, 72, 12);
     this.angleY = makeSpring(0, 72, 12);
@@ -799,7 +584,6 @@
     // Live2D continuous mouth parameters (ParamMouthOpenY + smooth zero-snap mouth form!)
     this.mouthOpen = makeSpring(0, 125, 16.0);
     this.activeOpenMouth = "surprised"; // "happy" | "surprised" | "breath" — swaps ONLY while closed (< 0.14)!
-    this.breathExhaleUntil = 0;
     this.lockedExpr = null;
     this.tempExpr = null;
     this.tempExprUntil = 0;
@@ -840,12 +624,7 @@
     this.lastLocalT = 0;
     this.gestureCooldownUntil = 0;
     this.manualGazeOverride = null;
-
-    this._initDOM();
-    this._bindEvents();
-    this._updateReducedMotion();
-    this.syncCharacter();
-  }
+  };
 
   AvatarL2DController.prototype._initDOM = function () {
     if (!this.media || !this.frame) return;
@@ -865,7 +644,7 @@
   AvatarL2DController.prototype._bindEvents = function () {
     var self = this;
     this._onPointerMove = function (e) {
-      if (e.pointerType === "touch") return;
+      if (!self._canAnimate() || e.pointerType === "touch" || (e.pointerType === "pen" && e.buttons)) return;
       self._handlePointer(e.clientX, e.clientY);
     };
     this._onPointerLeave = function () {
@@ -879,24 +658,30 @@
       self.lastPatX = null;
       self.lastLocalX = null;
     };
+    // A contact gives one pat. Leave scrolling and the subsequent preview click to the browser.
+    this._onPointerDown = function (e) {
+      if (!self.loaded || !self._canAnimate() || !e.isPrimary || e.button !== 0) return;
+      self.contactPat = e.pointerType === "touch" || e.pointerType === "pen";
+      if (self.contactPat) self.triggerPat();
+    };
     this._onClickAvatar = function (e) {
-      if (!self.loaded || self.reducedMotion) return;
+      if (!self.loaded || !self._canAnimate() || (self.contactPat && e.detail)) return;
       var link = e.target && e.target.closest ? e.target.closest(".author__avatar-link") : null;
       if (link && self.media.contains(link)) {
         self.ornamentBounce.vel += 16;
-        if (self.fx && self.fxEnabled) self.fx.spawnBurst("wink", 400, 380);
+        if (self.fx && self.fxEnabled) self.fx.spark("wink");
       }
     };
     this._onVisibility = function () {
-      if (document.hidden) self._stopLoop();
-      else self._maybeStartLoop();
+      self.syncCharacter();
     };
     this._onResize = function () {
-      self._resizeCanvas();
+      self._activateRig();
     };
 
     window.addEventListener("pointermove", this._onPointerMove, { passive: true });
     document.addEventListener("pointerleave", this._onPointerLeave, { passive: true });
+    this.media.addEventListener("pointerdown", this._onPointerDown, { passive: true });
     this.media.addEventListener("click", this._onClickAvatar, { passive: true });
     document.addEventListener("visibilitychange", this._onVisibility);
     window.addEventListener("resize", this._onResize, { passive: true });
@@ -914,17 +699,15 @@
     });
     this._charObserver.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-live2d-character", "class"],
+      attributeFilter: ["data-live2d-character"],
     });
 
     if ("IntersectionObserver" in window) {
       this._io = new IntersectionObserver(
         function (entries) {
-          self.inView = entries.some(function (en) {
-            return en.isIntersecting;
-          });
-          if (self.inView) self._maybeStartLoop();
-          else self._stopLoop();
+          var entry = entries[entries.length - 1];
+          self.inView = entry.isIntersecting && entry.intersectionRatio >= 0.05;
+          self.syncCharacter();
         },
         { threshold: 0.05 }
       );
@@ -932,90 +715,88 @@
     }
 
     if ("ResizeObserver" in window) {
-      this._ro = new ResizeObserver(function () {
-        self._resizeCanvas();
-      });
+      this._ro = new ResizeObserver(this._onResize);
       this._ro.observe(this.media);
     }
   };
 
   AvatarL2DController.prototype._updateReducedMotion = function () {
     this.reducedMotion = !!(this._motionQuery && this._motionQuery.matches);
-    if (this.reducedMotion) {
-      this._stopLoop();
-      if (this.canvas) this.canvas.hidden = true;
-      this.media.classList.remove("is-l2d-ready");
-    } else if (this.loaded && this.loaded.id === this.characterId) {
-      this._activateRig();
-    } else {
-      this.syncCharacter();
-    }
+    this.syncCharacter();
+  };
+
+  AvatarL2DController.prototype._canAnimate = function () {
+    return !this.destroyed && !this.reducedMotion && this.inView && !document.hidden;
   };
 
   AvatarL2DController.prototype.syncCharacter = function () {
     if (this.destroyed) return;
     var next = document.documentElement.getAttribute("data-live2d-character") || "alice";
-    if (next === this.characterId && this.loaded && this.loaded.id === next) {
-      this._maybeStartLoop();
-      return;
-    }
-
-    this.characterId = next;
-    this.lockedExpr = null;
-    this.tempExpr = null;
-    this.loadToken += 1;
-    var token = this.loadToken;
-
-    if (!SUPPORTED_RIGS[next] || !SUPPORTED_RIGS[next].enabled || this.reducedMotion) {
+    // Immediately uncover the new character's static image, even on a slow connection.
+    if (next !== this.characterId || this.reducedMotion) {
       this._deactivateRig();
+      if (this.characterId !== null) this._resetPose();
+      this.characterId = next;
+    }
+    if (!this._canAnimate()) {
+      this._stopLoop();
       return;
     }
+    if (this.loaded) return this._activateRig();
+    if (this.pendingRig || !SUPPORTED_RIGS[next] || !SUPPORTED_RIGS[next].enabled) return;
 
     var self = this;
-    loadCharacterRig(next)
+    var portrait = this.media.querySelector("img.author__avatar-image");
+    var link = portrait && portrait.closest("[data-avatar-character]");
+    if (link && link.dataset.avatarCharacter !== next) portrait = null;
+    var request = loadCharacterRig(next, portrait);
+    this.pendingRig = request;
+    request
       .then(function (data) {
-        if (self.destroyed || token !== self.loadToken) return;
-        if (!data) {
-          self._deactivateRig();
-          return;
-        }
+        if (self.pendingRig !== request) return;
+        if (!data) return self._deactivateRig();
         self.loaded = data;
-        self.fx = createFXSystem(data.spec.fxProfile);
+        self.fx = createFXSystem(data.spec.fxProfile, data.rig);
         self._activateRig();
+        self.pendingRig = null;
       })
       .catch(function () {
-        if (self.destroyed || token !== self.loadToken) return;
+        if (self.pendingRig !== request) return;
+        delete rigCache[next];
         self._deactivateRig();
       });
   };
 
   AvatarL2DController.prototype._activateRig = function () {
-    if (!this.loaded || this.reducedMotion) return;
-    this._resizeCanvas();
-    this.canvas.hidden = false;
-    this.media.classList.add("is-l2d-ready");
-    this.render();
+    if (!this.loaded || !this._canAnimate() || !this._resizeCanvas()) return;
+    if (this.canvas.hidden) {
+      this.render();
+      this.canvas.hidden = false;
+      this.media.classList.add("is-l2d-ready");
+    }
     this._maybeStartLoop();
   };
 
   AvatarL2DController.prototype._deactivateRig = function () {
     this._stopLoop();
+    this.pendingRig = null;
     this.loaded = null;
+    this.fx = null;
     if (this.canvas) this.canvas.hidden = true;
-    this.media.classList.remove("is-l2d-ready");
+    if (this.media) this.media.classList.remove("is-l2d-ready");
   };
 
   AvatarL2DController.prototype._resizeCanvas = function () {
-    if (!this.canvas || !this.media) return;
     var rect = this.media.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
+    if (!rect.width || !rect.height) return false;
     var scale = Math.max(1.5, Math.min(window.devicePixelRatio || 1, 2));
     var size = Math.max(200, Math.min(640, Math.round(Math.max(rect.width, rect.height) * scale)));
     if (this.canvas.width !== size || this.canvas.height !== size) {
       this.canvas.width = size;
       this.canvas.height = size;
-      if (this.loaded) this.render();
+      if (!this.canvas.hidden) this.render();
     }
+    return true;
   };
 
   AvatarL2DController.prototype._handlePointer = function (clientX, clientY) {
@@ -1027,17 +808,17 @@
     this.lastPointerTime = now;
     this.manualGazeOverride = null;
 
-    var cx = rect.left + rect.width * 0.52;
-    var cy = rect.top + rect.height * 0.46;
-    var span = Math.max(260, Math.min(window.innerWidth * 0.42, 520));
-    var nx = clamp((clientX - cx) / span, -1, 1);
-    var ny = clamp((clientY - cy) / span, -1, 1);
-
-    var gx = Math.sign(nx) * Math.pow(Math.abs(nx), 0.78);
-    var gy = Math.sign(ny) * Math.pow(Math.abs(ny), 0.82);
-
-    this.gazeX.target = gx;
-    this.gazeY.target = gy;
+    // Look from the actual midpoint of the eyes. The pupils lead the head,
+    // especially when the pointer is still over the small portrait itself.
+    var rig = this.loaded.rig;
+    var cx = rect.left + rect.width * (rig.eyes.left.center[0] + rig.eyes.right.center[0]) / (2 * rig.canvas);
+    var cy = rect.top + rect.height * (rig.eyes.left.center[1] + rig.eyes.right.center[1]) / (2 * rig.canvas);
+    var span = clamp(window.innerWidth * 0.42, 260, 520);
+    var gx = Math.tanh((clientX - cx) * 1.55 / span);
+    var gy = Math.tanh((clientY - cy) * 1.55 / span);
+    var gazeSpan = clamp(rect.width * 0.94, 125, 290);
+    this.gazeX.target = Math.tanh((clientX - cx) / gazeSpan);
+    this.gazeY.target = Math.tanh((clientY - cy) / gazeSpan);
     this.angleX.target = gx;
     this.angleY.target = gy;
     this.angleZ.target = gx * 0.72 - gy * 0.18;
@@ -1061,9 +842,15 @@
       return;
     }
 
-    var lx = ((clientX - rect.left) / rect.width) * 800;
-    var ly = ((clientY - rect.top) / rect.height) * 800;
-    var zones = this.loaded.rig.zones || {};
+    // Undo the crop and head pose before hit testing the painted regions.
+    var h = this._getHeadTransform();
+    var mid = rig.canvas / 2;
+    var px = ((clientX - rect.left) / rect.width - 0.5) * rig.canvas / PORTRAIT_ZOOM + mid - h.px - h.headTx;
+    var py = ((clientY - rect.top) / rect.height - 0.5) * rig.canvas / PORTRAIT_ZOOM + mid - h.py - h.headTy;
+    var cos = Math.cos(h.headRot), sin = Math.sin(h.headRot);
+    var lx = h.px + (px * cos + py * sin) / h.scaleX;
+    var ly = h.py + (py * cos - px * sin) / h.scaleY;
+    var zones = rig.zones || {};
     var ornamentZone = zones.headband || zones.hat || zones.moon;
 
     var inZone = function (z) {
@@ -1099,6 +886,9 @@
       if (this.patEnergy >= 2.0 && now > this.patCooldownUntil) {
         this.patEnergy = 0;
         this.patCooldownUntil = now + 2400;
+        // The hair and ornament zones overlap. Don't turn the same pat
+        // into an immediate wink or a second burst.
+        this.gestureCooldownUntil = this.patCooldownUntil;
         this.triggerPat(lx, ly);
       }
     } else {
@@ -1129,7 +919,7 @@
       this.gestureCooldownUntil = now + 2600;
       this.patBounce.vel -= 18;
       this.angleY.vel -= 3.8;
-      this._triggerTempExpression("surprised", 1800, 410, 340);
+      this._triggerTempExpression("surprised", 1800);
     }
 
     // 4. Gentle dwell zones (cheeks -> shy blush; ornament -> playful wink; mouth -> cold sigh)
@@ -1146,7 +936,7 @@
     this.tempExpr = id;
     this.tempExprUntil = performance.now() + (durationMs || 2300);
     if (this.fx && this.fxEnabled) {
-      this.fx.spawnBurst(id, bx || 400, by || 380);
+      this.fx.spark(id, bx, by);
       if (id === "surprised") this.triggerBreath(1.18);
       else if (id === "shy") this.triggerBreath(0.92);
       else if (id === "happy") this.triggerBreath(0.88);
@@ -1155,9 +945,8 @@
 
   AvatarL2DController.prototype.triggerBreath = function (strength) {
     if (this.fx && this.fxEnabled && this.fx.spawnBreath) {
-      var s = strength || 1.0;
-      this.fx.spawnBreath(s);
-      this.breathExhaleUntil = Math.max(this.breathExhaleUntil, this.time + 0.46 + 0.12 * s);
+      this.fx.spawnBreath(strength);
+      this.nextBreathAt = Math.max(this.nextBreathAt, this.time + 2);
     }
   };
 
@@ -1180,7 +969,7 @@
     var ax = this.angleX.v + idleSwayX - wShy * 0.18 + wWink * 0.1;
     var ay = this.angleY.v - wHappy * 0.1 + wShy * 0.22 - wSurp * 0.26;
     var az = this.angleZ.v + idleSwayZ + wHappy * 0.24 - wWink * 0.32 + wShy * 0.12;
-    var breath = Math.sin(this.time * 1.55);
+    var breath = Math.sin(this.time * this.loaded.spec.breathRate);
     var patSquash = clamp(this.patBounce.v * 0.0085 * patScale, -0.045, 0.055);
     var patDropY = clamp(this.patBounce.v * 1.25 * patScale, -14, 20);
     var exprLiftY = (-wHappy * 2.6 + wShy * 2.4 - wSurp * 4.2) * tyScale;
@@ -1222,7 +1011,7 @@
   AvatarL2DController.prototype.setExpression = function (id, lock) {
     if (id && !Object.prototype.hasOwnProperty.call(this.exprWeights, id)) return;
     if (lock === false) {
-      this._triggerTempExpression(id, 2400, 400, 380);
+      this._triggerTempExpression(id, 2400);
       return;
     }
     this.lockedExpr = id || null;
@@ -1240,9 +1029,7 @@
         this.angleY.vel += 1.5;
       }
       if (this.fx && this.fxEnabled) {
-        var bx = id === "wink" ? 318 : id === "surprised" ? 410 : 400;
-        var by = id === "wink" ? 396 : id === "happy" ? 360 : 410;
-        this.fx.spawnBurst(id, bx, by);
+        this.fx.spark(id);
       }
     }
     if (this.loaded && !this.rafId) this.render();
@@ -1256,17 +1043,16 @@
     this.hairRightSway.vel -= 18;
     this.angleZ.vel += 2.6;
     if (!this.lockedExpr) {
-      this._triggerTempExpression("happy", 2500, bx || 380, by || 250);
+      this._triggerTempExpression("happy", 2500, bx, by);
     } else if (this.fx && this.fxEnabled) {
-      this.fx.spawnBurst("happy", bx || 380, by || 250);
+      this.fx.spark("happy", bx, by);
     }
   };
 
   AvatarL2DController.prototype.toggleFX = function () {
     this.fxEnabled = !this.fxEnabled;
-    if (this.fxEnabled && this.fx) {
-      this.fx.spawnBurst("happy", 400, 340);
-    }
+    if (!this.fxEnabled && this.fx) this.fx.clear();
+    if (this.loaded && this._canAnimate()) this.render();
   };
 
   AvatarL2DController.prototype.setGaze = function (nx, ny) {
@@ -1282,34 +1068,28 @@
   };
 
   AvatarL2DController.prototype._maybeStartLoop = function () {
-    if (
-      this.destroyed ||
-      this.reducedMotion ||
-      !this.loaded ||
-      !this.inView ||
-      document.hidden
-    ) {
-      return;
-    }
-    if (this.rafId) return;
+    if (this.rafId || !this.loaded || !this._canAnimate()) return;
     this.lastTs = performance.now();
+    var frameClock = this.lastTs;
     var self = this;
     var tick = function (ts) {
-      if (self.destroyed) return;
       self.rafId = 0;
-      var dt = Math.min(0.05, Math.max(0.001, (ts - self.lastTs) / 1000));
-      self.lastTs = ts;
-      self.step(dt, ts);
-      self.render();
-      if (
-        !self.destroyed &&
-        !self.reducedMotion &&
-        self.loaded &&
-        self.inView &&
-        !document.hidden
-      ) {
-        self.rafId = requestAnimationFrame(tick);
+      if (!self.loaded || !self._canAnimate()) return;
+      var active = self.pointerInside || self.tempExpr || self.lockedExpr ||
+        self.blinkPhase !== "open" || self.nextBlinkIn < 0.08 ||
+        (self.lastPointerTime && ts - self.lastPointerTime < 600);
+      var interval = 1000 / (active ? 60 : 30);
+      // Keep fractional frame time across refreshes, including 59.94 Hz displays.
+      // Advance the springs once using real elapsed time, never a burst of catch-up frames.
+      var frames = Math.floor((ts - frameClock + 0.5) / interval);
+      if (frames > 0) {
+        frameClock += frames * interval;
+        var dt = Math.min(0.05, Math.max(0.001, (ts - self.lastTs) / 1000));
+        self.lastTs = ts;
+        self.step(dt, ts);
+        self.render();
       }
+      self.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);
   };
@@ -1319,6 +1099,7 @@
       cancelAnimationFrame(this.rafId);
       this.rafId = 0;
     }
+    if (this._onPointerLeave) this._onPointerLeave();
   };
 
   AvatarL2DController.prototype.step = function (dt, now) {
@@ -1335,7 +1116,7 @@
         this.tempExprUntil = Math.max(this.tempExprUntil, now + 950);
       } else if (this.cheekHoverSec > 0.5 && now > this.gestureCooldownUntil) {
         this.gestureCooldownUntil = now + 2200;
-        this._triggerTempExpression("shy", 2200, 415, 455);
+        this._triggerTempExpression("shy", 2200);
       }
     } else {
       this.cheekHoverSec = Math.max(0, this.cheekHoverSec - dt * 1.8);
@@ -1349,7 +1130,7 @@
       } else if (this.ornamentHoverSec > 0.7 && now > this.gestureCooldownUntil) {
         this.gestureCooldownUntil = now + 2400;
         this.ornamentBounce.vel += 18;
-        this._triggerTempExpression("wink", 2000, 320, 385);
+        this._triggerTempExpression("wink", 2000, this.lastLocalX, this.lastLocalY);
       }
     } else {
       this.ornamentHoverSec = Math.max(0, this.ornamentHoverSec - dt * 1.8);
@@ -1367,12 +1148,13 @@
         this.saccadeY = (Math.random() - 0.5) * 0.1;
       }
 
-      if (idleSec > 5.0 || this.lastPointerTime === 0) {
+      if (!this.pointerInside && (idleSec > 4 || !this.lastPointerTime)) {
         this.nextIdleLookIn -= dt;
         if (this.nextIdleLookIn <= 0) {
           this.nextIdleLookIn = 2.6 + Math.random() * 3.4;
-          this.idleLookX = (Math.random() - 0.5) * 0.55;
-          this.idleLookY = (Math.random() - 0.5) * 0.35;
+          var range = this.loaded.spec.idleRange;
+          this.idleLookX = (Math.random() - 0.5) * 0.58 * range;
+          this.idleLookY = (Math.random() - 0.5) * 0.36 * range;
         }
         this.gazeX.target = this.idleLookX + this.saccadeX;
         this.gazeY.target = this.idleLookY + this.saccadeY;
@@ -1386,9 +1168,10 @@
     var prevAngleZ = this.angleZ.v;
     var prevGazeX = this.gazeX.v;
     var prevGazeY = this.gazeY.v;
-    stepSpring(this.angleX, dt);
-    stepSpring(this.angleY, dt);
-    stepSpring(this.angleZ, dt);
+    var headDt = dt * this.loaded.spec.followSpeed;
+    stepSpring(this.angleX, headDt);
+    stepSpring(this.angleY, headDt);
+    stepSpring(this.angleZ, headDt);
     stepSpring(this.gazeX, dt);
     stepSpring(this.gazeY, dt);
     stepSpring(this.patBounce, dt);
@@ -1496,49 +1279,31 @@
     var wWink = this.exprWeights.wink;
     var exprBusy = !!(targetExpr || Math.max(wHappy, wShy, wSurp, wWink) > 0.04);
 
-    // Block regular auto-blinking whenever any expression is active or transitioning!
+    // One continuous clock keeps the blink length stable on slower frames.
+    // Painted expressions take over the eyes until the face relaxes.
     if (exprBusy) {
-      this.blinkVal = lerp(this.blinkVal, 0, Math.min(1, dt * 16));
+      this.blinkVal *= Math.exp(-dt * 24);
       if (this.blinkVal < 0.005) this.blinkVal = 0;
       this.blinkPhase = "open";
       this.doubleBlinkQueued = false;
-      this.nextBlinkIn = Math.max(this.nextBlinkIn, 1.4 + Math.random() * 1.4);
+      this.nextBlinkIn = Math.max(this.nextBlinkIn, 1.4);
     } else {
       if (this.blinkPhase === "open") {
         this.nextBlinkIn -= dt;
         if (this.nextBlinkIn <= 0) {
           this.blinkPhase = "closing";
           this.blinkTimer = 0;
-          this.doubleBlinkQueued = Math.random() < 0.2;
+          this.doubleBlinkQueued = !this.doubleBlinkQueued && Math.random() < 0.14;
         }
-      } else if (this.blinkPhase === "closing") {
-        this.blinkTimer += dt;
-        var tc = clamp(this.blinkTimer / 0.088, 0, 1);
-        this.blinkVal = tc * tc;
-        if (this.blinkTimer >= 0.088) {
-          this.blinkPhase = "hold";
-          this.blinkTimer = 0;
-        }
-      } else if (this.blinkPhase === "hold") {
-        this.blinkTimer += dt;
-        this.blinkVal = 1;
-        if (this.blinkTimer >= 0.042) {
-          this.blinkPhase = "opening";
-          this.blinkTimer = 0;
-        }
-      } else if (this.blinkPhase === "opening") {
-        this.blinkTimer += dt;
-        var to = clamp(this.blinkTimer / 0.165, 0, 1);
-        this.blinkVal = Math.pow(1 - to, 2.4);
-        if (this.blinkTimer >= 0.165) {
-          this.blinkVal = 0;
+      }
+      if (this.blinkPhase !== "open") {
+        this.blinkTimer += dt / this.loaded.spec.blinkDuration;
+        var t = this.blinkTimer;
+        this.blinkPhase = t < 0.094 ? "closing" : t < 0.13 ? "hold" : "opening";
+        this.blinkVal = smoothstep(0, 0.094, t) * (1 - smoothstep(0.13, 0.297, t));
+        if (t >= 0.297) {
           this.blinkPhase = "open";
-          if (this.doubleBlinkQueued) {
-            this.doubleBlinkQueued = false;
-            this.nextBlinkIn = 0.14;
-          } else {
-            this.nextBlinkIn = 2.6 + Math.random() * 3.4;
-          }
+          this.nextBlinkIn = this.doubleBlinkQueued ? 0.14 : 2.6 + Math.random() * 3.4;
         }
       }
     }
@@ -1550,13 +1315,12 @@
     this.eyeOpenR = exprOpenR * (1 - this.blinkVal);
 
     // Sync Alice's winter cold-breath vapor to her breathing exhale cycle
-    var breathWave = Math.sin(this.time * 1.55);
+    var breathWave = Math.sin(this.time * this.loaded.spec.breathRate);
     if (this.fx && this.fxEnabled && this.fx.spawnBreath) {
       var exhaling = this.prevBreath >= 0.35 && breathWave < 0.35;
       if (this.time >= this.nextBreathAt && (exhaling || this.time > this.nextBreathAt + 1.8)) {
         var bStr = 0.92 + Math.random() * 0.24;
         this.fx.spawnBreath(bStr);
-        this.breathExhaleUntil = Math.max(this.breathExhaleUntil, this.time + 0.48);
         this.nextBreathAt = this.time + (Math.random() < 0.72 ? 3.4 : 6.4);
       }
       if (this.pointerInside && this._overMouth) {
@@ -1564,13 +1328,14 @@
         if (this.mouthHoverSec > 0.45 && this.time >= this.nextBreathAt - 2.0) {
           this.mouthHoverSec = 0;
           this.fx.spawnBreath(1.1);
-          this.breathExhaleUntil = Math.max(this.breathExhaleUntil, this.time + 0.52);
           this.nextBreathAt = this.time + 3.2;
         }
       } else {
         this.mouthHoverSec = Math.max(0, this.mouthHoverSec - dt * 2.0);
       }
-      this.fx.update(dt, this.time, breeze, this.exprWeights, this._getMouthPose());
+    }
+    if (this.fx && this.fxEnabled) {
+      this.fx.update(dt, this.hoverGlow, this.fx.spawnBreath ? this._getMouthPose() : null);
     }
     this.prevBreath = breathWave;
 
@@ -1632,7 +1397,8 @@
     dx,
     dy,
     openVal,
-    irisAlpha
+    irisAlpha,
+    smile
   ) {
     if (!sclLayer || !irisLayer || !maskLayer) return;
     var ov = clamp(openVal == null ? 1 : openVal, 0, 1.18);
@@ -1653,8 +1419,12 @@
     var ec = this.eyeCtx;
     ec.clearRect(0, 0, bw, bh);
 
-    var pivotX = (eyeCfg.pivot ? eyeCfg.pivot[0] : eyeCfg.center[0]);
-    var pivotY = (eyeCfg.pivot ? eyeCfg.pivot[1] : eyeCfg.center[1]);
+    // A smiling eye narrows from below as the cheek lifts. Its crease is
+    // higher than the line where the lashes meet during an ordinary blink.
+    var rest = eyeCfg.pivot || eyeCfg.center;
+    var lifted = eyeCfg.happyPivot || eyeCfg.center;
+    var pivotX = lerp(rest[0], lifted[0], smile || 0);
+    var pivotY = lerp(rest[1], lifted[1], smile || 0);
     var ang = eyeCfg.angle || 0;
     var px = pivotX - bx;
     var py = pivotY - by;
@@ -1668,7 +1438,6 @@
       var pushY = (1 - clamp(ov, 0, 1)) * 3.5;
       var wSurp = this.exprWeights.surprised;
       var wShy = this.exprWeights.shy;
-      var wHappy = this.exprWeights.happy;
       var irisScale = 1 - wSurp * 0.09 + wShy * 0.025;
       var icx = eyeCfg.center[0] - bx + dx;
       var icy = eyeCfg.center[1] - by + dy + pushY;
@@ -1687,32 +1456,8 @@
       );
       ec.restore();
 
-      // 2a. Translucent lower-iris caustic glow ("水灵灵" backlit anime jewel-eye effect!)
-      var causticCol = (this.loaded && this.loaded.rig && this.loaded.rig.eyeCausticColor) || "rgba(155,228,255,";
-      var causticA =
-        (0.24 + 0.08 * Math.sin(this.time * 2.8) + 0.14 * this.hoverGlow + 0.14 * wShy + 0.16 * wSurp) *
-        clamp(ov, 0, 1);
-      if (causticA > 0.02) {
-        var cAng = (this.loaded && this.loaded.rig && this.loaded.rig.gazeAngle) || 0;
-        var caC = Math.cos(cAng), saC = Math.sin(cAng);
-        // Offset caustic gently into the lower translucent half of the iris along the head's down axis
-        var cOx = -saC * 9.5;
-        var cOy = caC * 9.5;
-        var cRad = 22 * irisScale;
-        ec.save();
-        ec.globalCompositeOperation = "screen";
-        var cg = ec.createRadialGradient(icx + cOx, icy + cOy, 1, icx + cOx, icy + cOy, cRad);
-        cg.addColorStop(0, causticCol + (causticA * 0.92).toFixed(3) + ")");
-        cg.addColorStop(0.52, causticCol + (causticA * 0.42).toFixed(3) + ")");
-        cg.addColorStop(1, causticCol + "0)");
-        ec.fillStyle = cg;
-        ec.beginPath();
-        ec.arc(icx + cOx, icy + cOy, cRad, 0, Math.PI * 2);
-        ec.fill();
-        ec.restore();
-      }
-
-      // 2b. Dedicated independent iris specular highlight layer (3D corneal parallax + watery spring jiggle!)
+      // The painted iris already contains the reflected light. Move its
+      // separate glint just a little less than the eye itself.
       if (hlLayer) {
         var tremble = (wShy * 0.85 + wSurp * 1.15) * Math.sin(this.time * 17.5);
         var specOx = clamp(this.eyeSpecX.v * 0.72, -3.2, 3.2) + Math.sin(this.time * 2.4) * 0.45 + tremble * 0.55;
@@ -1720,31 +1465,15 @@
         // Cornea sits slightly in front of iris -> ~0.86x gaze shift + lively micro-jiggle
         var hdx = dx * 0.86 + specOx;
         var hdy = dy * 0.86 + pushY * 0.86 + specOy;
-        var hScale = 1.02 + 0.04 * Math.sin(this.time * 3.6) + this.hoverGlow * 0.05 + wShy * 0.07 + wSurp * 0.08;
+        var hScale = 1 + this.hoverGlow * 0.04 + wShy * 0.03;
         var hcx = eyeCfg.center[0] - bx + hdx;
         var hcy = eyeCfg.center[1] - by + hdy;
 
         ec.save();
-        // Full 1.0 crisp luminance for the artist-painted corneal catchlight!
-        ec.globalAlpha = alpha;
+        ec.globalAlpha = alpha * (eyeCfg.glint == null ? 1 : eyeCfg.glint);
         ec.translate(hcx, hcy);
         ec.scale(hScale, hScale);
         ec.translate(-hcx, -hcy);
-        ec.drawImage(
-          hlLayer.img,
-          hlLayer.x - bx + hdx,
-          hlLayer.y - by + hdy,
-          hlLayer.w,
-          hlLayer.h
-        );
-        // Always-on glossy additive sparkle bloom + extra watery gleam on hover / shy / surprised!
-        var boost = clamp(
-          0.34 + 0.12 * Math.sin(this.time * 3.4) + this.hoverGlow * 0.28 + wShy * 0.34 + wSurp * 0.42 + wHappy * 0.18,
-          0,
-          0.85
-        );
-        ec.globalCompositeOperation = "screen";
-        ec.globalAlpha = alpha * boost;
         ec.drawImage(
           hlLayer.img,
           hlLayer.x - bx + hdx,
@@ -1791,12 +1520,17 @@
     ctx.drawImage(this.eyeBuf, 0, 0, bw, bh, bx, by, bw, bh);
     ctx.restore();
 
-    // 4. Lower eyelashes stay anchored cleanly along bottom rim
+    // 4. Keep the lower lashes on the moving rim until the closed lid takes over.
     if (llLayer) {
-      var lowA = smoothstep(0.08, 0.42, ov);
+      var lowA = smoothstep(0.18, 0.68, ov);
       if (lowA > 0.01) {
         ctx.save();
         ctx.globalAlpha = lowA;
+        ctx.translate(pivotX, pivotY);
+        ctx.rotate(ang);
+        ctx.scale(1, ov);
+        ctx.rotate(-ang);
+        ctx.translate(-pivotX, -pivotY);
         ctx.drawImage(llLayer.img, llLayer.x, llLayer.y, llLayer.w, llLayer.h);
         ctx.restore();
       }
@@ -1807,7 +1541,7 @@
       var ulA = smoothstep(0.02, 0.22, ov);
       if (ulA > 0.01) {
         var ulSy = 0.42 + 0.58 * ov;
-        var ulDy = (1 - ov) * (eyeCfg.lashDrop || 42) * 0.54;
+        var ulDy = (1 - ov) * (eyeCfg.lashDrop || 42) * (0.54 - 0.36 * (smile || 0));
         ctx.save();
         ctx.globalAlpha = ulA;
         ctx.translate(pivotX, pivotY);
@@ -1836,7 +1570,7 @@
     var ay = h.ay;
     var az = h.az;
     var breath = h.breath;
-    var breathSlow = Math.sin(this.time * 1.55 - 0.55);
+    var breathSlow = Math.sin(this.time * this.loaded.spec.breathRate - 0.55);
     var gx = clamp(this.gazeX.v - this.exprWeights.shy * 0.14, -1, 1);
     var gy = clamp(this.gazeY.v + this.exprWeights.shy * 0.12, -1, 1);
 
@@ -1852,7 +1586,7 @@
     ctx.imageSmoothingQuality = "high";
 
     ctx.translate(400, 400);
-    ctx.scale(1.045, 1.045);
+    ctx.scale(PORTRAIT_ZOOM, PORTRAIT_ZOOM);
     ctx.translate(-400, -400);
 
     // LAYER 0: Background (inverse 2.5D parallax)
@@ -1863,10 +1597,6 @@
     ctx.scale(1.06, 1.06);
     ctx.drawImage(L.bg.img, -400, -400, 800, 800);
     ctx.restore();
-
-    if (this.fx && this.fxEnabled) {
-      this.fx.drawBack(ctx, this.time, bgPx * 0.65, bgPy * 0.65);
-    }
 
     var headPivotX = h.px;
     var headPivotY = h.py;
@@ -2002,8 +1732,10 @@
     var gAng = rig.gazeAngle || 0;
     var gCos = Math.cos(gAng);
     var gSin = Math.sin(gAng);
-    var ug = gx * gCos + gy * gSin;
-    var vg = -gx * gSin + gy * gCos;
+    // Stay inside the iris travel ellipse even at the corners of the screen.
+    var reach = Math.max(1, Math.hypot(gx, gy));
+    var ug = (gx * gCos + gy * gSin) / reach;
+    var vg = (-gx * gSin + gy * gCos) / reach;
     var uxL = ug >= 0 ? ug * eyeL.rangeRight : ug * eyeL.rangeLeft;
     var vyL = vg >= 0 ? vg * eyeL.rangeDown : vg * eyeL.rangeUp;
     var uxR = ug >= 0 ? ug * eyeR.rangeRight : ug * eyeR.rangeLeft;
@@ -2023,10 +1755,13 @@
     var blinkClipR = splits.blinkClipR || [455, 220, 240, 270];
 
     if (rig.expressionMode === "patch") {
-      // Alice v1 clean full-patch expression crossfade mode:
-      //  - Open eyes stay crisp at full openness (1.0) with live 3D gaze & corneal highlights
-      //  - Artist-painted full face/eye/brow/mouth expression & blink patches crossfade smoothly
-      //    under swaying hair_front -> ZERO upper-lid shadow residue, ZERO double brows, ZERO lash bleed!
+      // The clean base shows through as the lid moves. Fade to the painted
+      // closed lid only at the end so there is never a second set underneath.
+      var blink = this.blinkVal;
+      var squint = smoothstep(0, 0.85, wHappy);
+      var leftSquint = Math.max(squint, smoothstep(0, 0.85, wWink));
+      var leftClose = Math.max(blink, leftSquint);
+      var rightClose = Math.max(blink, squint);
       if (wHappy < 0.96 && wSurp < 0.96) {
         if (wWink < 0.94) {
           this._drawDeformEye(
@@ -2040,8 +1775,9 @@
             eyeL,
             dxL,
             dyL,
+            1 - leftClose,
             1,
-            1
+            leftSquint
           );
         }
         this._drawDeformEye(
@@ -2055,13 +1791,20 @@
           eyeR,
           dxR,
           dyR,
+          1 - rightClose,
           1,
-          1
+          squint
         );
       }
 
-      if (L.mouth_closed) {
+      // A painted mouth can be offset from the resting lips. Withdraw the
+      // resting line before it can show through the open mouth.
+      var mouthBlend = Math.max(wShy, wWink, wSurp, wHappy);
+      if (L.mouth_closed && mouthBlend < 0.61) {
+        ctx.save();
+        ctx.globalAlpha = 1 - smoothstep(0.28, 0.61, mouthBlend);
         ctx.drawImage(L.mouth_closed.img, L.mouth_closed.x, L.mouth_closed.y, L.mouth_closed.w, L.mouth_closed.h);
+        ctx.restore();
       }
 
       var patchOrder = ["shy", "wink", "surprised", "happy"];
@@ -2070,20 +1813,19 @@
         var pw = this.exprWeights[pk];
         if (pw > 0.008 && E[pk]) {
           ctx.save();
-          ctx.globalAlpha = smoothstep(0, 1, pw);
+          // Blush can fade in gradually. Wait for the moving eyes to
+          // narrow before switching to the smiling or winking lashes.
+          if (pk === "shy") ctx.globalAlpha = smoothstep(0, 1, pw);
+          else if (pk === "surprised") ctx.globalAlpha = smoothstep(0.32, 0.59, pw);
+          else ctx.globalAlpha = smoothstep(0.4, 0.69, pw);
           ctx.drawImage(E[pk].img, E[pk].x, E[pk].y, E[pk].w, E[pk].h);
           ctx.restore();
         }
       }
 
-      if (this.blinkVal > 0.01 && E.blink && wHappy < 0.7 && wSurp < 0.7) {
+      if (blink > 0.74 && E.blink) {
         ctx.save();
-        ctx.globalAlpha = smoothstep(0, 1, this.blinkVal) * (1 - Math.max(wHappy, wSurp));
-        if (wWink > 0.25) {
-          ctx.beginPath();
-          ctx.rect(blinkClipR[0], blinkClipR[1], blinkClipR[2], blinkClipR[3]);
-          ctx.clip();
-        }
+        ctx.globalAlpha = smoothstep(0.74, 0.92, blink) * (1 - Math.max(wHappy, wWink, wSurp));
         ctx.drawImage(E.blink.img, E.blink.x, E.blink.y, E.blink.w, E.blink.h);
         ctx.restore();
       }
@@ -2397,39 +2139,16 @@
     }
     } // end deform vs patch expression mode
 
-    // 4f. Optional cast bang shadow layer (glides softly across forehead, brows & upper eyes beneath swaying bangs!)
-    if (L.hair_front_shadow) {
-      var hs = rig.hairShadow || {};
-      var hsBlend = hs.blend || "multiply";
-      var hsAlpha = hs.alpha != null ? hs.alpha : 0.92;
-      var hsPx = hs.parallaxX != null ? hs.parallaxX : 0.7;
-      var hsPy = hs.parallaxY != null ? hs.parallaxY : 0.5;
-      var hsOx = hs.offsetX != null ? hs.offsetX : 0;
-      var hsOy = hs.offsetY != null ? hs.offsetY : 0;
-      var hsSway = hs.swayScale != null ? hs.swayScale : 0.9;
-      ctx.save();
-      ctx.globalCompositeOperation = hsBlend;
-      ctx.globalAlpha = hsAlpha;
-      ctx.translate(ax * hsPx + hsOx, ay * hsPy + hsOy);
-      drawSwayMesh(ctx, L.hair_front_shadow, {
-        slices: 18,
-        swayX: this.hairFrontSway.v * hsSway,
-        swayY: (breath * 2.2 - gust * 2.4 + ornBounceY * 0.15) * hsSway,
-        waveAmp: frontWave * (0.78 + 0.25 * gust) * hsSway,
-        wavePhase: this.time * 2.35 + 0.4,
-        power: phys.frontPower != null ? phys.frontPower : 1.75,
-        anchorTop: true,
-      });
-      ctx.restore();
-    }
-
     if (L.hair_front) {
       var fPx = mot.frontParallaxX != null ? mot.frontParallaxX : 2.2;
       var fPy = mot.frontParallaxY != null ? mot.frontParallaxY : 1.4;
       ctx.save();
-      ctx.translate(ax * fPx, ay * fPy);
+      if (!phys.frontRootRange) ctx.translate(ax * fPx, ay * fPy);
       drawSwayMesh(ctx, L.hair_front, {
         slices: 18,
+        rootRange: phys.frontRootRange,
+        offsetX: ax * fPx,
+        offsetY: ay * fPy,
         swayX: this.hairFrontSway.v,
         swayY: (breath * 2.2 - gust * 2.4 + ornBounceY * 0.15) * frontSwayY,
         waveAmp: frontWave * (0.78 + 0.25 * gust),
@@ -2508,7 +2227,7 @@
 
     // LAYER 5: Foreground particles & character magic FX
     if (this.fx && this.fxEnabled) {
-      this.fx.drawFront(ctx, this.time, this.exprWeights, this.hoverGlow);
+      this.fx.drawFront(ctx, this.time, h);
     }
 
     ctx.restore();
@@ -2517,7 +2236,7 @@
   AvatarL2DController.prototype.getState = function () {
     return {
       character: this.characterId,
-      ready: !!(this.loaded && !this.reducedMotion),
+      ready: !!(this.loaded && !this.canvas.hidden && !this.reducedMotion),
       lockedExpression: this.lockedExpr,
       activeExpression: this.lockedExpr || this.tempExpr || "neutral",
       fxEnabled: this.fxEnabled,
@@ -2536,10 +2255,13 @@
 
   AvatarL2DController.prototype.destroy = function () {
     this.destroyed = true;
-    this._stopLoop();
+    this._deactivateRig();
     window.removeEventListener("pointermove", this._onPointerMove);
     document.removeEventListener("pointerleave", this._onPointerLeave);
-    if (this.media) this.media.removeEventListener("click", this._onClickAvatar);
+    if (this.media) {
+      this.media.removeEventListener("pointerdown", this._onPointerDown);
+      this.media.removeEventListener("click", this._onClickAvatar);
+    }
     document.removeEventListener("visibilitychange", this._onVisibility);
     window.removeEventListener("resize", this._onResize);
     if (this._motionQuery && this._motionQuery.removeEventListener) {
@@ -2549,7 +2271,6 @@
     if (this._io) this._io.disconnect();
     if (this._ro) this._ro.disconnect();
     if (this.canvas && this.canvas.parentNode) this.canvas.remove();
-    if (this.media) this.media.classList.remove("is-l2d-ready");
   };
 
   function mount() {

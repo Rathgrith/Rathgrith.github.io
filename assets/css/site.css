@@ -651,6 +651,11 @@ html[data-live2d-character="patchouli"] [data-avatar-decoration="patchouli"] {
 .author__avatar-link:focus-visible {
   outline-offset: -3px;
 }
+/* The canvas sits above the link, so draw its keyboard focus on the frame. */
+.profile_box .author__avatar-media.is-l2d-ready:has(.author__avatar-link:focus-visible) {
+  outline: 2px dotted var(--classic-accent);
+  outline-offset: 2px;
+}
 /* Only the active portrait participates in hit testing and keyboard focus. */
 html[data-live2d-character="alice"]
   .author__avatar-link[data-avatar-character="alice"],
