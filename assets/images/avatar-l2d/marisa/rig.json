@@ -130,10 +130,12 @@
     "surprisedStartOffY": 10.0
   },
   "zones": {
+    "brushLeft": "M250 425 L264 451 Q263 621 164 769 L50 771 L102 634 Z",
+    "brushRight": "M570 377 L598 384 Q593 462 595 518 L636 769 H551 L517 514 Z",
     "hat": {
       "x": 10,
       "y": 0,
-      "w": 780,
+      "w": 635,
       "h": 270
     },
     "headpat": {

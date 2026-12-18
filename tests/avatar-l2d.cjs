@@ -162,6 +162,7 @@ async function checkLayerMotion(browser) {
     }
     if (id === "alice") await checkAliceHairEdges(page);
     await checkEyeMotion(page, id);
+    await checkPortraitGestures(page, id);
   }
   await page.close();
 }
@@ -260,8 +261,20 @@ async function checkEyeMotion(page, id) {
           frame(0, 0, x);
           return [glint(317, 394, 40, 22), glint(541, 330, 26, 23)];
         });
+        // Both the white and its mask must reach the edge under the lashes.
+        // The iris can hide missing pixels when the gaze is centered.
+        const coverage = ["eye_sclera_left", "eye_mask_left"].flatMap(key => {
+          const layer = a.loaded.images.layers[key];
+          const ctx = document.createElement("canvas").getContext("2d");
+          ctx.canvas.width = ctx.canvas.height = 800;
+          ctx.drawImage(layer.img, layer.x, layer.y, layer.w, layer.h);
+          return [[277, 411], [282, 407], [360, 387]].map(([x, y]) => {
+            const rgba = ctx.getImageData(x, y, 4, 4).data;
+            return rgba.filter((_, i) => i % 4 === 3).reduce((sum, v) => sum + v, 0) / 16;
+          });
+        });
         frame(0, 0, 0);
-        return { eyes, cheek: warmth(pixels(341, 475, 8, 20)), lid: warmth(pixels(271, 439, 17, 12)) };
+        return { eyes, coverage, cheek: warmth(pixels(341, 475, 8, 20)), lid: warmth(pixels(271, 439, 17, 12)) };
       }
       if (id === "marisa") {
         const lash = [0, 0.95, 1].map(v => {
@@ -290,6 +303,7 @@ async function checkEyeMotion(page, id) {
     }
   }, id);
   if (id === "alice") {
+    assert(samples.coverage.every(value => value > 245), `Alice's left sclera has gaps: ${samples.coverage}`);
     // The original has warm reflections, a coral cheek rim and a softer pink lid.
     for (const eye of [0, 1]) {
       const glints = samples.eyes.map(pair => pair[eye]);
@@ -322,6 +336,85 @@ async function checkEyeMotion(page, id) {
         `Patchouli's right eyelid shadow should fade out smoothly: ${open}, ${half}, ${closed}`);
     }
   }
+}
+
+async function checkPortraitGestures(page, id) {
+  const result = await page.evaluate(() => {
+    const a = Object.create(avatarForTest());
+    a._resetPose();
+    a.canvas = document.createElement("canvas");
+    a.canvas.width = a.canvas.height = 800;
+    a.ctx = a.canvas.getContext("2d");
+    const pose = { ...a._getHeadTransform(), headTx: 0, headTy: 0, headRot: 0, scaleX: 1, scaleY: 1 };
+    a._getHeadTransform = () => pose;
+    const { eyes, zones } = a.loaded.rig;
+    const rect = a.media.getBoundingClientRect();
+    const pos = n => 0.5 + (n / 800 - 0.5) * 1.045;
+    function move(x, y) {
+      a.lastLocalT = performance.now() - 16;
+      a._handlePointer(rect.left + rect.width * pos(x), rect.top + rect.height * pos(y));
+    }
+    function face() {
+      a.render();
+      function pixels(x, y, w, h) {
+        return a.ctx.getImageData(Math.round(800 * pos(x)), Math.round(800 * pos(y)), w, h).data;
+      }
+      const { x, y, w, h } = zones.mouth;
+      return [eyes.left, eyes.right].map(({ center: [cx, cy] }) => pixels(cx - 25, cy - 16, 50, 32))
+        .concat([pixels(x, y, w, h)]);
+    }
+    function delta(frame, other) {
+      return frame.map((part, i) => part.reduce((sum, v, j) => sum + Math.abs(v - other[i][j]), 0) / part.length);
+    }
+    a.fxEnabled = false;
+    // A single quick sweep winks only once we know it's not a pat.
+    const ornament = zones.headband || zones.hat || zones.moon;
+    const ox = ornament.x + ornament.w / 2;
+    move(ox - 50, 100);
+    move(ox, 100);
+    const flick = [a.tempExpr];
+    a.step(0.016, performance.now() + 180);
+    flick.push(a.tempExpr);
+    a._resetPose();
+    a.blinkVal = 1;
+    const blink = face();
+    a.blinkVal = 0;
+    for (const x of [240, 540, 240, 540]) move(x, 120);
+    const gesture = a.tempExpr;
+    a.exprWeights.happy = 1;
+    const pat = face();
+    a.setExpression("happy", true);
+    const smile = face();
+
+    a._resetPose();
+    a.fxEnabled = true;
+    a.fx.clear();
+    function shine(dt) {
+      a.fx.update(dt, 0, null);
+      a.ctx.clearRect(0, 0, 800, 800);
+      a.fx.drawFront(a.ctx, 0, pose);
+      return a.ctx.getImageData(164, 491, 54, 54).data.some(v => v > 0);
+    }
+    move(90, 520);
+    move(190, 520);
+    const sway = [a.hairLeftSway.vel, a.hairRightSway.vel];
+    const glint = [shine(0.1), shine(0.5)];
+    move(90, 520);
+    move(190, 520);
+    a.toggleFX();
+    glint.push(shine(0.1));
+    return { gesture, flick, blink: delta(pat, blink), smile: delta(pat, smile), sway, glint };
+  });
+  assert.equal(result.gesture, "happy", id);
+  assert.deepEqual(result.flick, [null, "wink"], `${id} ornamental flick should wait for the stroke to finish`);
+  for (const eye of [0, 1]) {
+    const { blink, smile } = result;
+    assert(id === "marisa" ? smile[eye] < 1 && blink[eye] > 4 : blink[eye] < 1 && smile[eye] > 4,
+      `${id} pat eyelids: blink difference ${blink}, smile difference ${smile}`);
+  }
+  assert(result.smile[2] < 1, `${id} changed the smile during a pat`);
+  assert(result.sway[0] > 0 && result.sway[1] === 0, `${id} brushed the wrong lock`);
+  assert.deepEqual(result.glint, [true, false, false], `${id} hair glints should expire and respect toggleFX`);
 }
 
 (async () => {
@@ -416,7 +509,7 @@ async function checkEyeMotion(page, id) {
     assert.deepEqual(errors, []);
     await checkHairSeams(browser);
     await checkLayerMotion(browser);
-    console.log("PASS: layered avatars, portrait colors, hair edges, independent locks, eyelid fades, lower lashes, binocular gaze, reduced motion, wink, slow switching, portrait preview and soft navigation");
+    console.log("PASS: layered avatars, portrait colors, hair edges, independent locks, sclera coverage, eyelid fades, lower lashes, binocular gaze, pat expressions, brush effects, reduced motion, wink, slow switching, portrait preview and soft navigation");
   } finally {
     await browser.close();
   }

@@ -279,6 +279,14 @@
       expression.img = ctx.canvas;
     });
 
+    // Some characters relax their eyelids during a pat. Combine the ordinary
+    // blink with the smile once, so the cheeks and mouth share a single fade.
+    if (masks.patEyes && images.expressions.blink && images.expressions.happy) {
+      var pat = Object.assign({}, images.expressions.happy);
+      fillLayer("pat", pat, [masks.patEyes]);
+      images.expressions.pat = pat;
+    }
+
     // Cast each shadow on the face only. Bake it into the corresponding
     // hair texture so it follows the same mesh, even when the locks diverge.
     function bakeShadow(layer, shadow) {
@@ -307,6 +315,11 @@
     }
     bakeShadow(images.layers.hair_front, rig.hairShadow);
     bakeShadow(images.layers.hair_left, rig.leftHairShadow);
+
+    // The rectangular exports also cover the face, the hat and Marisa's
+    // raised arm. Cache the visible lock outlines for pointer hit testing.
+    if (layers.hair_left && rig.zones.brushLeft) layers.hair_left.brushZone = new Path2D(rig.zones.brushLeft);
+    if (layers.hair_right && rig.zones.brushRight) layers.hair_right.brushZone = new Path2D(rig.zones.brushRight);
   }
 
   var rigCache = {};
@@ -375,6 +388,28 @@
     patchouli: { x: 451, y: 90,  tint: "#ebd6ff", slope: 0.42 },
   };
 
+  // Small ornament reflections, in local coordinates around the contact point.
+  function makeCharm(profile) {
+    if (typeof Path2D !== "function") return null;
+    if (profile === "patchouli") {
+      return new Path2D("M-2 -20 A20 20 0 1 0 19 5 A16 16 0 0 1 -2 -20 Z");
+    }
+    if (profile === "marisa") {
+      return new Path2D("M0 -21 L6 -7 20 -6 9 4 12 18 0 11 -12 18 -9 4 -20 -6 -6 -7 Z");
+    }
+    var crystal = new Path2D();
+    for (var i = 0; i < 6; i++) {
+      var angle = i * Math.PI / 3;
+      var x = Math.sin(angle), y = -Math.cos(angle);
+      crystal.moveTo(0, 0);
+      crystal.lineTo(x * 22, y * 22);
+      crystal.moveTo(x * 16 + y * 5, y * 16 - x * 5);
+      crystal.lineTo(x * 11, y * 11);
+      crystal.lineTo(x * 16 - y * 5, y * 16 + x * 5);
+    }
+    return crystal;
+  }
+
   // Reuse a small soft light, including for Alice's wisps of cold air.
   function makeGlow(tint) {
     var image = document.createElement("canvas");
@@ -393,19 +428,30 @@
   function createFXSystem(profile, rig) {
     var accent = FX_ACCENTS[profile];
     var glow = makeGlow(accent.tint);
+    var charm = makeCharm(profile);
     var eyes = rig.zones.eyes;
     var flash = null, hovering = false;
-    var breath = null, wisps = [];
+    var breath = null, wisps = [], trail = [];
 
     function clear() {
       flash = breath = null;
       hovering = false;
       wisps.length = 0;
+      trail.length = 0;
+    }
+
+    // Space reflections by distance as well as time. A stationary cursor
+    // leaves no trail, even on a high polling rate mouse.
+    function brush(x, y, dx) {
+      var last = trail[trail.length - 1];
+      if (last && (last.age < 0.055 || Math.hypot(x - last.x, y - last.y) < 42)) return;
+      if (trail.length === 4) trail.shift();
+      trail.push({ x: x, y: y, drift: clamp(dx * 0.4, -18, 18), age: 0 });
     }
 
     // One short glint sequence at a time. Never emit from an eye or cheek.
     function spark(kind, x, y) {
-      if (flash && flash.age < 0.24 && flash.kind !== "hover") return;
+      if (flash && flash.age < 0.24 && flash.kind !== "hover" && kind !== "happy") return;
       var onCrown = Number.isFinite(x) && Number.isFinite(y) && y < eyes.y - 76;
       flash = {
         kind: kind, age: 0,
@@ -426,6 +472,8 @@
         flash.age += dt;
         if (flash.age >= 0.84) flash = null;
       }
+      for (var t = 0; t < trail.length; t++) trail[t].age += dt;
+      while (trail.length && trail[0].age >= 0.42) trail.shift();
       if (breath && mouth) {
         breath.age += dt;
         if (breath.age >= breath.next) {
@@ -478,11 +526,18 @@
         ctx.globalAlpha = 0.095 * smoothstep(0, 0.25, u) * (1 - smoothstep(0.24, 1, u));
         ctx.drawImage(glow, w.x - radius, w.y - radius * 0.61, 2 * radius, 1.22 * radius);
       }
-      if (flash) {
+      if (flash || trail.length) {
         ctx.translate(head.px + head.headTx, head.py + head.headTy);
         ctx.rotate(head.headRot);
         ctx.scale(head.scaleX, head.scaleY);
         ctx.translate(-head.px, -head.py);
+        for (var n = 0; n < trail.length; n++) {
+          var mark = trail[n], phase = mark.age / 0.42;
+          var shine = Math.sin(Math.PI * Math.sqrt(phase));
+          glint(ctx, mark.x + mark.drift * phase, mark.y - 24 * phase, 5 + 8 * shine, 0.82 * shine);
+        }
+      }
+      if (flash) {
         var count = flash.kind === "hover" ? 1 : flash.kind === "happy" ? 3 : 2;
         var peak = count === 1 ? 0.46 : flash.kind === "shy" ? 0.48 : 0.8;
         for (var k = 0; k < count; k++) {
@@ -490,6 +545,27 @@
           if (age <= 0 || age >= 1) continue;
           var fade = Math.sin(Math.PI * age);
           var offset = k === 0 ? 0 : k === 1 ? 32 : -26;
+          if (!k && charm && (flash.kind === "happy" || flash.kind === "wink")) {
+            ctx.save();
+            ctx.translate(flash.x, flash.y - 36 * age);
+            ctx.rotate((age - 0.5) * 0.8);
+            var scale = 0.65 + 0.55 * fade;
+            ctx.scale(scale, scale);
+            ctx.globalAlpha = 0.55 * fade;
+            ctx.drawImage(glow, -54, -54, 108, 108);
+            ctx.globalAlpha = 0.95 * fade;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = accent.tint;
+            ctx.lineWidth = profile === "alice" ? 3.8 : 2;
+            if (profile !== "alice") {
+              ctx.fillStyle = "#fff9e9";
+              ctx.fill(charm);
+            }
+            ctx.stroke(charm);
+            ctx.restore();
+            continue;
+          }
           var r = (k === 0 ? 11 : 7) * (0.58 + 0.42 * fade);
           glint(ctx, flash.x + offset, flash.y + offset * accent.slope - 12 * age, r, peak * fade);
         }
@@ -498,7 +574,7 @@
     }
 
     return {
-      spark: spark, clear: clear, update: update, drawFront: drawFront,
+      spark: spark, brush: brush, clear: clear, update: update, drawFront: drawFront,
       spawnBreath: profile === "alice" ? spawnBreath : null,
     };
   }
@@ -642,6 +718,7 @@
     this.activeOpenMouth = "surprised"; // "happy" | "surprised" | "breath" — swaps ONLY while closed (< 0.14)!
     this.lockedExpr = null;
     this.tempExpr = null;
+    this.usePatEyes = false;
     this.tempExprUntil = 0;
 
     // Auto-blink & winter breath cycle
@@ -668,6 +745,7 @@
 
     // Pure pointer gesture detectors (headpat stroke, cheek dwell, ornament flick/dwell, eye startle)
     this.patEnergy = 0;
+    this.pendingFlick = null;
     this.lastPatX = null;
     this.lastPatDir = 0;
     this.patCooldownUntil = 0;
@@ -712,6 +790,8 @@
       self.ornamentHoverSec = 0;
       self.mouthHoverSec = 0;
       self.lastPatX = null;
+      self.lastPatDir = self.patEnergy = 0;
+      self.pendingFlick = null;
       self.lastLocalX = null;
     };
     // A contact gives one pat. Leave scrolling and the subsequent preview click to the browser.
@@ -891,6 +971,7 @@
       this._overOrnament = false;
       this._overMouth = false;
       this.lastPatX = null;
+      this.lastPatDir = this.patEnergy = 0;
       this.lastLocalX = null;
       this.cheekHoverSec = Math.max(0, this.cheekHoverSec - 0.15);
       this.ornamentHoverSec = Math.max(0, this.ornamentHoverSec - 0.15);
@@ -913,25 +994,40 @@
       return z && lx >= z.x && lx <= z.x + z.w && ly >= z.y && ly <= z.y + z.h;
     };
 
-    var speed = 0;
-    if (this.lastLocalX !== null && now - this.lastLocalT > 4 && now - this.lastLocalT < 160) {
+    var onOrnament = inZone(ornamentZone);
+    var onCrown = inZone(zones.headpat) || onOrnament;
+    var lock = null;
+    var speed = 0, travel = 0, elapsed = now - this.lastLocalT;
+    if (this.lastLocalX !== null && elapsed < 160) {
       var dist = Math.hypot(lx - this.lastLocalX, ly - this.lastLocalY);
-      speed = dist / ((now - this.lastLocalT) / 1000);
+      if (elapsed > 4) speed = dist * 1000 / elapsed;
+      travel = clamp(lx - this.lastLocalX, -90, 90);
+
+      // Only the lock under the pointer catches the stroke.
+      if (!onCrown) {
+        var left = lx < mid;
+        var hair = this.loaded.images.layers[left ? "hair_left" : "hair_right"];
+        if (hair && hair.brushZone && this.ctx.isPointInPath(hair.brushZone, lx, ly)) {
+          lock = left ? this.hairLeftSway : this.hairRightSway;
+          lock.vel = clamp(lock.vel + travel * 0.85, -120, 120);
+        }
+      }
+      if (this.fxEnabled && this.fx && dist > 1 && (lock || (onCrown && ly < zones.eyes.y - 36))) {
+        this.fx.brush(lx, ly, travel);
+      }
     }
 
     // 1. Headpat stroke gesture (stroking back and forth across hair/crown)
-    if (inZone(zones.headpat) || inZone(ornamentZone)) {
+    if (onCrown) {
       if (this.lastPatX !== null) {
         var dx = lx - this.lastPatX;
         if (Math.abs(dx) > 9) {
           var dir = dx > 0 ? 1 : -1;
-          this.hairFrontSway.vel += dx * 0.45;
-          this.ornamentBounce.vel += Math.abs(dx) * 0.16;
-          if (this.lastPatDir && dir !== this.lastPatDir) {
-            this.patEnergy += 1.05;
-          } else {
-            this.patEnergy += 0.24;
-          }
+          this.hairFrontSway.vel = clamp(this.hairFrontSway.vel + dx * 0.45, -110, 110);
+          this.ornamentBounce.vel = Math.min(72, this.ornamentBounce.vel + Math.abs(dx) * 0.16);
+          // Count distance and reversals, independent of pointer polling rate.
+          this.patEnergy += Math.abs(dx) / 410;
+          if (this.lastPatDir && dir !== this.lastPatDir) this.patEnergy += 1.05;
           this.lastPatDir = dir;
           this.lastPatX = lx;
         }
@@ -949,25 +1045,27 @@
       }
     } else {
       this.lastPatX = null;
+      this.lastPatDir = this.patEnergy = 0;
     }
 
     // 2. Brisk flick across headband / hat / moon ornament -> playful wink + sparkle
     if (
-      inZone(ornamentZone) &&
+      onOrnament && !this.pendingFlick &&
       speed > 850 &&
       now > this.gestureCooldownUntil &&
       !this.lockedExpr
     ) {
-      this.gestureCooldownUntil = now + 2200;
+      // The hair responds immediately. Wait for the stroke to finish
+      // before winking, in case the pointer turns back for a pat.
+      this.pendingFlick = { x: lx, y: ly };
       this.ornamentBounce.vel += 26;
-      this.hairFrontSway.vel += (lx - (this.lastLocalX || lx)) * 0.9;
-      this.hairRightSway.vel += (lx - (this.lastLocalX || lx)) * 0.65;
-      this._triggerTempExpression("wink", 2200, lx, ly);
+      this.hairFrontSway.vel = clamp(this.hairFrontSway.vel + travel * 0.9, -110, 110);
+      this.hairRightSway.vel = clamp(this.hairRightSway.vel + travel * 0.65, -120, 120);
     }
 
     // 3. Sudden quick dart onto eyes -> cute startled 'surprised'
     if (
-      inZone(zones.eyes) &&
+      !lock && inZone(zones.eyes) &&
       speed > 1550 &&
       now > this.gestureCooldownUntil &&
       !this.lockedExpr
@@ -980,7 +1078,7 @@
 
     // 4. Gentle dwell zones (cheeks -> shy blush; ornament -> playful wink; mouth -> cold sigh)
     this._overCheek = inZone(zones.cheek_left) || inZone(zones.cheek_right);
-    this._overOrnament = inZone(ornamentZone);
+    this._overOrnament = onOrnament && now > this.patCooldownUntil;
     this._overMouth = inZone(zones.mouth);
 
     this.lastLocalX = lx;
@@ -1066,6 +1164,8 @@
 
   AvatarL2DController.prototype.setExpression = function (id, lock) {
     if (id && !Object.prototype.hasOwnProperty.call(this.exprWeights, id)) return;
+    this.pendingFlick = null;
+    if (id === "happy") this.usePatEyes = false;
     if (lock === false) {
       this._triggerTempExpression(id, 2400);
       return;
@@ -1092,6 +1192,7 @@
   };
 
   AvatarL2DController.prototype.triggerPat = function (bx, by) {
+    this.pendingFlick = null;
     this.patBounce.vel += 28;
     this.ornamentBounce.vel += 24;
     this.hairFrontSway.vel += (Math.random() > 0.5 ? 1 : -1) * 32;
@@ -1099,6 +1200,8 @@
     this.hairRightSway.vel -= 18;
     this.angleZ.vel += 2.6;
     if (!this.lockedExpr) {
+      // Keep this selection through the spring's decay after tempExpr expires.
+      this.usePatEyes = true;
       this._triggerTempExpression("happy", 2500, bx, by);
     } else if (this.fx && this.fxEnabled) {
       this.fx.spark("happy", bx, by);
@@ -1165,6 +1268,14 @@
       this.tempExpr = null;
     }
 
+    if (this.pendingFlick && (this.lastPatX === null || now - this.lastLocalT > 140)) {
+      if (!this.lockedExpr && now > this.gestureCooldownUntil) {
+        this.gestureCooldownUntil = now + 2200;
+        this._triggerTempExpression("wink", 2200, this.pendingFlick.x, this.pendingFlick.y);
+      }
+      this.pendingFlick = null;
+    }
+
     // Cheek hover dwell -> shy blush (holds smoothly while hovering, melts out gently on leave)
     if (this.pointerInside && this._overCheek && !this.lockedExpr) {
       this.cheekHoverSec += dt;
@@ -1179,7 +1290,7 @@
     }
 
     // Headband/hat/moon ornament hover dwell -> playful wink (holds smoothly while hovering)
-    if (this.pointerInside && this._overOrnament && !this.lockedExpr) {
+    if (this.pointerInside && this._overOrnament && !this.lockedExpr && now - this.lastLocalT > 80) {
       this.ornamentHoverSec += dt;
       if (this.tempExpr === "wink") {
         this.tempExprUntil = Math.max(this.tempExprUntil, now + 850);
@@ -1317,6 +1428,7 @@
       }
       this.exprWeights[k] = clamp(sp.v, 0, 1);
     }
+    if (!this.exprWeights.happy && targetExpr !== "happy") this.usePatEyes = false;
 
     // Separate slower vascular blush spring for realistic shyness bloom & warm linger
     var wantBlush = targetExpr === "shy" ? 1 : 0;
@@ -1940,10 +2052,11 @@
       for (var pi = 0; pi < patchOrder.length; pi++) {
         var pk = patchOrder[pi];
         var pw = this.exprWeights[pk];
-        if (pw > 0.008 && E[pk]) {
+        var patch = pk === "happy" && this.usePatEyes && E.pat ? E.pat : E[pk];
+        if (pw > 0.008 && patch) {
           ctx.save();
           ctx.globalAlpha = smoothstep(0, 1, pw);
-          ctx.drawImage(E[pk].img, E[pk].x, E[pk].y, E[pk].w, E[pk].h);
+          ctx.drawImage(patch.img, patch.x, patch.y, patch.w, patch.h);
           ctx.restore();
         }
       }

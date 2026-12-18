@@ -184,6 +184,8 @@
     "surprisedStartOffY": 9.5
   },
   "zones": {
+    "brushLeft": "M48 227 L187 233 L209 411 L248 565 L373 773 H12 Z",
+    "brushRight": "M618 187 L694 200 L775 758 H546 L584 482 L621 385 Z",
     "moon": {
       "x": 340,
       "y": 0,
@@ -486,6 +488,11 @@
     "ornamentBounceScale": 0.22
   },
   "faceMasks": {
+    "patEyes": {
+      "expression": "blink",
+      "feather": 5,
+      "path": "M195 240 H635 V364 Q564 396 461 382 L392 400 Q302 434 195 411 Z"
+    },
     "fills": {
       "head_base": [
         {
