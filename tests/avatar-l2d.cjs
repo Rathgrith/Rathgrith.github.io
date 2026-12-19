@@ -27,7 +27,6 @@ async function checkPortraitColors(canvas, character) {
   const colors = await canvas.evaluate(async (canvas, points) => {
     const image = canvas.closest(".author__avatar-media").querySelector("img.author__avatar-image");
     await image.decode();
-    SiteAvatarL2D.setGaze(0, 0);
     const reference = document.createElement("canvas").getContext("2d");
     reference.canvas.width = reference.canvas.height = canvas.width;
     reference.drawImage(image, 0, 0, canvas.width, canvas.height);
@@ -40,10 +39,18 @@ async function checkPortraitColors(canvas, character) {
       }
       return rgb.map(Math.round);
     }
-    return points.map(point => ({
-      original: sample(reference, 1, point),
-      animated: sample(canvas.getContext("2d"), 1.045, point),
-    }));
+    // A drifting snow crystal can otherwise land on the sampled pixels.
+    const enabled = SiteAvatarL2D.getState().fxEnabled;
+    if (enabled) SiteAvatarL2D.toggleFX();
+    try {
+      SiteAvatarL2D.setGaze(0, 0);
+      return points.map(point => ({
+        original: sample(reference, 1, point),
+        animated: sample(canvas.getContext("2d"), 1.045, point),
+      }));
+    } finally {
+      if (enabled) SiteAvatarL2D.toggleFX();
+    }
   }, samples.map(([, x, y]) => [x, y]));
   colors.forEach(({ original, animated }, i) => {
     const [region, , , eye] = samples[i];
@@ -163,6 +170,7 @@ async function checkLayerMotion(browser) {
     if (id === "alice") await checkAliceHairEdges(page);
     await checkEyeMotion(page, id);
     await checkPortraitGestures(page, id);
+    await checkAtmosphere(page, id);
   }
   await page.close();
 }
@@ -390,9 +398,9 @@ async function checkPortraitGestures(page, id) {
     a.fxEnabled = true;
     a.fx.clear();
     function shine(dt) {
-      a.fx.update(dt, 0, null);
+      a.fx.update(dt, 0, 0, 0, null);
       a.ctx.clearRect(0, 0, 800, 800);
-      a.fx.drawFront(a.ctx, 0, pose);
+      a.fx.drawGestures(a.ctx, pose);
       return a.ctx.getImageData(164, 491, 54, 54).data.some(v => v > 0);
     }
     move(90, 520);
@@ -415,6 +423,43 @@ async function checkPortraitGestures(page, id) {
   assert(result.smile[2] < 1, `${id} changed the smile during a pat`);
   assert(result.sway[0] > 0 && result.sway[1] === 0, `${id} brushed the wrong lock`);
   assert.deepEqual(result.glint, [true, false, false], `${id} hair glints should expire and respect toggleFX`);
+}
+
+async function checkAtmosphere(page, id) {
+  const sample = await page.evaluate(() => {
+    const a = avatarForTest(), fx = a.fx;
+    const ctx = document.createElement("canvas").getContext("2d");
+    const mouth = a._getMouthPose();
+    // Measure both depths separately. Foreground particles use paths,
+    // while each breath wisp uses two soft, offset images.
+    let images = 0, paths = 0;
+    ctx.drawImage = () => { images++; };
+    ctx.fill = () => { paths++; };
+    fx.clear();
+    fx.drawBack(ctx, 0, 0, 0);
+    const back = images;
+    images = 0;
+    fx.drawFront(ctx, 0);
+    const front = paths;
+    const mist = [30, 60].map(fps => {
+      const layers = [];
+      if (fx.spawnBreath) fx.spawnBreath(1);
+      for (let i = 1; i <= 3 * fps; i++) {
+        fx.update(1 / fps, i / fps, 0, 0, mouth);
+        if (i === 0.6 * fps || i === 3 * fps) {
+          images = 0;
+          fx.drawFront(ctx, i / fps);
+          layers.push(images);
+        }
+      }
+      return layers;
+    });
+    return { back, front, mist };
+  });
+  assert.deepEqual([sample.back, sample.front], [22, 16], `${id} ambient particle counts`);
+  for (const layers of sample.mist) {
+    assert.deepEqual(layers, id === "alice" ? [14, 0] : [0, 0], `${id} breath should form and dissipate`);
+  }
 }
 
 (async () => {

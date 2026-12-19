@@ -82,6 +82,18 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
     await weather.locator("[data-float-close]").click();
     await weather.waitFor({ state: "hidden" });
 
+    // Games opens the arcade in place after soft navigation. The native
+    // link also works when copied or opened in a separate tab.
+    const gameLink = page.locator('section[aria-labelledby="games"] a[data-float-open="arcade"]');
+    const gameUrl = await gameLink.evaluate(link => link.href);
+    assert.equal(gameUrl, new URL("?open=arcade", base).href);
+    await gameLink.click();
+    await page.locator("#float-arcade #site-arcade .vn-danmaku-view:not([hidden])").waitFor();
+    assert.equal(page.url(), new URL("gallery/", base).href);
+    await page.locator("#float-arcade [data-float-close]").click();
+    await page.locator("#float-arcade").waitFor({ state: "hidden" });
+    assert(await gameLink.evaluate(link => link === document.activeElement));
+
     // The desktop icon (double click) and the Start menu open the apps too.
     await page.locator('.classic-desktop [data-float-open="weather"]').dblclick();
     await weather.waitFor();
@@ -109,6 +121,10 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
     assert(phoneBox.x <= 1 && phoneBox.y <= 1 && phoneBox.width >= 389, JSON.stringify(phoneBox));
     assert(!(await sheet.locator("[data-float-maximize]").isVisible()));
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await phone.goto(new URL("gallery/", base).href);
+    await phone.locator('section[aria-labelledby="games"] a[data-float-open="arcade"]').tap();
+    await phone.locator("#float-arcade #site-arcade .vn-danmaku-view:not([hidden])").waitFor();
+    assert.equal(phone.url(), new URL("gallery/", base).href);
     await phone.close();
 
     assert.deepEqual(errors, []);

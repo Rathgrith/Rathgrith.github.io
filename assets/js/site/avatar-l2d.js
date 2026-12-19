@@ -410,33 +410,215 @@
     return crystal;
   }
 
-  // Reuse a small soft light, including for Alice's wisps of cold air.
-  function makeGlow(tint) {
+  // Bake radial falloffs once per rig. The background and each breath
+  // wisp reuse these textures at different scales and opacities.
+  function makeGlow(stops) {
     var image = document.createElement("canvas");
     image.width = image.height = 64;
     var ctx = image.getContext("2d");
     var paint = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    paint.addColorStop(0, "#ffffff");
-    paint.addColorStop(0.25, tint + "c0");
-    paint.addColorStop(0.65, tint + "30");
-    paint.addColorStop(1, tint + "00");
+    stops.forEach(function (stop) { paint.addColorStop(stop[0], stop[1]); });
     ctx.fillStyle = paint;
     ctx.fillRect(0, 0, 64, 64);
     return image;
   }
 
+  var PATCHOULI_ELEMENTS = ["#ff9aa2", "#9ed8ff", "#a8e6b8", "#ffe599", "#e5c185", "#fff2b2", "#d2b8ff"];
+
+  // Two depths, with the same breeze that drives the hair. The distant
+  // lights move with the background and can disappear behind the portrait.
+  function createAmbient(profile) {
+    var marisa = profile === "marisa", patchouli = profile === "patchouli";
+    var glow = makeGlow(marisa
+      ? [[0, "#fff8d6"], [0.55, "#ffde8c85"], [1, "#ffde8c00"]]
+      : patchouli
+        ? [[0, "#f6eeff"], [0.55, "#cdb5e98c"], [1, "#cdb5e900"]]
+        : [[0, "#ffffff"], [0.55, "#b6deff8c"], [1, "#b6deff00"]]);
+    var star = typeof Path2D === "function" ? new Path2D() : null;
+    if (star) {
+      var points = marisa ? 5 : 4;
+      for (var k = 0; k < points * 2; k++) {
+        var angle = k * Math.PI / points;
+        var radius = k % 2 === 0 ? 1 : marisa ? 0.44 : 0.28;
+        star.lineTo(Math.sin(angle) * radius, -Math.cos(angle) * radius);
+      }
+      star.closePath();
+    }
+
+    function seed(count, front) {
+      var list = [];
+      for (var i = 0; i < count; i++) {
+        list.push({
+          x: Math.random() * 800, y: Math.random() * 800,
+          r: front ? 1.8 + Math.random() * 3.4 : 2.6 + Math.random() * 6.5,
+          vx: patchouli ? (Math.random() - 0.5) * 8 : (front ? -14 : -8) - Math.random() * 12,
+          vy: patchouli ? -6 - Math.random() * 11 : marisa ? 8 + Math.random() * 14 : (front ? 22 : 12) + Math.random() * 20,
+          phase: Math.random() * Math.PI * 2,
+          alpha: front ? 0.28 + Math.random() * 0.45 : 0.16 + Math.random() * 0.28,
+          sparkle: Math.random() < (marisa ? 0.5 : 0.35),
+          color: patchouli ? PATCHOULI_ELEMENTS[i % PATCHOULI_ELEMENTS.length] : marisa ? "#fff1b8" : "#eef7ff",
+        });
+      }
+      return list;
+    }
+    var back = seed(22, false), front = seed(16, true);
+
+    function drift(list, dt, time, wind) {
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        p.x += (p.vx + wind + Math.sin(time * 1.4 + p.phase) * 9) * dt;
+        p.y += p.vy * dt;
+        if (p.y > 820 || p.y < -25) {
+          p.y = p.y > 820 ? -20 : 815;
+          p.x = Math.random() * 820;
+        }
+        if (p.x < -30) p.x = 830;
+        if (p.x > 830) p.x = -30;
+      }
+    }
+
+    function drawBack(ctx, time, dx, dy) {
+      ctx.save();
+      ctx.translate(dx, dy);
+      for (var i = 0; i < back.length; i++) {
+        var p = back[i], r = p.r * 2.1;
+        ctx.globalAlpha = p.alpha * (0.65 + 0.35 * Math.sin(time * 2.3 + p.phase));
+        ctx.drawImage(glow, p.x - r, p.y - r, 2 * r, 2 * r);
+      }
+      ctx.restore();
+    }
+
+    function drawFront(ctx, time) {
+      ctx.save();
+      for (var i = 0; i < front.length; i++) {
+        var p = front[i];
+        ctx.globalAlpha = p.alpha * (0.55 + 0.45 * Math.sin(time * 3.1 + p.phase));
+        ctx.fillStyle = p.color;
+        if (star && p.sparkle) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(time * 0.7 + p.phase);
+          ctx.scale(p.r * 2.2, p.r * 2.2);
+          ctx.fill(star);
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    return {
+      drawBack: drawBack, drawFront: drawFront,
+      update: function (dt, time, wind) {
+        drift(back, dt, time, wind * 26);
+        drift(front, dt, time, wind * 48);
+      },
+    };
+  }
+
+  // Alice's mist leaves the moving lips, then drifts independently of her head.
+  function createColdBreath() {
+    var mist = makeGlow([[0.06, "#ffffffd1"], [0.455, "#ecf7ff7a"], [0.774, "#d2e8fc24"], [1, "#cde6fc00"]]);
+    var curl = makeGlow([[0.05, "#ffffff8c"], [0.5725, "#e0f2ff38"], [1, "#d4ecff00"]]);
+    var stream = null, wisps = [];
+
+    function spawn(strength) {
+      if (stream) return;
+      var s = clamp(Number.isFinite(strength) ? strength : 1, 0.5, 1.25);
+      stream = { age: 0, duration: 0.44 + 0.12 * s, strength: s, accum: 0 };
+    }
+
+    function emit(mouth, strength, progress) {
+      var dirAngle = -0.26 + mouth.rot * 0.85 + (Math.random() - 0.5) * 0.32;
+      var spd = (62 + Math.random() * 38) * (0.88 + 0.32 * (1 - progress)) * strength;
+      var isLead = progress < 0.55;
+      wisps.push({
+        x: mouth.x + 6 + (Math.random() - 0.5) * 7,
+        y: mouth.y - 2 + (Math.random() - 0.5) * 5,
+        vx: Math.cos(dirAngle) * spd,
+        vy: Math.sin(dirAngle) * spd - 8 - Math.random() * 10,
+        r0: (7 + Math.random() * 4) * (isLead ? 1.05 : 0.88),
+        r1: (44 + Math.random() * 28) * strength,
+        aspectX: 1.35 + Math.random() * 0.45,
+        aspectY: 0.7 + Math.random() * 0.24,
+        rot: dirAngle + (Math.random() - 0.5) * 0.8,
+        vrot: (Math.random() - 0.5) * 0.75,
+        lobeOx: (Math.random() - 0.5) * 0.55,
+        lobeOy: -0.14 - Math.random() * 0.28,
+        lobeScale: 0.62 + Math.random() * 0.26,
+        peakAlpha: (0.068 + Math.random() * 0.042) * (isLead ? 1.12 : 0.84) * clamp(strength, 0.7, 1.3),
+        life: 0,
+        maxLife: 1.35 + Math.random() * 0.6,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    function update(dt, time, wind, mouth) {
+      if (stream && mouth) {
+        // Accumulate by elapsed time so 30 Hz idle and 60 Hz hover look alike.
+        stream.accum += Math.min(dt, stream.duration - stream.age) * 13 * stream.strength;
+        stream.age += dt;
+        while (stream.accum >= 1) {
+          stream.accum--;
+          emit(mouth, stream.strength, stream.age / stream.duration);
+        }
+        if (stream.age >= stream.duration) stream = null;
+      }
+      if (!wisps.length) return;
+      var dragX = Math.pow(0.22, dt), dragY = Math.pow(0.45, dt);
+      for (var i = wisps.length - 1; i >= 0; i--) {
+        var p = wisps[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) { wisps.splice(i, 1); continue; }
+        p.vx *= dragX;
+        p.vy = p.vy * dragY - (28 + 16 * p.life / p.maxLife) * dt;
+        p.x += (p.vx + wind * 15 + Math.sin(time * 2.1 + p.phase) * 11) * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vrot * dt;
+      }
+    }
+
+    function draw(ctx) {
+      for (var i = 0; i < wisps.length; i++) {
+        var p = wisps[i], u = p.life / p.maxLife;
+        var alpha = p.peakAlpha * (u < 0.14 ? u / 0.14 : Math.pow((1 - u) / 0.86, 1.55));
+        if (alpha < 0.004) continue;
+        var r = lerp(p.r0, p.r1, 1 - Math.pow(1 - u, 2.1));
+        var r2 = r * p.lobeScale;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.scale(p.aspectX, p.aspectY);
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(mist, -r, -r, 2 * r, 2 * r);
+        ctx.drawImage(curl, p.lobeOx * r - r2, p.lobeOy * r - r2, 2 * r2, 2 * r2);
+        ctx.restore();
+      }
+    }
+
+    return {
+      spawn: spawn, update: update, draw: draw,
+      clear: function () { stream = null; wisps.length = 0; },
+    };
+  }
+
   function createFXSystem(profile, rig) {
     var accent = FX_ACCENTS[profile];
-    var glow = makeGlow(accent.tint);
+    var glow = makeGlow([[0, "#ffffff"], [0.25, accent.tint + "c0"], [0.65, accent.tint + "30"], [1, accent.tint + "00"]]);
+    var ambient = createAmbient(profile);
+    var breath = profile === "alice" ? createColdBreath() : null;
     var charm = makeCharm(profile);
     var eyes = rig.zones.eyes;
     var flash = null, hovering = false;
-    var breath = null, wisps = [], trail = [];
+    var trail = [];
 
     function clear() {
-      flash = breath = null;
+      flash = null;
       hovering = false;
-      wisps.length = 0;
+      if (breath) breath.clear();
       trail.length = 0;
     }
 
@@ -460,12 +642,9 @@
       };
     }
 
-    function spawnBreath(strength) {
-      if (breath || wisps.length) return;
-      breath = { age: 0, next: 0, strength: clamp(Number.isFinite(strength) ? strength : 1, 0.5, 1.25) };
-    }
-
-    function update(dt, hover, mouth) {
+    function update(dt, time, wind, hover, mouth) {
+      ambient.update(dt, time, wind);
+      if (breath) breath.update(dt, time, wind, mouth);
       if (hover > 0.12 && !hovering && !flash) spark("hover");
       hovering = hover > 0.12;
       if (flash) {
@@ -474,25 +653,6 @@
       }
       for (var t = 0; t < trail.length; t++) trail[t].age += dt;
       while (trail.length && trail[0].age >= 0.42) trail.shift();
-      if (breath && mouth) {
-        breath.age += dt;
-        if (breath.age >= breath.next) {
-          wisps.push({ age: 0, x: mouth.x + 18, y: mouth.y,
-            vx: (95 + Math.random() * 38) * breath.strength,
-            vy: -12 + mouth.rot * 90 - Math.random() * 18 });
-          breath.next += 0.12;
-        }
-        if (breath.age >= 0.43) breath = null;
-      }
-      for (var i = wisps.length - 1; i >= 0; i--) {
-        var p = wisps[i];
-        p.age += dt;
-        if (p.age > 1.15) { wisps.splice(i, 1); continue; }
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vx *= Math.exp(-1.32 * dt);
-        p.vy -= 18 * dt;
-      }
     }
 
     function glint(ctx, x, y, size, alpha) {
@@ -510,32 +670,17 @@
       ctx.fill();
     }
 
-    function drawFront(ctx, time, head) {
+    function drawGestures(ctx, head) {
+      if (!flash && !trail.length) return;
       ctx.save();
-      // Dim motes fade in and out along the margins, away from the portrait.
-      for (var i = 0; i < 4; i++) {
-        var t = (time * 0.19 + i * 0.25) % 1;
-        var x = (i % 2 ? 720 : 86) + 39 * Math.sin(time * 0.48 + i * 4);
-        var y = 140 + i * 154 + (profile === "alice" ? 1 : -1) * (t - 0.5) * 160;
-        ctx.globalAlpha = 0.24 * Math.pow(Math.sin(t * Math.PI), 2);
-        ctx.drawImage(glow, x - 8, y - 8, 16, 16);
-      }
-      for (var j = 0; j < wisps.length; j++) {
-        var w = wisps[j], u = w.age / 1.15;
-        var radius = 9 + 46 * (2 - u) * u;
-        ctx.globalAlpha = 0.095 * smoothstep(0, 0.25, u) * (1 - smoothstep(0.24, 1, u));
-        ctx.drawImage(glow, w.x - radius, w.y - radius * 0.61, 2 * radius, 1.22 * radius);
-      }
-      if (flash || trail.length) {
-        ctx.translate(head.px + head.headTx, head.py + head.headTy);
-        ctx.rotate(head.headRot);
-        ctx.scale(head.scaleX, head.scaleY);
-        ctx.translate(-head.px, -head.py);
-        for (var n = 0; n < trail.length; n++) {
-          var mark = trail[n], phase = mark.age / 0.42;
-          var shine = Math.sin(Math.PI * Math.sqrt(phase));
-          glint(ctx, mark.x + mark.drift * phase, mark.y - 24 * phase, 5 + 8 * shine, 0.82 * shine);
-        }
+      ctx.translate(head.px + head.headTx, head.py + head.headTy);
+      ctx.rotate(head.headRot);
+      ctx.scale(head.scaleX, head.scaleY);
+      ctx.translate(-head.px, -head.py);
+      for (var n = 0; n < trail.length; n++) {
+        var mark = trail[n], phase = mark.age / 0.42;
+        var shine = Math.sin(Math.PI * Math.sqrt(phase));
+        glint(ctx, mark.x + mark.drift * phase, mark.y - 24 * phase, 5 + 8 * shine, 0.82 * shine);
       }
       if (flash) {
         var count = flash.kind === "hover" ? 1 : flash.kind === "happy" ? 3 : 2;
@@ -574,8 +719,14 @@
     }
 
     return {
-      spark: spark, brush: brush, clear: clear, update: update, drawFront: drawFront,
-      spawnBreath: profile === "alice" ? spawnBreath : null,
+      spark: spark, brush: brush, clear: clear, update: update,
+      spawnBreath: breath && breath.spawn,
+      drawBack: ambient.drawBack,
+      drawFront: function (ctx, time) {
+        if (breath) breath.draw(ctx);
+        ambient.drawFront(ctx, time);
+      },
+      drawGestures: drawGestures,
     };
   }
 
@@ -1503,7 +1654,7 @@
       }
     }
     if (this.fx && this.fxEnabled) {
-      this.fx.update(dt, this.hoverGlow, this.fx.spawnBreath ? this._getMouthPose() : null);
+      this.fx.update(dt, this.time, breeze, this.hoverGlow, this.fx.spawnBreath ? this._getMouthPose() : null);
     }
     this.prevBreath = breathWave;
 
@@ -1836,6 +1987,7 @@
     ctx.scale(1.06, 1.06);
     ctx.drawImage(L.bg.img, -400, -400, 800, 800);
     ctx.restore();
+    if (this.fx && this.fxEnabled) this.fx.drawBack(ctx, this.time, bgPx * 0.65, bgPy * 0.65);
 
     var headPivotX = h.px;
     var headPivotY = h.py;
@@ -2466,7 +2618,8 @@
 
     // LAYER 5: Foreground particles & character magic FX
     if (this.fx && this.fxEnabled) {
-      this.fx.drawFront(ctx, this.time, h);
+      this.fx.drawFront(ctx, this.time);
+      this.fx.drawGestures(ctx, h);
     }
 
     ctx.restore();
