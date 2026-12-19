@@ -101,7 +101,7 @@ export function createDrive() {
     charm:0, swing:0, swingSpeed:0, lighter:0, heat:0, horn:false, indicator:0,
     weatherMode:'auto',skyMode:'cycle',seasonMode:'auto',warMode:'auto',
     lightMode:0, wiperMode:0, wipe:0, wiper:0, wet:0, hit:0, offroad:false,
-    ac:false, fan:0, eject:0, discOut:false, windowOpen:0, windowTarget:0, locked:false,
+    mirrorDim:false, ac:false, fan:0, eject:0, discOut:false, windowOpen:0, windowTarget:0, locked:false,
     fuel:.87, temp:.06, startAge:-1, steeringAssist:true, stick:null, prevGear:1,
     forks:{}, traffic:[], trafficId:1, nextCar:94, spark:0, birds:0, flash:0, bump:0
   };

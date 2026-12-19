@@ -1,7 +1,6 @@
-import { wrap } from "./road.js";
 import {position} from "./gearbox.js";
-import { consoleFace, consolePoint, drawBody, inGlovebox, wheel as rimPosition, lever } from "./cabin.js";
-import { drawSides } from "./sides.js";
+import { consoleFace, consolePoint, drawBody, inGlovebox, rearFace, charmMount, wheel as rimPosition, lever } from "./cabin.js";
+import { drawSides, reflect } from "./sides.js";
 
 const ink = "#0c0c1a", rubber = "#1b1929", navy = "#29263a", edge = "#61516a";
 const mauve = "#ad7c87", silver = "#ccc0b6", gold = "#ffb665", mint = "#77ffcc";
@@ -435,38 +434,76 @@ function lighter(heat,hot) {
   line(x+1,top-6,x,top-4,heat?fire:silver);
   box(x-5,top-2,11,1,heat?fire:silver);
 }
-function shifter(s) {
+function stickPose(s) {
   const gear=s.stick?.gear??s.gear;
-  const index=gear===-1?6:gear;
   const from=position(s.prevGear),to=position(gear);
-  const progress=1-s.shift/.24;
-  const dx=from.x+(to.x-from.x)*Math.min(1,Math.max(0,progress*3-1));
-  const dy=from.y*Math.max(0,1-3*progress)+to.y*Math.max(0,progress*3-2);
-  const x=277+Math.round((s.stick?.x??dx)*14);
-  const y=316+Math.round((s.stick?.y??dy)*17);
-  line(269,332,x-8,y,ink,16);line(271,332,x-6,y,edge,12);
-  line(274,336,x-3,y,silver,2);line(278,336,x+1,y,"#2c2536",3);
-  line(281,336,x+4,y,"#856c74",1);
-  oval(277,346,12,4,rubber);oval(277,344,12,3,edge);oval(277,343,11,3,rubber);
-  oval(x,y+18,13,10,ink);oval(x,y+16,12,10,"#615161");
-  oval(x,y+16,11,9,"#251e2b");
-  oval(x,y+3,21,22,ink);oval(x,y,21,21,"#977381");oval(x,y+1,21,21,"#473649");
-  oval(x,y+4,20,18,navy);disc(x,y-1,18,rubber);disc(x,y-1,16,"#352b40");
-  oval(x,y-3,16,15,"#ba8d89");oval(x,y-2,16,15,"#473345");
-  oval(x,y-2,15,14,"#1a1828");oval(x,y-8,13,7,"#2f2839");
-  line(x-10,y-16,x-5,y-18,"#e2ac98");line(x-4,y-18,x+3,y-18,"#e2ac98");
-  for(let j=0;j<5;j++)box(x-17+(j%2),y-6+j*3,1,2,"#826474");
-  box(x-10,y-1,21,1,"#9c8290");
-  for(let i=0;i<6;i++) {
-    const gx=x+(Math.floor(i/2)-1)*10,gy=i%2?y+8:y-10;
-    if(i%2===0) box(gx,y-6,1,11,"#9c8290");
-    if(index===i+1) disc(gx,gy,5,"#9f442e");
-    label(i===5?"R":i+1,gx,gy-2,index===i+1?"#fff4a9":silver,1,true);
+  const t=3*(1-s.shift/.24);
+  const u=s.stick?.x??(from.x+(to.x-from.x)*Math.min(1,Math.max(0,t-1)));
+  const v=s.stick?.y??(from.y*Math.max(0,1-t)+to.y*Math.max(0,t-2));
+  const [x,y]=lever.point(u,v);
+  return {x:Math.round(x),y:Math.round(y),u,v,gear};
+}
+
+function shifter(s) {
+  const {x,y,u,v,gear}=stickPose(s);
+  // The joint stays in the centre tunnel. The leather gaiter follows only
+  // part of the lever's throw, and the chromed neck disappears in 2/4/R.
+  const bx=322+Math.round(u*6-v*2);
+  const collarX=Math.round(x*.48+bx*.52),collarY=421+Math.round(v*7);
+  // Gathered leather, stitched to the rectangular trim in the foreground.
+  poly(ink,200,450,264,404,393,409,418,450);
+  poly("#755960",213,450,267,407,390,412,411,450);
+  poly("#302637",219,450,270,410,384,414,405,450);
+  poly("#0e0e1d",234,450,275,414,379,418,395,450);
+  poly("#423349",243,450,280,416,collarX,collarY-13,377,422,389,450);
+  poly("#201928",245,450,collarX-8,collarY-8,collarX+16,collarY-4,391,450);
+  poly("#4b3a4d",247,450,collarX-11,collarY-3,collarX+5,collarY+6,344,450);
+  poly("#2f2336",259,450,collarX-9,collarY-1,collarX-3,collarY+5,310,450);
+  poly("#36283d",collarX+3,collarY,371,431,385,450,359,450);
+  line(collarX+3,collarY+4,351,450,"#876272",2);
+  line(collarX-8,collarY+1,250,450,"#966a66");
+  line(collarX+5,collarY-2,377,433,"#6a4e5a",2);
+  line(collarX+15,collarY+8,364,450,ink,2);
+  oval(collarX,collarY+2,15,6,ink);
+  oval(collarX,collarY+1,14,5,"#655164");
+  oval(collarX,collarY,12,4,"#1b1827");
+  const neckX=Math.round(x+(collarX-x)*.3),neckY=y+14;
+  poly(ink,collarX-10,collarY,neckX-9,neckY,neckX+9,neckY,collarX+10,collarY);
+  poly("#544354",collarX-7,collarY,neckX-7,neckY,neckX+5,neckY,collarX+5,collarY);
+  line(collarX-5,collarY-1,neckX-5,neckY,"#d4ad9c",2);
+  line(collarX+1,collarY-1,neckX+1,neckY,"#201a27",3);
+  oval(collarX,collarY+2,9,2,"#262133");
+  line(collarX-8,collarY+1,collarX-3,collarY+2,"#89707a");
+  // A rounded leather grip seen from above and to its right. The small
+  // shift diagram is stamped into the sloping top, above the stitched seam.
+  ctx.save();ctx.translate(x,y);ctx.transform(1.16+.055*v,0,(collarX-x)/65,1.13+.055*v,0,0);
+  poly(ink,-20,-5,-15,-14,-2,-18,12,-16,20,-9,22,1,19,10,11,23,-10,23,-19,10);
+  poly("#684b57",-18,-6,-14,-13,9,-15,18,-9,20,2,16,12,10,20,-9,20,-17,8);
+  poly("#322638",-17,-3,18,-7,19,4,15,11,10,20,-9,20,-16,9);
+  poly("#1c1828",-17,0,-11,4,7,7,15,4,8,20,-8,20,-15,9);
+  line(-12,8,-8,17,"#463144",2);line(16,4,11,15,"#775563");
+  for(let i=0;i<5;i++)box(11-i,8+i*2,2,1,"#ad7969");
+  oval(0,20,11,3,ink);oval(0,19,10,2,"#9d7c7c");oval(0,18,10,2,"#241d30");
+  ctx.transform(1,-.09,-.05,1+.045*v,-1,-6);
+  oval(0,1,20,12,"#221928");
+  oval(0,0,19,12,"#91646d");
+  oval(0,0,18,11,"#d4a397");
+  oval(0,1,18,10,"#564354");
+  oval(0,0,16,9,ink);oval(0,-1,15,8,"#261f31");
+  line(-14,-6,-7,-9,"#ffe2ba");line(-6,-9,4,-10,"#e3ab95");
+  // The diagram uses individual pixel strokes to stay legible at native size.
+  ctx.restore();
+  ctx.save();ctx.translate(x-1-Math.round((collarX-x)*.1),y-7);
+  line(-9,1,9,-1,"#a58484");
+  for(let i=0;i<6;i++){
+    const sx=(i>>1)*9-9,sy=(i%2?5:-5)-sx/9;
+    const selected=gear===(i===5?-1:i+1);
+    if(i%2===0)line(sx,-2-sx/9,sx,2-sx/9,"#a58484");
+    if(selected)oval(sx,sy,4,3,"#923e30");
+    label(i===5?"R":i+1,sx,sy-2,selected?"#fff3b3":silver,1,true);
   }
-  if(!index) {
-    box(x-4,y-5,9,9,rubber);
-    box(x-2,y-3,1,5,mint);box(x+2,y-3,1,5,mint);line(x-2,y-3,x+2,y+1,mint);
-  }
+  if(!gear){box(-3,-4,7,8,rubber);label("N",-1,-2,mint);}
+  ctx.restore();
 }
 
 // Paint the wheel in local coordinates, then rotate the leather, spokes and
@@ -577,64 +614,60 @@ function wipers(t) {
   }
 }
 
-const mirrorY=13;
-function mirror(s) {
-  // Rearward perspective: dashed center line recedes towards the horizon.
-  const y=mirrorY;
-  const sky=s.inside?["#171422","#242034","#332c46","#2c2841"]:
-    s.night>.5?["#282745","#58456b","#855677","#423a59"]:
-    s.rain>.55?["#72728d","#9c9bb1","#ada5ad","#776780"]:
-    s.dusk>.4?["#a588a4","#e9ac94","#ffcd91","#85617b"]:
-    ["#69b6d0","#abe6ea","#f0ecbc","#6b86a0"];
-  box(194,0,17,y,rubber);box(196,0,4,y,edge);
-  key(142,y-3,119,35,ink,"#524259");
-  box(139,y,124,29,ink); box(140,y,122,27,"#34283d"); box(142,y+2,118,25,ink);
-  key(193,y+31,17,4,navy);
-  const left=145, w=112, cx=201-Math.round(s.steer*9);
-  ctx.save();
-  ctx.beginPath();ctx.rect(left,y+3,w,22);ctx.clip();
-  box(left,y+3,w,8,sky[0]);
-  box(left,y+7,w,5,sky[1]);
-  box(left,y+10,w,4,sky[2]);
-  box(left,y+12,w,14,"#2c2c43");
-  for(let x=left-20;x<left+w+20;x+=14) {
-    const h=4+Math.round(Math.cos(x*.8)*3);
-    poly(sky[3],x,y+13,x+11,y+12-h,x+28,y+13);
-  }
-  box(left,y+13,w,1,"#302c45");
-  const near=201-Math.round((s.x||0)*10);
-  poly("#58516a",near-42,y+25,cx-5,y+13,cx+5,y+13,near+42,y+25);
-  for(const d of [-1,1]) {
-    line(near+40*d,y+25,cx+5*d,y+13,"#e5b88c");
-    for(let i=0;i<4;i++) {
-      const f=1-wrap(s.distance/55+i*.25,1);
-      const dx=f*f*54;
-      const px=cx+(near-cx)*f*f+d*(10+dx);
-      line(px,y+13+dx*.16,px,y+11-dx*.06,"#26233d");
-      box(px-1,y+11-dx*.06,2,1,"#ffc588");
+// The glass and housing follow the angled mount. The reflected landscape is
+// clipped inside the bevel, with the horizon independent of the frame's tilt.
+function mirrorContour(inset,offset=0) {
+  const points=[];
+  const u=inset/168,v=inset/46;
+  for(const [a,b,k] of [[1-u-.055,v+.2,-1],[1-u-.055,1-v-.2,0],
+    [u+.055,1-v-.2,1],[u+.055,v+.2,2]]){
+    for(let j=0;j<=4;j++){
+      const angle=Math.PI/2*(k+j/4);
+      const [x,y]=rearFace.point(a+.055*Math.cos(angle),b+.2*Math.sin(angle));
+      points.push(Math.round(x),Math.round(y)+offset);
     }
   }
-  for(let i=0;i<4;i++) {
-    const f=1-wrap(s.distance/50+i*.25,1);
-    box(cx+(near-cx)*f*f,y+13+12*f*f,1+f,1+3*f,"#e3bd92");
+  return points;
+}
+function rearHousing() {
+  poly(ink,309,0,340,0,351,22,331,27);
+  poly("#403648",314,0,327,0,342,21,333,22);
+  poly("#241f32",329,0,337,0,347,19,341,20);
+  poly(ink,...mirrorContour(0,4));
+  poly("#684e62",...mirrorContour(0));
+  poly("#262032",...mirrorContour(1));
+  poly(ink,...mirrorContour(3));
+  poly("#473f52",...mirrorContour(5,1));
+  poly(ink,340,66,360,64,357,72,339,74);
+  line(341,68,356,67,"#776771",2);
+}
+function mirror(s) {
+  ctx.drawImage(layers.rear,0,0);
+  ctx.save();
+  ctx.clip(layers.glass);
+  ctx.translate(95,7);ctx.scale(1.28,1.24);
+  const y=13;
+  reflect(ctx,s,{dir:0,x:133,y:0,w:140,h:56,horizon:26,focus:88,vp:199});
+  // Rear window surround, parcel shelf, two headrests and defroster lines.
+  poly("#171524",135,0,275,0,275,8,233,9,206,10,169,14,135,20);
+  poly(ink,132,0,159,8,148,38,182,42,237,39,263,37,238,7,272,5,272,58,132,58);
+  poly("#262234",156,7,160,11,149,39,144,41);
+  poly("#312638",238,8,244,6,267,36,263,36);
+  for(const sx of [166,238]){
+    oval(sx,39,11,6,"#564658");
+    oval(sx,40,11,6,ink);box(sx-11,39,23,8,ink);
   }
-  // Cars in the mirror are the ones the player actually passed.
-  for(const car of s.traffic||[]) {
-    const behind=s.distance-car.d;
-    if(behind<=1||behind>68)continue;
-    const f=7/(7+behind),x=cx+(near-cx+car.x*10)*f,base=y+13+12*f;
-    const r=Math.max(2,Math.round(f*11)),tall=car.type==="van";
-    const h=Math.ceil(r*(tall?1.25:.82));
-    box(x-r,base-h,2*r+1,h,ink);
-    box(x-r+1,base-h,2*r-1,Math.ceil(h*.5),tall?"#b1aaaf":"#786075");
-    for(const side of [-1,1]) box(x+side*(r-1),base-2,Math.max(1,r/3),Math.max(1,r/5),car.v>0?"#ffeaac":"#f86766");
-  }
+  box(192,40,19,2,s.brake?"#f5684f":"#5b3540");
+  for(let i=0;i<4;i++)box(144,16+i*6,120,1,"#281a3026");
   poly("#fffaf424",160,y+3,171,y+3,151,y+25,140,y+25);
   poly("#fffaf419",174,y+3,177,y+3,157,y+25,154,y+25);
+  if(s.mirrorDim)box(133,0,140,56,"#08142c94");
   ctx.restore();
+  if(s.mirrorDim)line(340,71,356,69,"#7dabb5",2);
 }
 
-const charmX=221, charmY=43, cord=40;
+const [charmX,charmY]=charmMount;
+const cord=44;
 function charm(style) {
   // Shrine ribbon with an inscribed paper amulet, witch hat, or moon grimoire.
   if(style===0) {
@@ -684,7 +717,7 @@ function pendant(s) {
     box(x+i*dx,y+i*dy,2,2,i%8?"#f6b970":"#f8e5ce");
   }
   disc(x,y,3,ink);disc(x,y-1,2,gold);
-  ctx.save();ctx.translate(Math.round(u),Math.round(v));ctx.rotate(-s.swing);
+  ctx.save();ctx.translate(Math.round(u),Math.round(v));ctx.rotate(-s.swing);ctx.scale(1.18,1.18);
   ctx.drawImage(layers.charms[s.charm],-24,-24);
   ctx.restore();
 }
@@ -698,6 +731,8 @@ function makeLayer(w,h,paint) {
 let layers;
 export function drawCockpit(context,s) {
   if(!layers) layers={
+    rear:makeLayer(448,80,rearHousing),
+    glass:new Path2D("M"+mirrorContour(6).join(" ")+"Z"),
     hood:makeLayer(640,360,binnacle),
     stack:makeLayer(252,360,centerStack),
     controls:document.createElement("canvas"),
@@ -709,8 +744,8 @@ export function drawCockpit(context,s) {
   ctx=context;
   ctx.save();ctx.imageSmoothingEnabled=false;
   wipers(s.wiper);
-  drawBody(ctx,s);
   drawSides(ctx,s);
+  drawBody(ctx,s);
   if(layers.controls.width!==252){layers.controls.width=252;layers.controls.height=360;}
   ctx=layers.controls.getContext("2d",{willReadFrequently:true});
   ctx.clearRect(0,0,252,360);ctx.drawImage(layers.stack,0,0);
@@ -734,16 +769,8 @@ export function drawCockpit(context,s) {
   ctx.save();ctx.translate(rimPosition.x,rimPosition.y+(s.horn?2:0));
   ctx.scale(1.26,1.285);ctx.rotate(s.steer*2.35);
   ctx.drawImage(layers.wheel,-128,-128);ctx.restore();
-  ctx.save();ctx.translate(lever.x,lever.y);ctx.scale(lever.scale,lever.scale);ctx.translate(-277,-316);
-  oval(274,358,48,28,ink);oval(274,357,44,25,"#70535b");oval(274,358,43,24,"#282337");
-  for(let i=0;i<5;i++){
-    const y=356-i*6;
-    oval(277,y,39-i*5,10,"#19172a");oval(277,y-2,37-i*5,8,"#554357");oval(277,y-3,36-i*5,7,"#292136");
-    line(284,y-5,298-i,y+1,"#120f1a");line(274-i,y-6,265-i,y-2,"#8e6c70");
-  }
-  shifter(s);ctx.restore();
-  ctx.save();ctx.translate(95,0);ctx.scale(1.28,1.24);
-  mirror(s);pendant(s);ctx.restore();
+  shifter(s);
+  mirror(s);pendant(s);
   ctx.restore();
 }
 const switches=[
@@ -755,11 +782,12 @@ const switches=[
   [139,313,183,358,"auto"],[183,312,238,359,"lighter"]
 ];
 export function hitTest(x,y,s) {
-  if(Math.abs((x-95)/1.28-charmX-cord*Math.sin(s.swing))<=24 &&
-    Math.abs(y/1.24-charmY-cord*Math.cos(s.swing)-4)<=26)return "charm";
-  const slot=s.stick||position(s.gear);
-  const dx=(x-lever.x)/lever.scale,dy=(y-lever.y)/lever.scale;
-  if(Math.hypot(dx-slot.x*14,dy-slot.y*17)<24 || (Math.abs(dx)<35&&dy>=-10))return "shifter";
+  if(Math.abs(x-charmX-cord*Math.sin(s.swing))<=26 &&
+    Math.abs(y-charmY-cord*Math.cos(s.swing)-4)<=31)return "charm";
+  const [u,v]=rearFace.uv(x,y);
+  if((u>=0&&u<=1&&v>=0&&v<=1)||(x>=332&&x<=366&&y>=58&&y<=78))return "mirror";
+  const knob=stickPose(s);
+  if(Math.hypot(x-knob.x,y-knob.y)<27||(y>=411&&x>=273&&x<=374))return "shifter";
   if(x>608&&x<631&&y>318&&y<341)return "trip";
   const r=Math.hypot(x-rimPosition.x,(y-rimPosition.y)*.98);
   if(r<55)return "horn";

@@ -1,3 +1,4 @@
+import { frame, leftEdge, rightEdge, windscreen } from "./frame.js";
 import { makeObjects } from "./objects.js";
 import { drawCockpit } from "./cockpit.js";
 import { lens } from "./cabin.js";
@@ -7,7 +8,7 @@ import { area, sectorAt, centre, incline, slope, height, tunnel, hash, clamp, ea
 
 const { sin, cos, round, floor, abs, min, max } = Math;
 const F=lens.f;
-const vanishing=lens.x-170;
+const vanishing=lens.x-windscreen;
 const shapes=makeObjects();
 const sizes={pine:10,tree:7,maple:7,sakura:6,snowpine:9,palm:10,cactus:4.5,grass:.85,hydrangea:1.2,
   sunflower:1.6,pole:9,lamp:7,house:6,shrine:8,torii:6.3,tower:19,shop:5,vending:2.25,post:1.4,wind:29,
@@ -45,8 +46,8 @@ function drawGround(c,s,cam,portal) {
   // even if the floor behind it projects lower on screen. Remember that
   // skyline per metre so that buried sprite bases cannot show through it.
   const floorClip=new Int16Array(241);
-  let bottom=253, recorded=0;
-  if(!water(s.area.kind))box(c,-170,round(cam.h)-3,980,170,dirt[0]);
+  let bottom=270, recorded=0;
+  if(!water(s.area.kind))box(c,leftEdge,round(cam.h)-3,frame.width,170,dirt[0]);
   for(let z=3.6;z<236;z+=min(2,z*z*.8/(F*1.34))){
     const metre=Math.ceil(z);
     if(metre>recorded) {
@@ -61,9 +62,9 @@ function drawGround(c,s,cam,portal) {
     const kind=ix===s.index?s.area.kind:next, coast=water(kind), bridge=kind==='bridge';
     const inside=tunnel(at);
     const left=x-3.55*f,right=x+3.55*f;
-    if(!coast)box(c,-170,prev,980,n,dirt[mark]);
+    if(!coast)box(c,leftEdge,prev,frame.width,n,dirt[mark]);
     else {
-      if(!bridge)stripe(left-1.38*f,810,prev,n,dirt[mark]);
+      if(!bridge)stripe(left-1.38*f,rightEdge,prev,n,dirt[mark]);
       else stripe(left-f,right+f,prev,n,shoulder);
     }
     if(!bridge&&!inside) {
@@ -240,7 +241,7 @@ function drawObjects(c,s,cam,floorClip,items,portal) {
       if(lastPole){
         for(const k of [-.32,0,.32]){
           const ax=lastPole.u+k*lastPole.w,ay=lastPole.y,bx=u+rw*k,by=y-rh*.94;
-          if(min(ax,bx)<760&&max(ax,bx)>-120){
+          if(min(ax,bx)<rightEdge&&max(ax,bx)>leftEdge){
             let px=ax,py=ay;
             for(let a=1;a<=8;a++) {
               const t=a/8,xx=mix(ax,bx,t),yy=mix(ay,by,t)+sin(t*Math.PI)*f*.58;
@@ -251,12 +252,12 @@ function drawObjects(c,s,cam,floorClip,items,portal) {
       }
       lastPole={u,w:rw,y:y-rh*.94};
     }
-    if(u+rw/2<-178||u-rw/2>815)continue;
+    if(u+rw/2<leftEdge||u-rw/2>rightEdge)continue;
     const w=max(1,round(rw)), h=max(1,round(rh)),xx=round(u-w/2),yy=round(y)-h;
     const limit=floorClip[floor(z)], clipped=limit<yy+h;
     if(clipped){
       if(yy>=limit)continue;
-      c.save();c.beginPath();c.rect(-170,0,980,limit);c.clip();
+      c.save();c.beginPath();c.rect(leftEdge,0,frame.width,limit);c.clip();
     }
     if(key!=='ferry'&&!clipped&&y<250) {
       c.globalAlpha=.33*fade;
@@ -311,7 +312,7 @@ function guardrails(c,s,cam) {
 
 function tunnelStrip(c,cam,{z,end,m,front},clip) {
   const p=cam.project(max(.82,z)),far=cam.project(end+.08);
-  c.save(); c.beginPath(); c.rect(-170,0,980,clip); c.clip();
+  c.save(); c.beginPath(); c.rect(leftEdge,0,frame.width,clip); c.clip();
   const ink=m%12?"#353142":"#3a3549";
   const nextY=p.y-p.f*5.6;
   const left=p.x-4.72*p.f,right=p.x+4.72*p.f;
@@ -338,7 +339,7 @@ function tunnelStrip(c,cam,{z,end,m,front},clip) {
 export function drawView(c,s) {
   const cam=camera(s);
   c.save();
-  c.translate(170,0);
+  c.translate(windscreen+frame.inset,0);
   c.imageSmoothingEnabled=false;
   sky(c,s,cam.h,cam.pan);
   drawAtmosphere(c,s,cam.h,cam.pan);
@@ -355,12 +356,14 @@ export function drawView(c,s) {
 
   if(!s.inside) {
     c.globalAlpha=clamp(.30*s.night+.10*s.rain+.22*s.war);
-    box(c,-170,0,980,252,"#080c2e");
+    box(c,leftEdge,0,frame.width,270,"#080c2e");
     c.globalAlpha=1;
     weather(c,s,cam);
   }
   c.restore();
+  c.save();c.translate(frame.inset,0);
   drawCockpit(c,s);
+  c.restore();
 }
 
 
@@ -369,14 +372,14 @@ function weather(c,s,cam) {
   const mist=s.fog*.84+s.dust*.7+s.snow*.29+s.rain*.2;
   if(mist>.01) {
     const col=s.dust>.01?"#c88c54":tint(0xd5d9e6,0x515576,s.night);
-    for(let y=0;y<240;y+=3) {
+    for(let y=0;y<270;y+=3) {
       c.globalAlpha=mist*(.32+.68*ease(1-abs(y-cam.h)/92));
-      box(c,-170,y,980,3,col);
+      box(c,leftEdge,y,frame.width,3,col);
     }
   }
   if(s.storm>.3 && s.time%13<.47){
     c.globalAlpha=s.storm*.19*sin(s.time%13/.47*Math.PI);
-    box(c,-170,0,980,236,"#e4e5ff");
+    box(c,leftEdge,0,frame.width,236,"#e4e5ff");
     for(let k=0;k<7;k++)line(c,420+hash(k)*22,k*13,420+hash(k+1)*22,k*13+13,"#fff");
   }
   const petal=s.season==="spring",leaf=s.season==="autumn";
@@ -387,7 +390,7 @@ function weather(c,s,cam) {
     const t=s.time+s.distance*.02;
     for(let i=1;i<=amount;i++) {
       const near=hash(i);
-      const x=wrap(hash(31*i)*970+t*(15+near*31+s.dust*102)+cam.pan+1000,970)-145;
+      const x=wrap(hash(31*i)*frame.width+t*(15+near*31+s.dust*102)+cam.pan,frame.width)+leftEdge;
       const y=wrap(hash(i*43)*265+t*(7+near*26),265)-20;
       const color=s.snow?"#fbf7f3":s.dust?"#f3c592":leaf?"#e68044":petal?"#ffc4c6":"#fae57c";
       c.globalAlpha=.4+near*.47;
@@ -397,13 +400,13 @@ function weather(c,s,cam) {
   if(s.rain>.05){
     c.globalAlpha=.52;
     for(let i=1;i<222*s.rain;i++) {
-      const x=hash(31*i)*980-170,y=(hash(i*43)*256+s.time*(125+hash(i)*180))%256;
+      const x=hash(31*i)*frame.width+leftEdge,y=(hash(i*43)*270+s.time*(125+hash(i)*180))%270;
       const len=2+hash(i)*5;
       line(c,x,y,x-1+(x-320)*s.speed*.0001,y+len,"#c3d2ef");
     }
     for(let i=1;i<312*s.rain;i++) {
       const x=hash(i*713)*796-114, y=(hash(i*19)*244+s.time*(1+hash(i)*10))%244;
-      const dx=((x<314?462:793)-x-170),dy=(222-y)/.82;
+      const dx=((x<314?462:793)-x-windscreen),dy=(222-y)/.82;
       const r=Math.hypot(dx,dy)/(x<314?331:344), a=Math.atan2(dy,dx);
       if(r<1&&r>.23&&a>.03&&a<1.23){
         const t=Math.acos(1-2*clamp((a-.035)/1.18))/(2*Math.PI);

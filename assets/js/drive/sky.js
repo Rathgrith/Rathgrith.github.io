@@ -1,3 +1,4 @@
+import { frame, leftEdge, rightEdge } from "./frame.js";
 import {clamp, mix, hash, ease} from "./road.js";
 
 export function tint(a,b,t) {
@@ -49,14 +50,14 @@ export function sky(c,s,h,pan) {
   const horizon=Math.round(h);
   for(let y=0;y<=horizon;y+=2) {
     const t=y/horizon;
-    box(c,-170,y,980,2,t<.55?tint(a,b,t/.55):tint(b,end,(t-.55)/.45));
+    box(c,leftEdge,y,frame.width,2,t<.55?tint(a,b,t/.55):tint(b,end,(t-.55)/.45));
   }
   const clock=(s.hour-6)*Math.PI/12;
   const sunX=round(328-129*cos(clock)+pan*.42), sunY=round(h-19-154*sin(clock));
   if(s.night>.05){
     c.globalAlpha=s.night*(1-s.rain*.76);
     for(let i=1;i<=150;i++){
-      const x=(hash(i*11)*780+pan*.38+780)%780,y=hash(i*33)*100;
+      const x=(hash(i*11)*frame.width+pan*.38+frame.width)%frame.width+leftEdge,y=hash(i*33)*100;
       box(c,x,y,1+(i%19===0?1:0),1,i%4?"#cfb6c8":"#fff5bd");
       if(i%19===0&&sin(s.time*2+i)>.14)box(c,x+1,y-1,1,3,"#fff6c8");
     }
@@ -87,7 +88,7 @@ export function sky(c,s,h,pan) {
   const peakX=350+pan*.55+60*sin(s.distance*.00056);
   const mountain=rgb(0x8294af,0xa06783,0x444164,0x676979);
   const cap=tint(rgb(0xfffbed,0xffddad,0xa4a7c8,0xbdb6bf),mountain,.12);
-  for(let x=-170;x<810;x+=2) {
+  for(let x=leftEdge;x<rightEdge;x+=2) {
     const u=x-peakX, level=Math.max(0,1-Math.abs(u)/113);
     const base=h-11-5*sin(u*.055)-4*cos(u*.017)-hash(x>>1)*2;
     const y=h-12-49*level**1.6-2*cos(u/13);
@@ -100,16 +101,16 @@ export function sky(c,s,h,pan) {
   for(let layer=0;layer<2;layer++){
     const col=tint(mountain,rgb(0x426779,0x563e63,0x161c38,0x293552),layer?.93:.54);
     const scroll=Math.floor(pan*(.8+layer*.17)+s.distance*.048);
-    for(let x=-172;x<814;x+=2){
+    for(let x=leftEdge-2;x<rightEdge+4;x+=2){
       const u=x-scroll;
       const v=10+sin(u*.037)*4+sin(u*.021+layer*3)*6+cos(u*.127)*1.5+hash(u>>1)*3;
       const y=h-v*(layer?1:1.45)-2;
       box(c,x,y,2,h-y+2,col);
     }
     if(town) {
-      for(let i=-13;i<58;i++) {
+      for(let i=-15;i<58;i++) {
         const u=i-Math.floor(scroll/15);
-        const x=i*15+(scroll%15)-7,w=8+hash(u)*13,y=h-10-hash(u*19)*(layer?34:59);
+        const x=i*15+(scroll-15*Math.floor(scroll/15))-7,w=8+hash(u)*13,y=h-10-hash(u*19)*(layer?34:59);
         box(c,x,y,w,h-y+1,col);
         if(u%5===1)box(c,x+3,y-7,1,8,col);
         if(s.night>.1)for(let j=0;j<12;j++)if(hash(j+u)>.55)box(c,x+2+(j%3)*3,y+4+Math.floor(j/3)*5,2,1,"#ffbd87");
@@ -117,7 +118,7 @@ export function sky(c,s,h,pan) {
     }
   }
   const water=tint(rgb(0x3b92ae,0x966387,0x1d2c52,0x4c5871),end,.14);
-  box(c,-170,h,980,148,water);
+  box(c,leftEdge,h,frame.width,180,water);
   for(let i=0;i<270;i++){
     const t=hash(i+116),y=t*t*64;
     const x=(hash(i*47)*1040+pan*.84+s.time*2.4+1200)%1040-192;

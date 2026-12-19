@@ -1,5 +1,6 @@
 // Viewed from the driver's seat. y increases towards the driver.
 import { clamp } from "./road.js";
+import { lever } from "./cabin.js";
 export const gates = [[1,3,5],[0,0,0],[2,4,-1]];
 export function position(gear) {
   const i=gear===-1?6:gear;
@@ -12,22 +13,23 @@ export function slot(x,y) {
 
 export function dragStick(gear, x, y) {
   const start=position(gear);
+  const [sx,sy]=lever.point(start.x,start.y);
   let last=start;
   let col=start.x;
-  // Capture at the hand's contact point, not at a fixed canvas origin. Sample
-  // fast moves along the line too so crossing the neutral gate can't be skipped.
   return (px,py)=>{
-    const tx=start.x+(px-x)/14, ty=start.y+(py-y)/17;
-    const end={x:clamp(tx,-1,1),y:clamp(ty,-1,1)};
-    const steps=Math.ceil(Math.abs(last.y-end.y)*10)+1;
-    for(let i=1;i<=steps;i++){
-      const iy=last.y+(end.y-last.y)*i/steps;
-      if(Math.abs(iy)<.34)col=last.x+(end.x-last.x)*i/steps;
+    // Retain the grab offset, even when the pointer starts on the cap's edge.
+    const [tx,ty]=lever.uv(sx+px-x,clamp(sy+py-y,0,450));
+    // Intersect a quick swipe with the neutral rail before limiting travel.
+    // This also keeps a straight vertical swipe in its original column.
+    if(Math.abs(ty)<.34)col=clamp(tx,-1,1);
+    else if(ty*last.y<0) {
+      const t=last.y/(last.y-ty);
+      col=clamp(last.x+t*(tx-last.x),-1,1);
     }
-    last=end;
-    if(Math.abs(end.y)<.34)return {x:col,y:0,gear:0};
+    last={x:tx,y:ty};
+    if(Math.abs(ty)<.34)return {x:col,y:0,gear:0};
     col=Math.round(col);
-    const row=Math.sign(end.y)*clamp((Math.abs(end.y)-.34)/.66);
+    const row=Math.sign(ty)*clamp((Math.abs(ty)-.34)/.66);
     return {x:col,y:row,gear:slot(col,row)};
   };
 }

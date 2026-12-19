@@ -1,8 +1,9 @@
+import { frame as viewport } from "./frame.js";
 import { createDrive, shift, step, conditions, area, sequence, skies, seasons, nextFork, weatherTypes, LENGTH, clamp } from "./road.js";
 import { dragStick, gearLabel, position } from "./gearbox.js";
 import { DriveAudio } from "./audio.js";
 import { drawView } from "./view.js";
-import { lever, wheel } from "./cabin.js";
+import { wheel } from "./cabin.js";
 import { hitTest } from "./cockpit.js";
 
 const el=id=>document.getElementById(id);
@@ -148,6 +149,7 @@ function action(key) {
     case "ac":s.ac=!s.ac;audio.fx("click");notice("A/C · "+(s.ac?"On":"Off"));break;
     case "fan":s.fan=(s.fan+1)%4;audio.fx("click");notice("Fan · "+(s.fan||"Off"));break;
     case "photo":photo();break;
+    case "mirror":s.mirrorDim=!s.mirrorDim;audio.fx("click");notice(s.mirrorDim?"Mirror · Glare reduced":"Mirror · Day setting");break;
     case "window":s.windowTarget=1-s.windowTarget;audio.fx("shift");notice(s.windowTarget?"Window down":"Window up");break;
     case "lock":s.locked=!s.locked;audio.fx("shift");notice(s.locked?"Doors locked":"Doors unlocked");break;
     case "door":if(!s.locked&&s.speed<1)showPanel("pause");else notice(s.locked?"Door locked":"Park to take a break");break;
@@ -263,12 +265,12 @@ for(const b of all("[data-hold]")){
 
 function pointer(e) {
   const box=canvas.getBoundingClientRect();
-  return {x:(e.clientX-box.left)*canvas.width/box.width,y:(e.clientY-box.top)*canvas.height/box.height};
+  return {x:(e.clientX-box.left)*canvas.width/box.width-viewport.inset,y:(e.clientY-box.top)*canvas.height/box.height};
 }
 function control({x,y}){
   return hitTest(x,y,s);
 }
-const descriptions={charm:"Swap charm · T",wheel:"Drag to steer",horn:"Horn · Space",lights:"Headlamps · L",wiper:"Wipers · V",radio:"Radio · R",next:"Seek next · ]",prev:"Seek back · [",volDown:"Volume −",volUp:"Volume +",ignition:"Turn key · Enter",auto:"Auto / Manual · M",lighter:"12V lighter · J",ac:"A/C",fan:"Fan speed",shifter:"Drag in an H or tap to select",eject:"Eject / insert CD",window:"Window switch",lock:"Door lock",door:"Take a break",world:"Road atlas",hazard:"Hazards · H",trip:"Reset trip"};
+const descriptions={mirror:"Flip the anti-glare tab",charm:"Swap charm · T",wheel:"Drag to steer",horn:"Horn · Space",lights:"Headlamps · L",wiper:"Wipers · V",radio:"Radio · R",next:"Seek next · ]",prev:"Seek back · [",volDown:"Volume −",volUp:"Volume +",ignition:"Turn key · Enter",auto:"Auto / Manual · M",lighter:"12V lighter · J",ac:"A/C",fan:"Fan speed",shifter:"Drag in an H or tap to select",eject:"Eject / insert CD",window:"Window switch",lock:"Door lock",door:"Take a break",world:"Road atlas",hazard:"Hazards · H",trip:"Reset trip"};
 canvas.addEventListener("pointerdown",e=>{
   if(e.button||drag||panel.open)return;
   const p=pointer(e),key=control(p);
@@ -278,9 +280,12 @@ canvas.addEventListener("pointerdown",e=>{
   audio.unlock();
   if(["wheel","horn","shifter"].includes(key)) {
     canvas.setPointerCapture(e.pointerId);
-    drag={id:e.pointerId,key,...p,move:dragStick(s.gear,p.x,p.y),moved:false};
+    drag={id:e.pointerId,key,...p,moved:false};
+    if(key==="shifter"){
+      drag.move=dragStick(s.gear,p.x,p.y);
+      s.stick={...position(s.gear),gear:s.gear};showGear(s.gear);
+    }
     if(key==="horn")hold(key,true);
-    if(key==="shifter"){s.stick={...position(s.gear),gear:s.gear};showGear(s.gear);}
   }else action(key);
 });
 canvas.onpointermove=e=>{
@@ -292,7 +297,7 @@ canvas.onpointermove=e=>{
       keys.wheel=clamp(Math.atan2(Math.sin(to-from),Math.cos(to-from))/1.05,-1,1);
     }
     if(drag.key==="shifter"&&(drag.moved||Math.hypot(p.x-drag.x,p.y-drag.y)>2)) {
-      drag.moved=true;s.stick=drag.move(drag.x+(p.x-drag.x)/lever.scale,drag.y+(p.y-drag.y)/lever.scale);showGear(s.stick.gear);
+      drag.moved=true;s.stick=drag.move(p.x,p.y);showGear(s.stick.gear);
     }
     return;
   }

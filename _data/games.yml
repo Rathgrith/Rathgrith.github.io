@@ -29,7 +29,7 @@
   description: Take an old five-speed out for a drive. Tune the radio, pick a road at the fork and watch the seasons change. There’s no finish line.
   cover: afterglow-drive.png
   cover_alt: A view over the dashboard of a right-hand drive car on a cherry-lined coast road at dusk
-  width: 980
-  height: 420
+  width: 1050
+  height: 450
   page: /drive/
   controls: Use WASD, the arrow keys or the on-screen pedals.

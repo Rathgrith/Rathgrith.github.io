@@ -1,5 +1,6 @@
 // Fixed-step tests of the same gearbox and road modules used in the browser.
 const assert = require("node:assert/strict");
+const { lever, rearFace } = require("../assets/js/drive/cabin.js");
 const { position, slot, gearLabel, dragStick } = require("../assets/js/drive/gearbox.js");
 const { createDrive, shift, step, conditions, nextFork, LENGTH, seasons: allSeasons, weatherTypes } =
   require("../assets/js/drive/road.js");
@@ -13,15 +14,32 @@ for (const [gear, x, y] of [[1,-1,-1], [3,0,-1], [5,1,-1], [2,-1,1], [4,0,1], [-
 }
 assert.equal(gearLabel(-1), "R");
 assert.equal(gearLabel(0), "N");
+// The two rails converge in the distance, the near row is slightly wider
+// and the driver's end of the mirror sits higher. The inverse drag mapping
+// must still support a straight vertical swipe and a grab off the centre.
+const [far,near]=[-1,1].map(y=>lever.point(1,y)[0]-lever.point(-1,y)[0]);
+assert(far < near);
+assert(rearFace.point(1,0)[1] < rearFace.point(0,0)[1]);
+for(const [top,bottom] of [[1,2],[3,4],[5,-1]]) {
+  const {x}=position(top);
+  const at=y=>lever.point(x,y).map((n,i)=>Math.round(n)+(i?6:-4));
+  const drag=dragStick(top,...at(-1));
+  assert.equal(drag(...at(0)).gear,0);
+  assert.equal(drag(...at(1)).gear,bottom);
+  assert.equal(drag(...at(-1)).gear,top);
+  const straight=dragStick(top,0,0);
+  for(let y=0;y<30;y++)straight(0,y);
+  assert.equal(straight(0,30).gear,bottom);
+}
 const first = dragStick(1, 107, 82);
 assert.equal(first(107, 82).gear, 1);
-assert.equal(first(107, 99).gear, 0);
+assert.equal(first(107, 95).gear, 0);
 assert.equal(first(107, 116).gear, 2);
 const second = dragStick(2, 50, 54);
-assert.equal(second(64, 54).gear, 2, "No sideways shift while engaged");
-assert.equal(second(50, 37).gear, 0);
-assert.equal(second(64, 37).gear, 0);
-assert.equal(second(64, 20).gear, 3);
+assert.equal(second(71, 54).gear, 2, "No sideways shift while engaged");
+assert.equal(second(58, 40).gear, 0);
+assert.equal(second(78, 40).gear, 0);
+assert.equal(second(85, 27).gear, 3);
 assert.equal(dragStick(5, 33, 14)(33, 48).gear, -1, "One fast motion from fifth to reverse");
 
 // Selecting a slot and accepting the shift are separate actions.
