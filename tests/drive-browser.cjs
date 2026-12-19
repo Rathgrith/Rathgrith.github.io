@@ -1,0 +1,132 @@
+// Run against a built site. Exercise the visible controls without script hooks.
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const assert = require("node:assert/strict");
+const url = new URL("drive/", process.env.PREVIEW_URL || "http://127.0.0.1:4100/");
+
+(async () => {
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const errors = [];
+  async function open(options) {
+    const p = await browser.newPage(options);
+    p.setDefaultTimeout(10000);
+    p.on("pageerror", e => errors.push(e.message));
+    await p.route(/^https?:/, route => {
+      if (new URL(route.request().url()).origin === url.origin) return route.continue();
+      errors.push("Unexpected external request " + route.request().url());
+      return route.abort();
+    });
+    await p.goto(url.href);
+    await p.locator("#trip").filter({ hasText: "D1" }).waitFor();
+    await p.evaluate(() => document.fonts.ready);
+    return p;
+  }
+  try {
+    const p = await open({ viewport: { width: 1440, height: 900 } });
+    const read = (selector, hasText) => p.locator(selector).filter({ hasText }).waitFor();
+    const key = name => p.keyboard.press(name);
+    const r = await p.locator("#road").boundingBox();
+    const move = (x, y) => p.mouse.move(r.x + x * r.width / 980, r.y + y * r.height / 420);
+    const gate = gear => p.locator('#gate [aria-pressed=true][data-gear="' + gear + '"]').waitFor();
+
+    // The stripe on top of the steering wheel rotates away and returns on release.
+    const stripe = centered => p.waitForFunction(expected => {
+      const rgb = document.querySelector("#road").getContext("2d").getImageData(642, 241, 1, 1).data;
+      return (rgb[0] > 2 * rgb[1]) === expected;
+    }, centered);
+    await stripe(true);
+    await move(642, 241); await p.mouse.down(); await move(741, 279); await stripe(false);
+    await p.mouse.up(); await stripe(true);
+
+    // A single captured drag down the left column, then through the neutral slot.
+    await move(269, 365); await p.mouse.down(); await gate(1);
+    await move(269, 399); await gate(2);
+    await move(269, 365); await gate(1);
+    await move(269, 399); await gate(2); await p.mouse.up();
+    await read("#trip", "M2");
+    await p.mouse.down(); await gate(2);
+    await move(269, 382); await gate(0);
+    await move(283, 382); await gate(0);
+    await move(283, 365); await gate(3); await p.mouse.up();
+    await read("#trip", "M3");
+    await p.mouse.down(); await gate(3);
+    await move(283, 399); await gate(4); await p.mouse.up();
+    await read("#trip", "M4");
+    await p.mouse.down(); await gate(4);
+    await move(283, 382); await gate(0);
+    await move(297, 382); await gate(0);
+    await move(297, 365); await gate(5); await p.mouse.up();
+    await read("#trip", "M5");
+    await p.mouse.down(); await gate(5);
+    await move(297, 399); await gate(-1); await p.mouse.up();
+    await read("#trip", "MR");
+    await key("n"); await read("#trip", "MN");
+    await key("1"); await read("#trip", "M1");
+    await key("r"); await read("#status", "Night Tape");
+    await key("r"); await read("#status", "Radio off");
+    // Actual pixels on the slanted console, far fascia and mirror cord.
+    const tap = async (x, y, expected) => {
+      await move(x, y);
+      await p.mouse.down(); await p.mouse.up();
+      if (expected) await read("#status", expected);
+    };
+    await tap(314, 289, "Night Tape");
+    await tap(314, 289, "Radio off");
+    await tap(420, 352, "Heating");
+    await tap(378, 109, /star/i);
+    await key("5");
+    await read("#trip", "M5");
+    await tap(313, 346, "A/C");
+    await key("1");
+    await tap(345, 348, "Fan");
+    await tap(372, 256, "Hazards");
+    await tap(221, 343);
+    await p.locator("#world").waitFor();
+    await p.locator("#resume").click();
+    await p.locator("header [data-do=screen]").click();
+    await p.locator("#leave-screen").click();
+    await p.locator("header").waitFor();
+
+    await p.keyboard.down("w");
+    await read("#trip", /M1 · [1-9]\d* km\/h/);
+    await p.keyboard.up("w");
+    await key("c");
+    await p.locator('[data-do="cruise"][aria-pressed=true]').waitFor();
+    await read("#trip", /D\d · [1-9]\d+ km\/h/);
+    await key("Escape"); await p.locator("#pause").waitFor();
+    const parked = await p.locator("#trip").innerText();
+    await key("n");
+    assert.equal(await p.locator("#trip").innerText(), parked);
+    await p.locator("#resume").click();
+    await p.keyboard.down("s");
+    await p.locator('[data-do="cruise"][aria-pressed=false]').waitFor();
+    await p.keyboard.up("s");
+
+    await p.locator("header [data-do=world]").click();
+    for (const [id, choice] of Object.entries({
+      destination: "dunes", skyMode: "night", seasonMode: "winter", weatherMode: "snow", warMode: "war"
+    })) await p.locator("#" + id).selectOption(choice);
+    await p.locator("#resume").click();
+    await read("#place", "Amber Dunes");
+    await read("#status", /Winter.*Snow.*Wartime/);
+    await key("p"); await read("#status", "Saved");
+    await p.reload();
+    await p.locator("header [data-do=album]").click();
+    const photo = p.locator("#album a[download] img");
+    assert.match(await photo.getAttribute("alt"), /Amber Dunes.*Winter/);
+    assert.equal(await photo.evaluate(async img => { await img.decode(); return img.naturalWidth; }), 980);
+    await p.close();
+
+    const phone = await open({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    assert(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await phone.evaluate(() => Object.defineProperty(document.querySelector("#sim"), "requestFullscreen", { value: undefined }));
+    await phone.locator("header [data-do=screen]").tap();
+    await phone.locator("#leave-screen").tap();
+    await phone.locator("#shift").tap();
+    await phone.locator('#gate [data-gear="2"]').tap();
+    await phone.locator("#trip").filter({ hasText: "M2" }).waitFor();
+    await phone.locator("[data-hold=gas]").tap();
+    await phone.locator("#key[aria-pressed=true]").waitFor();
+    assert.deepEqual(errors, []);
+    console.log("Drive browser passed: manual drag, keys, cruise, pause, world, album and touch.");
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });

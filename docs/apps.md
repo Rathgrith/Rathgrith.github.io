@@ -10,6 +10,16 @@ The site keeps three small Touhou-flavoured toys beside the academic pages: the 
 - **Weather** (`weather/window.js`): the weather instrument (`weather/widget.js`, hidden in every page as `[data-weather-source]`) moves into the window, which takes the height of its content (`fit: true` in `SiteFloatWindow.register`). The visitor map's atlas mirrors the same observation; the terminal's 地図帳 button opens the atlas. See [the weather calendar](weather-calendar.md).
 - **Themes** (`site/character-theme.js`): the taskbar Quick Launch and the options menu switch the Alice / Marisa / Patchouli palette everywhere, including the apps' backdrops.
 
+## Afterglow Drive
+
+[Gallery → Games](../_data/games.yml) opens the [driving simulator](../_pages/drive.html) at `/drive/`. It uses a separate page so the site radio and the in-car stereo have independent lifetimes. Press **W** to start or **C** for cruise. **G** opens the road atlas. The in-game **?** menu lists the other controls. A five-speed manual mode uses an automatic clutch. Drag through neutral to move between columns.
+
+The modules in [assets/js/drive](../assets/js/drive/) draw a 980 × 420 canvas. The road and A pillars share the camera in `cabin.js`. The centre stack uses the same projection for its art and pointer targets. The passenger side proportions were informed by a [right-hand-drive Toyota interior](https://rhdforsale.com/the-world-of-right-hand-drive-cars/) and [a driver's-eye view of a Skyline](https://www.youtube.com/watch?v=5igjrTAMzbY). All cabin and scenery graphics are drawn in code.
+
+Night Tape is synthesized locally. Selecting a live station opens a direct audio connection to that broadcaster. Edit the station list in `audio.js`. Pausing or switching stations closes the current connection. The odometer, charm choice and last eight photos are stored in the browser under `afterglow-drive-v1`.
+
+Run `node tests/drive.cjs` for the gearbox, continuous road, conditions and traffic. Run `PREVIEW_URL=http://127.0.0.1:4100/ node tests/drive-browser.cjs` against the built site with Playwright and Chrome. The browser test blocks external requests, so live stations need a separate listening check.
+
 ## FM radio
 
 The **BGM：** receiver starts silent. Play/Unmute plays a local MP3 through native HTML audio. The station plays the shared eight-song catalog, selected from files supplied by the site owner; Previous/Next change stations. The first station and subsequent rotation are shuffled independently of the character; Previous follows listening history. Character changes preserve the current track and position.

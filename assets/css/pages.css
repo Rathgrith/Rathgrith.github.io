@@ -859,6 +859,7 @@ body.gallery-page.classic-site .page__content .classic-gallery-heading h1::befor
 }
 .game-file + .game-file { border-top: 1px solid var(--border); }
 .game-screenshot { width: 100%; max-width: 248px; height: auto; justify-self: center; }
+.game-screenshot.game-wide { max-width: 320px; }
 .game-play { width: 100%; min-height: 36px; }
 .game-demo { width: 100%; min-width: 0; margin: 0; }
 .game-demo video { display: block; width: 100%; height: auto; background: #000; }

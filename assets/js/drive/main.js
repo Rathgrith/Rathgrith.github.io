@@ -1,0 +1,364 @@
+import { createDrive, shift, step, conditions, area, sequence, skies, seasons, nextFork, weatherTypes, LENGTH, clamp } from "./road.js";
+import { dragStick, gearLabel, position } from "./gearbox.js";
+import { DriveAudio } from "./audio.js";
+import { drawView } from "./view.js";
+import { lever, wheel } from "./cabin.js";
+import { hitTest } from "./cockpit.js";
+
+const el=id=>document.getElementById(id);
+const all=selector=>document.querySelectorAll(selector);
+const canvas=el("road"), c=canvas.getContext("2d",{alpha:false});
+const panel=el("panel"), gate=el("gate"), hint=el("hint");
+const s=createDrive(), keys={};
+const audio=new DriveAudio(notice);
+const modes=["Auto","On","Off"];
+const title=word=>word.charAt(0).toUpperCase()+word.slice(1);
+const timeString=h=>[Math.floor(h),Math.floor(h*60)%60].map(n=>String(n).padStart(2,"0")).join(":");
+let message="", expiry=0, last=0, tick=0, drag=null, tripStart=0;
+let frames=[],saved={};
+const storageKey="afterglow-drive-v1";
+try {
+  saved=JSON.parse(localStorage.getItem(storageKey))||{};
+  if(Array.isArray(saved.frames))frames=saved.frames.filter(f=>typeof f.src==="string"&&f.src.startsWith("data:image/jpeg;base64,")).slice(0,8);
+  if(Number.isFinite(saved.travelled))s.travelled=clamp(saved.travelled,0,1e12);
+  if([0,1,2].includes(saved.charm))s.charm=saved.charm;
+} catch { /* The car still runs when storage is blocked. */ }
+tripStart=s.travelled;
+function save(){
+  try { localStorage.setItem(storageKey,JSON.stringify({travelled:s.travelled,charm:s.charm,frames}));return true; }
+  catch { return false; }
+}
+function notice(text,duration=2.8) { message=text;expiry=s.time+duration; }
+function emit(event) {
+  switch(event){
+    case "area": notice(s.area.en+"  ·  "+s.area.ja); save(); break;
+    case "fork": audio.fx("chime");notice("Fork ahead · Signal to take a different road",4);break;
+    case "yield": notice("The car ahead is pulling over");break;
+    case "stop": notice("Stop before changing direction");break;
+    case "overrev": notice("Too fast for that gear");break;
+    case "edge":case "hit": audio.fx("hit");notice(event==="hit"?"Watch the traffic":"Back onto the asphalt");break;
+    case "fuel": notice("Roadside fill-up · Tank full");break;
+    default:audio.fx(event);
+  }
+}
+function photo(){
+  s.flash=0;
+  drawView(c,s);
+  const data={src:canvas.toDataURL("image/jpeg",.91),caption:s.area.en+" · "+title(s.season)+" · "+timeString(s.hour)};
+  frames.unshift(data);frames.length=Math.min(frames.length,8);
+  notice(save()?"Saved to your album · "+data.caption:"Snapshot saved for this session");
+  s.flash=matchMedia("(prefers-reduced-motion: reduce)").matches?0:.64;
+  audio.fx("camera");
+}
+function renderAlbum(){
+  const box=el("album");
+  const tip=document.createElement("p");
+  tip.textContent=frames.length?"Your last eight photos stay on this device. Select one to save a copy.":"Press P or tap Photo to take your first picture.";
+  box.replaceChildren(tip);
+  for(const frame of frames){
+    const link=document.createElement("a"), image=new Image();
+    link.href=image.src=frame.src;
+    image.alt=frame.caption;
+    link.download="Afterglow-"+String(frame.caption).replace(/[^a-z0-9-]+/gi,"-")+".jpg";
+    link.append(image,document.createTextNode(frame.caption+"  ↓"));
+    box.append(link);
+  }
+}
+function start(){
+  if(s.running)return;
+  s.running=true;s.startAge=0;s.engine=0;
+  audio.fx("start");
+  notice(s.gear===0?"Neutral · Select 1 to drive":"Engine on · Keep left",2);
+}
+function selectGear(n){
+  gate.hidden=true;
+  s.cruise=0;
+  shift(s,n,emit);
+  if(!s.auto&&s.gear===n)notice("Manual · "+(n===0?"Neutral":n===-1?"Reverse":"Gear "+n),1.5);
+}
+function transmission(automatic){
+  if(automatic&&s.v<-.1)return notice("Brake to a stop before selecting Drive");
+  s.auto=automatic;
+  if(automatic&&s.gear<=0)shift(s,1,emit,false);
+  if(!automatic)s.cruise=0;
+  audio.fx("click");notice(automatic?"Automatic transmission":"Manual · Drag the shifter or use Z / X");
+}
+function showGear(n){
+  gate.hidden=false;
+  for(const button of gate.children)button.setAttribute("aria-pressed",Number(button.dataset.gear)===n);
+}
+function action(key) {
+  hint.hidden=true;
+  if(key==="screen"){
+    const sim=el("sim");
+    if(document.fullscreenElement)document.exitFullscreen();
+    else if(sim.classList.contains("expanded"))sim.classList.remove("expanded");
+    else if(sim.requestFullscreen)sim.requestFullscreen().catch(()=>sim.classList.add("expanded"));
+    else sim.classList.add("expanded");
+    return;
+  }
+  if(key==="close")return closePanel();
+  if(key==="reset"){
+    Object.assign(s,{skyMode:"cycle",weatherMode:"auto",seasonMode:"auto",warMode:"auto"});
+    conditions(s);syncFields();paint();return;
+  }
+  if(["world","album","pause","help"].includes(key))return showPanel(key);
+  if(panel.open)return;
+  audio.unlock();
+  if(key!=="shifter")gate.hidden=true;
+  switch(key){
+    case "ignition":
+      if(!s.running)start();
+      else if(s.speed>1)notice("Stop before switching off");
+      else {Object.assign(s,{running:false,v:0,speed:0,cruise:0,rpm:0,startAge:-1}); audio.fx("click");notice("Engine off");}
+      break;
+    case "cruise":
+      if(s.v<-.1||s.gear===-1)return notice("Select a forward gear to cruise");
+      start();
+      if(!s.auto)transmission(true);
+      s.cruise=s.cruise?0:Math.round(clamp(s.speed<30?65:s.speed,30,120));
+      notice(s.cruise?"Cruise set · "+s.cruise+" km/h":"Cruise off");audio.fx("click");break;
+    case "auto":transmission(!s.auto);break;
+    case "shifter": if(gate.hidden)showGear(s.gear);else gate.hidden=true;break;
+    case "gearUp":case "gearDown":selectGear(clamp(s.gear+(key==="gearUp"?1:-1),-1,5));break;
+    case "neutral":selectGear(0);break;
+    case "reverse":selectGear(-1);break;
+    case "radio":case "prev":case "next":
+      if(key==="radio")audio.toggleRadio();else audio.tune(key==="prev"?-1:1);
+      if(audio.on)s.discOut=false;
+      notice(audio.on?audio.station:"Radio off");break;
+    case "volDown":case "volUp":
+      audio.changeVolume(key==="volUp"?.1:-.1);audio.fx("click");notice("Volume · "+Math.round(audio.volume*100)+"%");break;
+    case "lighter":
+      if(!s.heat){s.heat=7.2;audio.fx("lighter");notice("12V · Heating coil",1.5);}
+      break;
+    case "eject":
+      s.discOut=!s.discOut;
+      if(s.discOut&&audio.on)audio.toggleRadio();
+      if(!s.discOut){audio.index=0;audio.toggleRadio();}
+      audio.fx("shift");notice(s.discOut?"CD ejected":"CD · Night Tape");break;
+    case "charm":
+      s.charm=(s.charm+1)%3;s.swingSpeed=2.4;audio.fx("chime");
+      notice(["Shrine ribbon","Witch’s star","Crescent grimoire"][s.charm]);save();break;
+    case "wiper":case "lights":{
+      const field=key==="wiper"?"wiperMode":"lightMode";
+      s[field]=(s[field]+1)%3;audio.fx("click");
+      notice((key==="wiper"?"Wipers":"Headlamps")+" · "+modes[s[field]]);break;
+    }
+    case "ac":s.ac=!s.ac;audio.fx("click");notice("A/C · "+(s.ac?"On":"Off"));break;
+    case "fan":s.fan=(s.fan+1)%4;audio.fx("click");notice("Fan · "+(s.fan||"Off"));break;
+    case "photo":photo();break;
+    case "window":s.windowTarget=1-s.windowTarget;audio.fx("shift");notice(s.windowTarget?"Window down":"Window up");break;
+    case "lock":s.locked=!s.locked;audio.fx("shift");notice(s.locked?"Doors locked":"Doors unlocked");break;
+    case "door":if(!s.locked&&s.speed<1)showPanel("pause");else notice(s.locked?"Door locked":"Park to take a break");break;
+    case "hazard":s.hazard=!s.hazard;audio.fx("click");notice(s.hazard?"Hazards on":"Hazards off");break;
+    case "trip":tripStart=s.travelled;audio.fx("click");notice("Trip meter reset");break;
+    case "coast":case "pass":{
+      const sign=key==="pass"?1:-1, fork=nextFork(s);
+      if(fork)s.forks[fork]=sign;
+      s.indicator=fork||s.indicator!==sign?sign:0;
+      s.hazard=false;
+      if(fork)notice("Next · "+area(s,fork).en);
+      audio.fx("click");break;
+    }
+  }
+  sync();
+}
+
+// Change worlds at a rest stop. The odometer records driven distance, never a jump.
+const menu={skyMode:skies,seasonMode:["auto",...seasons],weatherMode:weatherTypes,warMode:["auto","peace","war"]};
+const captions={cycle:"Day & night",war:"Wartime",peace:"Peacetime",dust:"Sandstorm",storm:"Thunderstorm"};
+for(const [key,list] of Object.entries(menu)) {
+  for(const value of list)el(key).add(new Option(captions[value]||title(value),value));
+  el(key).onchange=()=>{s[key]=el(key).value;conditions(s);paint();};
+}
+function syncFields(){
+  for(const key in menu)el(key).value=s[key];
+  el("assist").value=s.steeringAssist?"yes":"no";
+}
+el("assist").onchange=()=>{s.steeringAssist=el("assist").value==="yes";};
+const destinations=[];
+for(let i=0;i<sequence.length;i++){
+  for(const choice of sequence[i]?[0]:[-1,1]){
+    const location=area({forks:{[i]:choice}},i);
+    if(destinations.some(a=>a.name===location.name))continue;
+    destinations.push({...location,i,choice});
+    el("destination").add(new Option(location.en+"  "+location.ja,location.name));
+  }
+}
+el("destination").onchange=()=>{
+  const to=destinations.find(a=>a.name===el("destination").value);
+  const d=to.i*LENGTH+34;
+  Object.assign(s,{distance:d,traffic:[],nextCar:d+74,trafficId:1,indicator:0,forks:{[to.i]:to.choice},x:-1.42,yaw:0,steer:0,offroad:false,hit:0});
+  conditions(s);paint();notice(to.en+" · "+to.ja);
+};
+for(const {name,site} of audio.stations.filter(st=>st.site)){
+  const a=document.createElement("a"); a.textContent=name+" ↗";a.href=site;a.target="_blank";a.rel="noreferrer";
+  el("stations").append(a);
+}
+function releaseAll(){
+  for(const k in keys)delete keys[k];
+  drag=null;s.horn=false;s.stick=null;gate.hidden=hint.hidden=true;
+  all("[data-hold]").forEach(b=>b.classList.remove("held"));
+}
+function showPanel(id){
+  if(!panel.open){
+    audio.pause(); releaseAll();save();panel.showModal();
+  }
+  el("panelTitle").textContent={pause:"Parked",help:"Owner’s manual",world:"Road atlas",album:"Photo album"}[id];
+  el("pauseSummary").textContent=s.area.en+" · "+timeString(s.hour)+" · "+(s.trip/1000).toFixed(1)+" km";
+  for(const section of panel.querySelectorAll(".body"))section.hidden=section.id!==id;
+  if(id==="album")renderAlbum();
+  if(id==="world"){el("destination").value=s.area.name;syncFields();}
+  el("resume").textContent=s.running?"Resume drive":"Back to the car";
+  panel.scrollTop=0;el("resume").focus({preventScroll:true});
+}
+function closePanel(){
+  panel.close();last=performance.now();audio.resume();canvas.focus({preventScroll:true});
+}
+panel.oncancel=e=>{e.preventDefault();closePanel();};
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");
+  if(!b)return;
+  if(b.dataset.do)action(b.dataset.do);
+  if(b.hasAttribute("data-gear")){audio.unlock();selectGear(Number(b.dataset.gear));}
+  if(!panel.open&&!gate.contains(b)&&!b.dataset.hold)canvas.focus({preventScroll:true});
+});
+
+const bindings={ArrowUp:"gas",KeyW:"gas",ArrowDown:"brake",KeyS:"brake",ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",Space:"horn",
+  KeyZ:"gearDown",KeyX:"gearUp",KeyM:"auto",KeyN:"neutral",Digit0:"reverse",KeyQ:"coast",KeyE:"pass",KeyR:"radio",
+  BracketLeft:"prev",BracketRight:"next",Minus:"volDown",Equal:"volUp",KeyL:"lights",KeyV:"wiper",KeyT:"charm",KeyP:"photo",
+  KeyF:"screen",KeyJ:"lighter",KeyC:"cruise",Enter:"ignition",Escape:"pause",Slash:"help",KeyG:"world",KeyH:"hazard"};
+const held=["left","right","gas","brake","horn"];
+function hold(key,value) {
+  if(value){
+    audio.unlock();
+    if(key==="gas")start();
+    if(key==="horn"&&!s.horn&&!s.birds)s.birds=4;
+  }
+  if(key==="horn")s.horn=value;
+  keys[key]=value;
+}
+window.addEventListener("keydown",e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey||panel.open)return;
+  if(e.target.closest("button, a")&&(e.key==="Enter"||e.code==="Space"))return;
+  if(e.key==="Escape"&&el("sim").classList.contains("expanded"))return action("screen");
+  if(e.key==="Escape"&&!gate.hidden){gate.hidden=true;return;}
+  if(/^Digit[1-5]$/.test(e.code)){
+    if(!e.repeat){audio.unlock();selectGear(Number(e.code.slice(5)));}
+    return;
+  }
+  const key=bindings[e.code];if(!key)return;
+  e.preventDefault();
+  if(e.repeat)return;
+  if(held.includes(key))hold(key,true);else action(key);
+});
+window.addEventListener("keyup",e=>{
+  const k=bindings[e.code];if(held.includes(k))hold(k,false);
+});
+for(const b of all("[data-hold]")){
+  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);hold(b.dataset.hold,true);b.classList.add("held");};
+  b.onlostpointercapture=()=>{hold(b.dataset.hold,false);b.classList.remove("held");};
+}
+
+function pointer(e) {
+  const box=canvas.getBoundingClientRect();
+  return {x:(e.clientX-box.left)*canvas.width/box.width,y:(e.clientY-box.top)*canvas.height/box.height};
+}
+function control({x,y}){
+  return hitTest(x,y,s);
+}
+const descriptions={charm:"Swap charm · T",wheel:"Drag to steer",horn:"Horn · Space",lights:"Headlamps · L",wiper:"Wipers · V",radio:"Radio · R",next:"Seek next · ]",prev:"Seek back · [",volDown:"Volume −",volUp:"Volume +",ignition:"Turn key · Enter",auto:"Auto / Manual · M",lighter:"12V lighter · J",ac:"A/C",fan:"Fan speed",shifter:"Drag in an H or tap to select",eject:"Eject / insert CD",window:"Window switch",lock:"Door lock",door:"Take a break",world:"Road atlas",hazard:"Hazards · H",trip:"Reset trip"};
+canvas.addEventListener("pointerdown",e=>{
+  if(e.button||drag||panel.open)return;
+  const p=pointer(e),key=control(p);
+  e.preventDefault();canvas.focus({preventScroll:true});hint.hidden=true;
+  if(key!=="shifter")gate.hidden=true;
+  if(!key)return;
+  audio.unlock();
+  if(["wheel","horn","shifter"].includes(key)) {
+    canvas.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,key,...p,move:dragStick(s.gear,p.x,p.y),moved:false};
+    if(key==="horn")hold(key,true);
+    if(key==="shifter"){s.stick={...position(s.gear),gear:s.gear};showGear(s.gear);}
+  }else action(key);
+});
+canvas.onpointermove=e=>{
+  const p=pointer(e);
+  if(drag){
+    if(e.pointerId!==drag.id)return;
+    if(drag.key==="wheel"){
+      const from=Math.atan2(drag.y-wheel.y,drag.x-wheel.x), to=Math.atan2(p.y-wheel.y,p.x-wheel.x);
+      keys.wheel=clamp(Math.atan2(Math.sin(to-from),Math.cos(to-from))/1.05,-1,1);
+    }
+    if(drag.key==="shifter"&&(drag.moved||Math.hypot(p.x-drag.x,p.y-drag.y)>2)) {
+      drag.moved=true;s.stick=drag.move(drag.x+(p.x-drag.x)/lever.scale,drag.y+(p.y-drag.y)/lever.scale);showGear(s.stick.gear);
+    }
+    return;
+  }
+  if(e.pointerType==="touch")return;
+  const key=control(p);
+  canvas.style.cursor=key==="wheel"||key==="shifter"?"grab":key?"pointer":"default";
+  hint.hidden=!key;
+  if(key){
+    const rect=el("screen").getBoundingClientRect();
+    hint.textContent=descriptions[key];
+    hint.style.left=clamp(e.clientX-rect.left+12,0,rect.width-hint.offsetWidth-3)+"px";
+    hint.style.top=Math.max(0,e.clientY-rect.top-31)+"px";
+  }
+};
+canvas.onpointerleave=()=>hint.hidden=true;
+function drop(e) {
+  if(!drag||e.pointerId!==drag.id)return;
+  if(drag.key==="wheel")delete keys.wheel;
+  if(drag.key==="horn")hold("horn",false);
+  if(drag.key==="shifter"){
+    if(e.type==="pointerup"&&drag.moved) {
+      const gear=s.stick.gear;selectGear(gear);
+      if(s.gear===gear)s.shift=0;
+    } else if(e.type!=="pointerup")gate.hidden=true;
+    s.stick=null;
+  }
+  drag=null;
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=drop;
+function text(node,value){if(node.textContent!==value)node.textContent=value;}
+function sync(){
+  const fork=nextFork(s);
+  text(el("clock"),timeString(s.hour));
+  text(el("place"),s.area.en);
+  text(el("trip"),(s.trip/1000).toFixed(1)+" km · "+(s.auto?"D":"M")+gearLabel(s.gear)+" · "+Math.round(s.speed)+" km/h");
+  el("status").toggleAttribute("data-alert",expiry>s.time);
+  text(el("status"),expiry>s.time?message:[title(s.season),title(s.weather),s.war>.5?"Wartime":"Peacetime",s.cruise?"Cruise "+s.cruise:""].filter(Boolean).join(" · "));
+  const key=el("key");
+  if(key.getAttribute("aria-pressed")!==String(s.running)){
+    key.setAttribute("aria-pressed",s.running);key.lastChild.textContent=s.running?" Engine on":" Start engine";
+  }
+  for(const [key,value] of [["radio",audio.on],["cruise",!!s.cruise],["pass",s.indicator===1],["coast",s.indicator===-1]])
+    document.querySelector('[data-do="'+key+'"]').setAttribute("aria-pressed",value);
+  el("fork").hidden=!fork;
+}
+function paint(){
+  s.radio=audio.station;s.radioOn=audio.on;s.volume=audio.volume;
+  s.trip=s.travelled-tripStart;
+  s.outsideTemp=Math.round((s.frost>.5?-2:s.dust?34:({spring:18,summer:30,autumn:15,winter:2})[s.season])-s.night*6-s.rain*3);
+  drawView(c,s);
+  if(s.flash){c.fillStyle="rgba(255,238,215,"+s.flash+")";c.fillRect(0,0,canvas.width,canvas.height);}
+}
+function frame(now){
+  if(!panel.open){
+    let delta=last?clamp((now-last)/1000,0,.12):0;
+    last=now;
+    while(delta>0){
+      const dt=Math.min(delta,1/90);
+      step(s,keys,dt,emit);delta-=dt;
+    }
+    audio.update(s);paint();
+    if(++tick%5===0)sync();
+  }
+  requestAnimationFrame(frame);
+}
+window.addEventListener("blur",()=>{releaseAll();if((s.running||audio.on)&&!panel.open)showPanel("pause");});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&!panel.open)showPanel("pause");});
+window.addEventListener("pagehide",e=>{save();if(e.persisted)audio.pause();else audio.destroy();});
+paint();sync();requestAnimationFrame(frame);

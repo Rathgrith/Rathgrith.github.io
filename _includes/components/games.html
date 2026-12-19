@@ -22,15 +22,14 @@
               </figcaption>
             </figure>
           {% else %}
-            <img class="game-screenshot" src="{{ cover | escape }}" alt="{{ game.cover_alt | escape }}"
-                 width="992" height="824" loading="lazy" decoding="async">
+            <img class="game-screenshot{% if game.page %} game-wide{% endif %}" src="{{ cover | escape }}" alt="{{ game.cover_alt | escape }}"
+                 width="{{ game.width | default: 992 }}" height="{{ game.height | default: 824 }}" loading="lazy" decoding="async">
           {% endif %}
           <div class="game-info">
             <h3>{{ game.name | escape }} <span lang="{{ game.lang | escape }}">{{ game.local_title | escape }}</span></h3>
             <p>{{ game.description | escape }}</p>
-            {% if game.app %}
-              <a class="fanbook-save game-play" href="{{ '/' | relative_url }}?open={{ game.app | url_encode }}"
-                 data-float-open="{{ game.app | escape }}" aria-haspopup="dialog">
+            {% if game.app or game.page %}
+              <a class="fanbook-save game-play" {% if game.page %}href="{{ game.page | relative_url }}" data-full-navigation{% else %}href="{{ '/' | relative_url }}?open={{ game.app | url_encode }}" data-float-open="{{ game.app | escape }}" aria-haspopup="dialog"{% endif %}>
                 <img src="{{ '/assets/images/icons/16/arcade.svg' | relative_url }}" width="16" height="16" alt="">
                 Play in browser
               </a>
