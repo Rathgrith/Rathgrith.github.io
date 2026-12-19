@@ -1,7 +1,7 @@
 - name: Sky Duet
   local_title: 东方云隙战线
   lang: zh-Hans
-  description: A Touhou fan game where you switch between a fighter jet and Reimu or Marisa in midair.
+  description: For this Touhou fan game, I wanted to blend the feel of Armored Core, Ace Combat, and a few early Macross games. You can switch between a fighter jet and Reimu or Marisa in midair.
   cover: sky-duet-switch.jpg
   repo: https://github.com/Rathgrith/sky-duet-godot
   version: v1.0.37
