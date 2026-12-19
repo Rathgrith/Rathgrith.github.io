@@ -1,6 +1,7 @@
 - name: Sky Duet
-  title_zh: 东方云隙战线
-  description: A Touhou fan game. Switch between a fighter jet and Reimu or Marisa in midair.
+  local_title: 东方云隙战线
+  lang: zh-Hans
+  description: Pilot a fighter jet, switch to Reimu or Marisa in midair, then jump back into the cockpit.
   cover: sky-duet-switch.jpg
   repo: https://github.com/Rathgrith/sky-duet-godot
   version: v1.0.37
@@ -12,3 +13,12 @@
     - { platform: Windows, cpu: x64,       file: SkyDuet-Windows-x64.zip }
     - { platform: Linux,   cpu: x64,       file: SkyDuet-Linux-x64.tar.gz }
     - { platform: Linux,   cpu: ARM64,     file: SkyDuet-Linux-arm64.tar.gz }
+
+- name: Danmaku
+  local_title: 弾幕遊戯
+  lang: ja
+  description: A bullet hell shooter with patterns set to music. Graze bullets for extra points or challenge the computer to a split-screen duel.
+  cover: danmaku-duel.jpg
+  cover_alt: Marisa and Patchouli dodging spells on separate halves of the screen
+  app: arcade
+  controls: Use the arrow keys or drag to move.

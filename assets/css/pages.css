@@ -848,7 +848,7 @@ body.gallery-page.classic-site .page__content .classic-gallery-heading h1::befor
   .fanbooks-path::before { display: none; }
 }
 
-/* Games share the Fanbooks folder chrome. Keep downloads beside the preview. */
+/* Games share the Fanbooks folder chrome. Keep actions beside the preview. */
 .games-pane { min-height: 0; }
 .game-file {
   display: grid;
@@ -858,6 +858,8 @@ body.gallery-page.classic-site .page__content .classic-gallery-heading h1::befor
   padding: 16px;
 }
 .game-file + .game-file { border-top: 1px solid var(--border); }
+.game-screenshot { width: 100%; max-width: 248px; height: auto; justify-self: center; }
+.game-play { width: 100%; min-height: 36px; }
 .game-demo { width: 100%; min-width: 0; margin: 0; }
 .game-demo video { display: block; width: 100%; height: auto; background: #000; }
 .game-demo figcaption {
@@ -867,11 +869,13 @@ body.gallery-page.classic-site .page__content .classic-gallery-heading h1::befor
   gap: 4px 12px;
   margin-top: 8px;
   font-size: 14px;
+  text-align: center;
   text-underline-offset: 3px;
 }
 .game-info h3 { margin: 0; color: var(--classic-accent); font-size: 22px; }
 .game-info h3 span { font: 14px sans-serif; color: var(--text); }
 .game-info p { margin: 6px 0 12px; line-height: 1.4; }
+.game-info .game-controls { margin: 8px 0 0; color: var(--text-muted); font-size: 14px; text-align: center; }
 .game-downloads {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

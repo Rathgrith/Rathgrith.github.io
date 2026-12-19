@@ -82,9 +82,19 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
     await weather.locator("[data-float-close]").click();
     await weather.waitFor({ state: "hidden" });
 
-    // Games opens the arcade in place after soft navigation. The native
-    // link also works when copied or opened in a separate tab.
-    const gameLink = page.locator('section[aria-labelledby="games"] a[data-float-open="arcade"]');
+    // Browser and desktop games share the folder and both collection counts.
+    const games = page.locator(".games-pane .game-file");
+    const count = await games.count();
+    assert.equal(await page.locator("#games .classic-tag").textContent(), String(count));
+    assert.equal(await page.locator('a[href="#games"] .classic-collection-count').textContent(), String(count));
+    const skyDuet = games.filter({ hasText: "Sky Duet" });
+    assert.equal(await skyDuet.locator(".game-demo video").count(), 1);
+    assert.equal(await skyDuet.locator(".game-downloads a").count(), 4);
+    const danmaku = games.filter({ hasText: "弾幕遊戯" });
+    assert.equal(await danmaku.locator("video, .game-downloads").count(), 0);
+
+    // Open in place after soft navigation, retaining a shareable deep link.
+    const gameLink = danmaku.locator('a[data-float-open="arcade"]');
     const gameUrl = await gameLink.evaluate(link => link.href);
     assert.equal(gameUrl, new URL("?open=arcade", base).href);
     await gameLink.click();
@@ -122,7 +132,7 @@ const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
     assert(!(await sheet.locator("[data-float-maximize]").isVisible()));
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await phone.goto(new URL("gallery/", base).href);
-    await phone.locator('section[aria-labelledby="games"] a[data-float-open="arcade"]').tap();
+    await phone.locator('.games-pane .game-file a[data-float-open="arcade"]').tap();
     await phone.locator("#float-arcade #site-arcade .vn-danmaku-view:not([hidden])").waitFor();
     assert.equal(phone.url(), new URL("gallery/", base).href);
     await phone.close();
