@@ -371,7 +371,7 @@ function stalks(s) {
     line(60,drop,141,-17+dy,ink,9);
     line(right?60:103,drop,141,-17+dy,"#544756",6);
     line(right?60:103,4+drop,141,-13+dy,"#221d2e",4);
-    ctx.translate(141,-20+dy);ctx.rotate(right?-.12:.19);
+    ctx.translate(right?141:122,-20+dy);ctx.rotate(right?-.12:.19);
     key(0,0,39,16,"#292338","#867688");
     box(1,1,37,2,"#534559");box(18,12,20,3,"#1b1727");
     box(37,2,2,12,"#52455a");
@@ -445,38 +445,18 @@ function stickPose(s) {
 }
 
 function shifter(s) {
-  const {x,y,u,v,gear}=stickPose(s);
-  // The joint stays in the centre tunnel. The leather gaiter follows only
-  // part of the lever's throw, and the chromed neck disappears in 2/4/R.
-  const bx=322+Math.round(u*6-v*2);
-  const collarX=Math.round(x*.48+bx*.52),collarY=421+Math.round(v*7);
-  // Gathered leather, stitched to the rectangular trim in the foreground.
-  poly(ink,200,450,264,404,393,409,418,450);
-  poly("#755960",213,450,267,407,390,412,411,450);
-  poly("#302637",219,450,270,410,384,414,405,450);
-  poly("#0e0e1d",234,450,275,414,379,418,395,450);
-  poly("#423349",243,450,280,416,collarX,collarY-13,377,422,389,450);
-  poly("#201928",245,450,collarX-8,collarY-8,collarX+16,collarY-4,391,450);
-  poly("#4b3a4d",247,450,collarX-11,collarY-3,collarX+5,collarY+6,344,450);
-  poly("#2f2336",259,450,collarX-9,collarY-1,collarX-3,collarY+5,310,450);
-  poly("#36283d",collarX+3,collarY,371,431,385,450,359,450);
-  line(collarX+3,collarY+4,351,450,"#876272",2);
-  line(collarX-8,collarY+1,250,450,"#966a66");
-  line(collarX+5,collarY-2,377,433,"#6a4e5a",2);
-  line(collarX+15,collarY+8,364,450,ink,2);
-  oval(collarX,collarY+2,15,6,ink);
-  oval(collarX,collarY+1,14,5,"#655164");
-  oval(collarX,collarY,12,4,"#1b1827");
-  const neckX=Math.round(x+(collarX-x)*.3),neckY=y+14;
-  poly(ink,collarX-10,collarY,neckX-9,neckY,neckX+9,neckY,collarX+10,collarY);
-  poly("#544354",collarX-7,collarY,neckX-7,neckY,neckX+5,neckY,collarX+5,collarY);
-  line(collarX-5,collarY-1,neckX-5,neckY,"#d4ad9c",2);
-  line(collarX+1,collarY-1,neckX+1,neckY,"#201a27",3);
-  oval(collarX,collarY+2,9,2,"#262133");
-  line(collarX-8,collarY+1,collarX-3,collarY+2,"#89707a");
+  const {x,y,v,gear}=stickPose(s);
+  // The ball joint sits well below the lower edge of the view. Only the
+  // upper neck of the shaft is visible when pushing into a forward slot.
+  const slope=(lever.point(0,0)[0]-x)/110,baseX=Math.round(x+slope*(452-y));
+  const neckX=Math.round(x+slope*14);
+  poly(ink,baseX-10,452,neckX-9,y+14,neckX+9,y+14,baseX+10,452);
+  poly("#544354",baseX-7,452,neckX-7,y+14,neckX+6,y+14,baseX+6,452);
+  line(baseX-5,452,neckX-5,y+14,"#d4ad9c",2);
+  line(baseX,452,neckX,y+14,"#201a27",4);
   // A rounded leather grip seen from above and to its right. The small
   // shift diagram is stamped into the sloping top, above the stitched seam.
-  ctx.save();ctx.translate(x,y);ctx.transform(1.16+.055*v,0,(collarX-x)/65,1.13+.055*v,0,0);
+  ctx.save();ctx.translate(x,y);ctx.transform(1.16+.055*v,0,slope,1.13+.055*v,0,0);
   poly(ink,-20,-5,-15,-14,-2,-18,12,-16,20,-9,22,1,19,10,11,23,-10,23,-19,10);
   poly("#684b57",-18,-6,-14,-13,9,-15,18,-9,20,2,16,12,10,20,-9,20,-17,8);
   poly("#322638",-17,-3,18,-7,19,4,15,11,10,20,-9,20,-16,9);
@@ -493,7 +473,7 @@ function shifter(s) {
   line(-14,-6,-7,-9,"#ffe2ba");line(-6,-9,4,-10,"#e3ab95");
   // The diagram uses individual pixel strokes to stay legible at native size.
   ctx.restore();
-  ctx.save();ctx.translate(x-1-Math.round((collarX-x)*.1),y-7);
+  ctx.save();ctx.translate(x-1-Math.round(slope*6),y-7);
   line(-9,1,9,-1,"#a58484");
   for(let i=0;i<6;i++){
     const sx=(i>>1)*9-9,sy=(i%2?5:-5)-sx/9;
@@ -629,15 +609,19 @@ function mirrorContour(inset,offset=0) {
   }
   return points;
 }
+const mirrorOffset=Math.round(rearFace.point(.5,.5)[0])-351;
 function rearHousing() {
+  ctx.save();ctx.translate(mirrorOffset,0);
   poly(ink,309,0,340,0,351,22,331,27);
   poly("#403648",314,0,327,0,342,21,333,22);
   poly("#241f32",329,0,337,0,347,19,341,20);
+  ctx.restore();
   poly(ink,...mirrorContour(0,4));
   poly("#684e62",...mirrorContour(0));
   poly("#262032",...mirrorContour(1));
   poly(ink,...mirrorContour(3));
   poly("#473f52",...mirrorContour(5,1));
+  ctx.translate(mirrorOffset,0);
   poly(ink,340,66,360,64,357,72,339,74);
   line(341,68,356,67,"#776771",2);
 }
@@ -645,7 +629,7 @@ function mirror(s) {
   ctx.drawImage(layers.rear,0,0);
   ctx.save();
   ctx.clip(layers.glass);
-  ctx.translate(95,7);ctx.scale(1.28,1.24);
+  ctx.translate(95+mirrorOffset,7);ctx.scale(1.28,1.24);
   const y=13;
   reflect(ctx,s,{dir:0,x:133,y:0,w:140,h:56,horizon:26,focus:88,vp:199});
   // Rear window surround, parcel shelf, two headrests and defroster lines.
@@ -663,7 +647,7 @@ function mirror(s) {
   poly("#fffaf419",174,y+3,177,y+3,157,y+25,154,y+25);
   if(s.mirrorDim)box(133,0,140,56,"#08142c94");
   ctx.restore();
-  if(s.mirrorDim)line(340,71,356,69,"#7dabb5",2);
+  if(s.mirrorDim)line(340+mirrorOffset,71,356+mirrorOffset,69,"#7dabb5",2);
 }
 
 const [charmX,charmY]=charmMount;
@@ -785,15 +769,15 @@ export function hitTest(x,y,s) {
   if(Math.abs(x-charmX-cord*Math.sin(s.swing))<=26 &&
     Math.abs(y-charmY-cord*Math.cos(s.swing)-4)<=31)return "charm";
   const [u,v]=rearFace.uv(x,y);
-  if((u>=0&&u<=1&&v>=0&&v<=1)||(x>=332&&x<=366&&y>=58&&y<=78))return "mirror";
+  if((u>=0&&u<=1&&v>=0&&v<=1)||(x>=332+mirrorOffset&&x<=366+mirrorOffset&&y>=58&&y<=78))return "mirror";
   const knob=stickPose(s);
-  if(Math.hypot(x-knob.x,y-knob.y)<27||(y>=411&&x>=273&&x<=374))return "shifter";
+  if(Math.hypot(x-knob.x,y-knob.y)<27||(y>=427&&Math.abs(x-knob.x)<18))return "shifter";
   if(x>608&&x<631&&y>318&&y<341)return "trip";
   const r=Math.hypot(x-rimPosition.x,(y-rimPosition.y)*.98);
   if(r<55)return "horn";
   if(x>=790&&x<863&&y>357)return "ignition";
   if(x>=779&&x<831&&y>=311&&y<357)return "lights";
-  if(x>=457&&x<505&&y>=304&&y<=338)return "wiper";
+  if(x>=480&&x<504&&y>=321&&y<=347)return "wiper";
   if(r>=114&&r<=164)return "wheel";
 
   if(x>895&&y>=362)return "window";

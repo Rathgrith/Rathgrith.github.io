@@ -3,11 +3,16 @@ import { frame as viewport } from "./frame.js";
 // the opposite window. Their lower edges follow longitudinal cabin rails.
 import { centre, hash, slope, wrap } from "./road.js";
 import { box, line, tint, shade } from "./sky.js";
-import { project } from "./cabin.js";
+import { carCenter, project } from "./cabin.js";
 
 const ink="#0c0c1a", rubber="#1b1929", navy="#29263a", edge="#61516a";
 const rim="#ad7c87", vinyl="#342b41";
 const round=Math.round;
+
+function pillarPoint(side,top,t) {
+  const x=carCenter+side*((top ? .744 : .781)+t*.043);
+  return project([x,(top ? -.23 : .218)+.012*t,(top ? .796 : 1.273)-t*.044]);
+}
 
 function trim() {
   const out=document.createElement("canvas");out.width=viewport.width;out.height=viewport.height;
@@ -18,14 +23,11 @@ function trim() {
     for(let i=0;i<p.length;i+=2)c.lineTo(round(p[i]),round(p[i+1]));
     c.closePath();c.fill();
   };
-  const strip=(z,a,b,tone)=>poly(tone,...project([.399,a,z]),...project([.399,b,z]),...project([.399,b,.43]),...project([.399,a,.43]));
+  const strip=(z,a,b,tone)=>poly(tone,...project([.399,a,z*1.26]),...project([.399,b,z*1.26]),...project([.399,b,.542]),...project([.399,a,.542]));
   // Both A pillars have the same rake and depth in vehicle space. The far
   // one spans more of the image horizontally because the eye is on the right.
   function pillar(side) {
-    const point=(top,t)=>{
-      const x=-.347+side*((top ? .666 : .703)+t*.051);
-      return project([x,(top ? -.23 : .218)+.012*t,(top ? .538 : 1.01)-t*.064]);
-    };
+    const point=(top,t)=>pillarPoint(side,top,t);
     const band=(a,b,color)=>poly(color,...point(1,a),...point(0,a),...point(0,b),...point(1,b));
     band(0,1,ink);
     band(.09,.86,"#875f71");
@@ -34,15 +36,18 @@ function trim() {
     band(.64,.88,"#33293f");
     band(.07,.105,"#e1a282");
   }
+  // The mirror sails belong to the doors. Seat both behind the A pillars
+  // so the window edge, mirror stem and belt trim meet at a single corner.
+  poly(ink,4,239,18,177,90,224,77,241);
+  poly(navy,13,234,22,191,68,225);
+  poly(ink,811,224,840,151,890,208,890,235);
+  poly(navy,825,216,843,165,881,207,883,229);
   pillar(-1);pillar(1);
   // Passenger quarter light, mirror mount and the top seam of the door.
   // The rails converge on the same point as the lane markings.
-  const rail=(a,b,color)=>poly(color,...project([-1.102,a,.97]),...project([-1.102,b,.97]),
-    ...project([-1.102,b,.69]),...project([-1.102,a,.69]));
-  poly(ink,74,239,91,197,139,224,168,242,82,269);
-  poly("#272438",90,234,97,208,128,229,129,239);
-  poly(ink,-35,276,96,239,118,450,-35,450);
-  poly("#100f1b",67,253,143,231,158,450,65,450);
+  const rail=(a,b,color)=>poly(color,...project([-1.258,a,1.222]),...project([-1.258,b,1.222]),
+    ...project([-1.258,b,.87]),...project([-1.258,a,.87]));
+  poly(ink,-35,254,68,229,81,450,-35,450);
   rail(.206,.36,ink);
   rail(.216,.22,"#917482");
   rail(.22,.246,"#41394d");
@@ -54,16 +59,11 @@ function trim() {
   rail(.353,.356,"#6a4855");
   rail(.359,.39,"#442b3c");
   rail(.392,.495,"#211e2d");
-  // Small recessed chrome passenger latch and shadow beneath the armrest.
-  poly(ink,-21,324,59,297,71,298,70,318,-18,348);
-  poly(edge,-17,325,58,300,68,300,64,315,-15,342);
-  poly(rubber,-14,325,59,302,66,302,62,313,-13,340);
-  line(c,11,321,56,306,"#907587",4);line(c,12,321,56,306,"#ffc4a0",2);
-  poly(ink,-35,385,67,344,75,360,-35,421);
-  poly(edge,-35,388,64,348,67,352,-35,399);
-  poly(vinyl,-35,402,70,352,73,362,-35,414);
-  poly(ink,828,209,881,177,893,224,1015,262,1015,450,893,450,848,324,819,258);
-  poly("#292638",845,211,876,186,882,222);
+  // The passenger pull is behind the left edge of the driver's view.
+  poly(ink,-35,366,0,354,1,369,-35,397);
+  poly(edge,-35,369,-3,357,-3,361,-35,377);
+  poly(vinyl,-35,380,-2,362,1,371,-35,392);
+  poly(ink,819,215,893,225,1015,262,1015,450,893,450,848,324,819,258);
   poly(vinyl,843,219,917,238,1015,267,1015,450,944,450,842,301);
   poly("#645267",847,217,1015,265,1015,277,845,224);
   poly("#251f31",846,224,1015,278,1015,310,850,259);
@@ -79,8 +79,8 @@ function trim() {
   // Tweeter at the base of the mirror mount.
   for(let y=-12;y<=12;y++){
     const dx=round(Math.sqrt(148-y*y)*.72);
-    box(c,862-dx,232+y,2*dx+1,1,ink);
-    if(dx>2)box(c,864-dx,232+y,2*dx-3,1,y%2?"#453848":navy);
+    box(c,855-dx,208+y,2*dx+1,1,ink);
+    if(dx>2)box(c,857-dx,208+y,2*dx-3,1,y%2?"#453848":navy);
   }
   // Arcing door pull, diagonal trim and electric window rocker.
   poly(ink,889,304,1001,367,1011,408,907,343);
@@ -110,8 +110,6 @@ const mirrors=[
     dir:-1, x:18, y:192, w:65, h:42, horizon:208, focus:70, vp:57,
     shell:"M19 207 Q20 193 31 192 Q49 190 66 194 Q80 198 83 211 L83 223 Q82 231 74 233 Q50 234 29 228 Q17 225 19 207Z",
     glass:"M23 207 Q24 196 32 196 Q47 194 63 198 Q73 201 74 211 L74 224 Q73 229 66 229 Q48 229 30 225 Q22 223 23 207Z",
-    mount:"M65 220 L76 201 L91 198 L128 224 L88 239 L78 232 Q71 229 63 230Z",
-    base:"M87 233 L91 205 L117 224Z",
     joint:"M68 229 Q78 226 85 213 L82 232Z",
     cap:"M20 204 Q21 193 32 192 Q55 189 70 196 L77 202 Q62 194 32 195 Q23 196 20 204Z",
     light:"M25 196 Q37 190 58 194",
@@ -123,8 +121,6 @@ const mirrors=[
     dir:1, x:882, y:150, w:114, h:75, horizon:181, focus:124, vp:919,
     shell:"M882 192 Q883 174 896 165 Q913 151 946 150 Q978 149 983 163 Q990 179 985 204 Q981 223 969 225 Q932 225 899 214 Q881 210 882 192Z",
     glass:"M893 192 Q895 176 906 169 Q923 157 950 157 Q972 156 978 166 Q984 179 980 202 Q977 217 967 218 Q943 219 905 210 Q891 207 893 192Z",
-    mount:"M840 210 L864 168 L888 184 Q883 200 910 197 L919 215 L897 215 Q887 215 884 225 L856 221Z",
-    base:"M846 209 L865 175 L875 184 L883 220Z",
     joint:"M875 196 L893 189 L907 210 L888 217 L881 213Z",
     cap:"M883 187 Q891 152 946 150 Q975 149 983 162 Q974 152 944 155 Q902 157 883 187Z",
     light:"M898 166 Q918 149 957 151",
@@ -141,8 +137,6 @@ function mirrorShell(m) {
   c.translate(48-m.x,4-m.y);
   function fill(path,col) {c.fillStyle=col;c.fill(new Path2D(path));}
   function stroke(path,col,width=1) {c.lineWidth=width;c.strokeStyle=col;c.stroke(new Path2D(path));}
-  fill(m.mount,ink);
-  fill(m.base,navy);
   fill(m.joint,"#282130");
   stroke(m.joint,"#544560");
   stroke(m.shell,ink,4);
@@ -288,7 +282,7 @@ export function reflect(c,s,m) {
 let base;
 export function drawSides(c,s){
   base??=trim();c.save();
-  c.beginPath();c.moveTo(1015,0);c.lineTo(937,0);c.lineTo(837,224);c.lineTo(1015,275);c.closePath();
+  c.beginPath();c.moveTo(1015,0);c.lineTo(...pillarPoint(1,true,.6));c.lineTo(...pillarPoint(1,false,.6));c.lineTo(1015,275);c.closePath();
   c.save();c.clip();
   const y=round(275*s.windowOpen);
   box(c,835,y,180,275,"#38284429");
@@ -297,11 +291,12 @@ export function drawSides(c,s){
   line(c,993,y-2,883,y+269,"#fff3ec18",6);
   line(c,974,y-2,865,y+269,"#fff3ec11",11);
   c.restore();
-  c.save();c.beginPath();c.moveTo(-35,101);c.lineTo(142,230);c.lineTo(-35,272);c.clip();
-  box(c,-35,101,185,171,"#38284425");line(c,0,250,82,162,"#ffefca13",5);c.restore();
+  c.save();c.beginPath();c.moveTo(...pillarPoint(-1,true,.6));c.lineTo(...pillarPoint(-1,false,.6));c.lineTo(-35,251);c.clip();
+  box(c,-35,101,185,171,"#38284425");line(c,-35,250,15,184,"#ffefca13",5);c.restore();
   c.drawImage(base.out,-viewport.inset,0);c.globalAlpha=s.inside?.5:s.night*.38;
   c.drawImage(base.shadow,-viewport.inset,0);c.globalAlpha=1;
-  mirrorShape(c,s,-1);mirrorShape(c,s,1);
+  c.save();c.translate(-49,-4);c.scale(.96,.96);mirrorShape(c,s,-1);c.restore();
+  c.save();c.translate(0,11);mirrorShape(c,s,1);c.restore();
   const py=s.locked?283:272;
   box(c,947,py,9,296-py,ink);box(c,948,py,6,4,rim);
   if(!s.locked)box(c,947,py+6,8,3,"#b13b42");

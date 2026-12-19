@@ -1,6 +1,6 @@
 // Fixed-step tests of the same gearbox and road modules used in the browser.
 const assert = require("node:assert/strict");
-const { lever, rearFace } = require("../assets/js/drive/cabin.js");
+const { carCenter, lens, lever, rearFace, farVent, nearVent, consoleFace } = require("../assets/js/drive/cabin.js");
 const { position, slot, gearLabel, dragStick } = require("../assets/js/drive/gearbox.js");
 const { createDrive, shift, step, conditions, nextFork, LENGTH, seasons: allSeasons, weatherTypes } =
   require("../assets/js/drive/road.js");
@@ -14,9 +14,21 @@ for (const [gear, x, y] of [[1,-1,-1], [3,0,-1], [5,1,-1], [2,-1,1], [4,0,1], [-
 }
 assert.equal(gearLabel(-1), "R");
 assert.equal(gearLabel(0), "N");
-// The two rails converge in the distance, the near row is slightly wider
-// and the driver's end of the mirror sits higher. The inverse drag mapping
-// must still support a straight vertical swipe and a grab off the centre.
+// Mirror, centre stack and neutral gear have the same lateral displacement
+// from the driver, despite their different distances from the eye.
+for (const [[x],depth] of [[rearFace.point(.5,.5),.734],[consoleFace.point(.5,0),1.035504],[lever.point(0,0),.82]]) {
+  assert(Math.abs((x-lens.x)*depth/lens.f-carCenter)<1e-6);
+}
+// The two outboard registers and the middle of the fascia share one plane.
+for (const v of [0, .5, 1]) {
+  const level = farVent.point(0,v)[1];
+  for (const vent of [farVent, nearVent]) {
+    for (const u of [0,1]) assert(Math.abs(vent.point(u,v)[1]-level)<1e-6);
+  }
+  assert(Math.abs(consoleFace.point(.5,(13+42*v)/120)[1]-level)<1e-6);
+}
+// The near row of the H-pattern is slightly wider. A vertical drag should
+// stay in one column even when the grab starts off the centre of the cap.
 const [far,near]=[-1,1].map(y=>lever.point(1,y)[0]-lever.point(-1,y)[0]);
 assert(far < near);
 assert(rearFace.point(1,0)[1] < rearFace.point(0,0)[1]);

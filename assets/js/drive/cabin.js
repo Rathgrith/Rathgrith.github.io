@@ -5,7 +5,9 @@ import { passengerTextures } from "./passenger.js";
 import { box, line } from "./sky.js";
 import { hash } from "./road.js";
 
-export const lens={x:642,y:130,f:438};
+export const lens={x:642,y:130,f:552};
+// Lateral position of the car's centreline relative to the driver's eye.
+export const carCenter=-.425;
 export const wheel={x:lens.x,y:386,r:153};
 export const project=([x,y,z])=>[lens.x+x*lens.f/z,lens.y+y*lens.f/z];
 const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
@@ -46,18 +48,26 @@ function plane(origin,across,down) {
 }
 // The right edge of the rear-view mirror is closer to the driver. Its case
 // is tilted, but the reflected horizon stays level in the glass.
-export const rearFace=plane([-.505,-.141,.596],[.265,0,-.085],[.006,.059,-.004]);
+export const rearFace=plane([carCenter-.143,-.151,.793],[.28,0,-.113],[.006,.063,-.005]);
 export const charmMount=rearFace.point(.57,.93);
 
 // Here (u, v) are signed H-gate coordinates, with neutral at (0, 0).
 // Forward slots are higher and further away. Near slots lie further left.
-export const lever=plane([-.316,.274,.452],[.023,0,0],[0,.007,-.009]);
+export const lever=plane([carCenter,.434,.82],[.033,0,0],[0,.011,-.014]);
 
-// The stack sits just proud of the passenger fascia. The pad and glovebox
-// share the same lip, so the latch cannot shear away from the wood trim.
-export const consoleFace=plane([-.645,.193,.789],[.33,0,-.033],[.012,.192,-.027]);
-const airbag=plane([-.949,.224,.842],[.373,0,-.08],[0,.115,-.022]);
-const glovebox=plane([-.949,.339,.82],[.373,0,-.08],[.004,.138,.012]);
+// A single continuous moulding, 1.60 m wide. No individual yaw or depth
+// offsets on either side. Every horizontal seam stays level across the car.
+const unit=.001875;
+function panelPatch(x,y,width,height){
+  const rake=.000072;
+  return plane([-1.044+unit*x,.214+unit*y,1.035-rake*y],
+    [unit*width,0,0],[0,unit*height,-rake*height]);
+}
+const fascia=panelPatch(-84,0,852,155);
+export const farVent=panelPatch(-70,6,48,42);
+export const nearVent=panelPatch(699,6,48,42);
+export const consoleFace=panelPatch((carCenter+1.044)/unit-83,-7,166,120);
+const glovebox=panelPatch(-17,72,269,77);
 export function consolePoint(x,y){
   const [u,v]=consoleFace.uv(x,y);
   return {x:42+u*210,y:204+v*156};
@@ -69,8 +79,6 @@ export function inGlovebox(x,y){
 
 // Both outboard registers use a single local texture. Project the complete
 // bezel, slots and adjuster together after drawing the adjoining dashboard.
-const farVent=plane([-1.034,.228,.841],[.083,0,-.011],[.009,.069,-.017]);
-const nearVent=plane([.232,.2,.72],[.076,0,-.022],[.009,.078,-.012]);
 function registerTexture(){
   const part=document.createElement("canvas");
   part.width=54;part.height=46;
@@ -111,60 +119,68 @@ function shell(){
   }
   // Only one contour cuts the door-to-dash joint. The door cards continue
   // behind it, so a bright road cannot leak through either side of the seam.
-  rect(85,353,815,97,"#0c0c17");
-  const left=[[137,231],[111,238],[97,248],[90,262],[85,288],[84,343],[91,371],[112,400],[130,450]];
+  const left=[[70,230],[37,237],[17,245],[6,258],[0,282],[-3,321],[-2,357],[8,390],[12,450]];
   const right=[[812,225],[831,231],[842,243],[850,264],[856,302],[860,342],[873,367],[899,397],[924,450]];
   const outline=[...left.slice().reverse(),[224,198],[747,198],...right];
   c.beginPath();
   for(const [x,y] of outline)c.lineTo(x,y);
   c.closePath();c.clip();
+  rect(-4,353,940,97,"#0c0c17");
   // Base of the windscreen and the rolled top of the dash. The longitudinal
   // ribs point at the driver’s vanishing point rather than the screen centre.
-  const cowl=[[97,252],[123,235],[167,224],[218,219],[295,215],[406,212],[557,211],
+  const cowl=[[7,257],[31,237],[97,223],[176,218],[295,215],[406,212],[557,211],
     [677,213],[753,216],[797,221],[841,237],[891,290]];
   function dash(color,drop){
-    polygon(color,...cowl.map(([x,y])=>[x,y+drop]),[902,420],[78,420]);
+    polygon(color,...cowl.map(([x,y])=>[x,y+drop]),[902,420],[-4,420]);
   }
-  polygon(ink,...left,[166,420],[167,238]);
+  polygon(ink,...left,[152,420],[144,231]);
   polygon(ink,...right,[714,420],[763,233]);
   dash(ink,0);dash("#a06f79",3);dash("#62475c",5);dash("#48394f",10);
   dash("#352d43",18);dash("#2b2639",24);dash("#191624",51);
-  // Light rolls off the padded passenger side into the footwell.
-  polygon("#423449",[95,256],[128,245],[180,242],[305,243],[386,263],[345,330],[81,324]);
-  polygon("#171422",[78,309],[237,317],[317,357],[318,420],[78,420]);
-  polygon("#0e0e1a",[77,363],[141,373],[280,402],[291,420],[77,420]);
-  for(const x of [-.86,-.77,-.47,-.19,.17]){
+  // Footwell in shadow below the fascia.
+  polygon("#100f1b",[-4,356],[312,362],[308,450],[8,450]);
+  polygon("#0b0c16",[4,394],[302,399],[298,450],[10,450]);
+  for(const x of [-1.09,-.94,-.77,-.47,-.19,.17]){
     const l=x===-.77?.24:.07;
-    const shape=[[x,.212,.929],[x+l,.212,.929],[x+l,.212,.871],[x,.212,.871]].map(project);
+    const shape=[[x,.212,1.17],[x+l,.212,1.17],[x+l,.212,1.098],[x,.212,1.098]].map(project);
     polygon("#786074",...shape.map(([u,v])=>[u,v+1]));
     polygon("#211e30",...shape);
-    for(let t=.01;t<l;t+=.014)stroke(...project([x+t,.212,.929]),...project([x+t,.212,.871]),"#554356");
+    for(let t=.01;t<l;t+=.014)stroke(...project([x+t,.212,1.17]),...project([x+t,.212,1.098]),"#554356");
   }
   for(let i=0;i<2400;i++){
-    const x=155+hash(i*47)*622,y=226+hash(i*11)*15;
+    const x=102+hash(i*47)*675,y=226+hash(i*11)*15;
     rect(x,y,1,1,i%2?"#392c4180":"#c58a821c");
   }
-  // Passenger side: raised pad, a recessed continuous wood strip, glove box.
+  // The rail, fascia grain and airbag seam cross behind the centre stack
+  // and the instrument hood. Only the glovebox and the controls interrupt it.
   const {pad,glove}=passengerTextures();
-  // A vertical outboard register is moulded into the end of the dash.
-  polygon(ink,[131,230],[101,244],[89,256],[82,281],[81,355],[94,376],[148,387],[153,246]);
-  polygon("#584358",[137,232],[110,242],[94,257],[88,284],[86,332],[147,336],[165,244]);
-  polygon("#372c42",[116,245],[98,261],[90,314],[147,319],[151,245]);
-  polygon("#231d31",[88,310],[148,318],[138,380],[100,372],[86,347]);
-  polygon("#4a394c",[134,234],[107,243],[95,260],[89,290],[140,295],[151,246]);
-  stroke(108,246,151,246,"#b18481",2);
-  stroke(143,285,148,247,ink,2);
-  const [lx,ly]=glovebox.point(0,0);
-  for(let i=0;i<16;i++)stroke(93,ly-21+i,lx+4,ly-16+i,
-    i===0||i>12?ink:i===1||i===11?"#aa7873":i%2?"#774745":"#4c303c");
-  stroke(92,ly-5,lx,ly,ink,2);
-  polygon(ink,...airbag.corners);
-  airbag.paint(c,pad);
+  const skin=document.createElement("canvas");
+  skin.width=852;skin.height=155;
+  const fabric=skin.getContext("2d");
+  fabric.imageSmoothingEnabled=false;
+  fabric.fillStyle="#241e31";fabric.fillRect(0,72,skin.width,83);
+  // Wrap the grain under both vents and emboss only the passenger pad.
+  const start=67, padWidth=269;
+  for(let x=start-padWidth;x<skin.width;x+=padWidth){
+    fabric.drawImage(pad,0,0,340,75,x,0,padWidth,72);
+    if(x!==start)fabric.drawImage(pad,121,24,106,16,x,23,95,16);
+  }
+  for(const x of [65,330,778]){
+    fabric.fillStyle="#161421";fabric.fillRect(x,6,1,44);
+    fabric.fillStyle="#5a485d";fabric.fillRect(x+1,6,1,44);
+  }
+  fabric.fillStyle="#110f20";fabric.fillRect(0,72,skin.width,3);
+  fabric.fillStyle="#645269";fabric.fillRect(0,75,skin.width,1);
+  fabric.fillStyle="#1a1728";fabric.fillRect(0,120,skin.width,35);
+  fascia.paint(c,skin);
   glovebox.paint(c,glove);
-  stroke(...airbag.point(0,0),...airbag.point(1,0),"#b38a8a",2);
-  stroke(...airbag.point(0,.02),...airbag.point(1,.02),trim,2);
   stroke(...glovebox.point(0,0),...glovebox.point(1,0),ink,2);
   stroke(...glovebox.point(0,1),...glovebox.point(1,1),ink,3);
+  // Driver knee bolster, behind the return edge of the centre stack.
+  polygon("#171522",[467,324],[727,322],[862,322],[940,420],[461,420]);
+  polygon("#342a3f",[468,326],[854,326],[873,367],[478,355]);
+  polygon("#211e2d",[488,333],[810,333],[831,402],[466,382]);
+  polygon("#0c0d17",[490,353],[719,353],[759,420],[434,420]);
   // Thin raised lip between the near-vertical centre stack and dash pad.
   const [a,b,e,f]=consoleFace.corners;
   for(const [inset,tone] of [[12,ink],[9,"#966775"],[7,"#654c60"],[4,"#382e43"]]){
@@ -172,40 +188,32 @@ function shell(){
       [a[0]+27,a[1]-inset+3],[b[0]-24,b[1]-inset+3],[b[0]+inset,b[1]+12],
       [e[0]+inset,e[1]+12],[f[0]-inset,f[1]+12]);
   }
-  polygon(ink,[f[0]-12,f[1]],[e[0]+14,e[1]],[444,420],[193,420]);
-  polygon("#453645",[f[0]-7,f[1]+4],[e[0]+8,e[1]+3],[447,420],[227,420]);
-  polygon("#191624",[f[0],f[1]+7],[e[0]+1,e[1]+6],[440,420],[238,420]);
-  // Recessed cubby below the climate panel and a small curved ash tray.
-  polygon("#0f101d",[f[0]+5,f[1]+9],[e[0]-7,e[1]+8],[434,384],[261,377]);
-  stroke(263,377,434,384,trim,2);
-  stroke(260,380,431,387,"#463546",2);
-  polygon("#312438",[260,383],[431,390],[424,402],[243,393]);
-  stroke(258,384,428,391,trim);
-  stroke(267,388,301,389,"#7d6772",2);
-  // Lower trim, the knee bolster and transmission tunnel.
-  polygon("#171522",[465,307],[728,293],[864,319],[940,420],[461,420]);
-  polygon("#3e3447",[469,287],[727,271],[873,303],[912,368],[501,328]);
-  polygon("#211e2d",[488,312],[810,325],[831,402],[466,382]);
-  polygon("#0c0d17",[490,337],[719,344],[759,420],[434,420]);
-  // The tunnel flares toward the seat. Its raised edge runs back beneath the lever.
-  polygon("#0c0c19",[184,420],[255,386],[427,393],[463,420]);
-  polygon("#7c5d66",[194,420],[254,390],[425,396],[451,420]);
-  polygon("#402f3f",[201,420],[255,393],[425,398],[448,420]);
-  polygon("#251f31",[218,420],[262,396],[416,401],[432,420]);
-  polygon("#0e0e1d",[227,420],[270,398],[401,403],[416,420]);
-  stroke(194,420,252,391,"#a17b74",2);
-  stroke(408,402,423,420,"#6e5058",3);
-  // The hood rolls into the driver-side end cap before the door seal.
-  polygon("#211c2e",[454,249],[499,225],[551,218],[701,218],[748,226],[771,249],[782,311],[463,313]);
-  stroke(540,221,711,221,"#805666",2);
-  polygon("#5a4658",[749,227],[792,230],[827,238],[841,253],[857,301],[843,318],[788,307],[779,251]);
-  polygon("#382c42",[763,235],[797,240],[835,249],[842,265],[853,310],[849,319],[792,312],[780,255]);
-  polygon("#221e30",[771,244],[782,252],[795,299],[792,322],[768,329]);
-  stroke(785,247,837,252,"#a57c80",2);
-  polygon("#312939",[793,313],[854,320],[860,348],[798,339]);
-  for(let i=0;i<15;i++)stroke(794,304+i,852,312+i,
-    i===0||i>12?ink:i===1||i===11?"#aa7873":i%2?"#774745":"#4c303c");
-  stroke(797,322,857,329,ink,2);
+  // The bottom of the stack curves gently into the footwells. The actual
+  // gear lever pivot and its surround are below the driver's field of view.
+  const returnFace=plane([carCenter-.18,.426,1.027],[.36,0,0],[0,.086,-.15]);
+  const below=returnFace.point;
+  function trimStrip(tone,x1,y1,x2,y2){
+    polygon(tone,below(x1,y1),below(x2,y1),below(x2,y2),below(x1,y2));
+  }
+  trimStrip(ink,0,0,1,1);
+  trimStrip("#3d3247",.02,0,.98,1);
+  trimStrip("#241f30",.04,0,.96,1);
+  // Ashtray and recessed storage follow the slope down towards the lever.
+  trimStrip("#100f1c",.079,.08,.921,.34);
+  trimStrip("#423545",.095,.10,.905,.31);
+  trimStrip("#2f2637",.10,.12,.90,.27);
+  stroke(...below(.095,.10),...below(.905,.10),"#796377");
+  stroke(...below(.40,.16),...below(.60,.16),ink,5);
+  stroke(...below(.405,.15),...below(.595,.15),"#9e8181",2);
+  trimStrip("#110f1e",.079,.39,.921,1);
+  stroke(...below(.079,.39),...below(.921,.39),trim);
+  trimStrip("#0c0d17",.1,.43,.90,.82);
+  stroke(...below(.1,.82),...below(.90,.82),"#33283a",2);
+  // The instrument binnacle stands proud of the common face, with a
+  // shallow shadow on the fascia between the radio and the driver's vent.
+  polygon("#292335",[491,242],[521,228],[552,219],[696,219],[746,227],[773,245],[782,312],[503,312]);
+  polygon("#201c2d",[498,249],[529,230],[570,222],[702,222],[744,231],[765,247],[778,321],[504,321]);
+  stroke(529,226,564,220,"#845b67",2);stroke(564,220,704,220,"#845b67",2);
   for(const contour of [left,right]){
     const dx=contour===left?1:-1;
     for(let i=1;i<contour.length;i++){
@@ -214,12 +222,6 @@ function shell(){
       stroke(a+dx*4,b,x+dx*4,y,i<4?"#956e78":i<7?"#493951":"#211c2d",2);
     }
   }
-  // The centre tunnel continues toward the handbrake below the visible edge.
-  polygon("#392c40",[198,418],[443,419],[476,450],[148,450]);
-  polygon("#251e2e",[219,418],[427,419],[455,450],[168,450]);
-  polygon(ink,[228,418],[413,419],[438,450],[186,450]);
-  stroke(197,418,148,450,"#a17b74",2);stroke(443,418,476,450,"#684d58",2);
-  stroke(421,419,446,450,"#6e5058",3);
   const register=registerTexture();
   farVent.paint(c,register);
   nearVent.paint(c,register);

@@ -1,7 +1,7 @@
 import { frame, leftEdge, rightEdge, windscreen } from "./frame.js";
 import { makeObjects } from "./objects.js";
 import { drawCockpit } from "./cockpit.js";
-import { lens } from "./cabin.js";
+import { carCenter, lens } from "./cabin.js";
 import { drawAtmosphere } from "./atmosphere.js";
 import { box, line, sky, shade, tint } from "./sky.js";
 import { area, sectorAt, centre, incline, slope, height, tunnel, hash, clamp, ease, mix, wrap, LENGTH } from "./road.js";
@@ -16,7 +16,7 @@ const sizes={pine:10,tree:7,maple:7,sakura:6,snowpine:9,palm:10,cactus:4.5,grass
   sandbags:1.2,convoy:2.6,ruin:11,bunker:5};
 
 function camera(s) {
-  const d=s.distance, rise=incline(d), dir=slope(d), x0=centre(d)+s.x+.28, y0=height(d)+1.34;
+  const d=s.distance, rise=incline(d), dir=slope(d), x0=centre(d)+s.x-carCenter, y0=height(d)+1.34;
   const jolt=s.hit*4*sin(s.time*34)+(s.offroad?1.8:.4)*sin(d*2.8)*clamp(s.speed/45);
   const h=lens.y+rise*F*.63+s.bump+jolt;
   const pan=-F*(dir+s.yaw*.55);
@@ -99,7 +99,7 @@ function drawGround(c,s,cam,portal) {
       c.globalAlpha=(inside?.19:.10+.1*dark)*ease((85-z)/52);
       for(const side of [-1,1]) {
         const w=(.58+z*.057)*f;
-        box(c,vanishing+(side*.65-.28-s.yaw*z*.25)*f-w,prev,2*w,n,"#ffe299");
+        box(c,vanishing+(side*.65+carCenter-s.yaw*z*.25)*f-w,prev,2*w,n,"#ffe299");
       }
       c.globalAlpha=1;
     }
@@ -140,8 +140,8 @@ function roadside(s) {
       continue;
     }
     if(coastal) {
-      if(wrap(i,23)===7)add(war?'ruin':'lighthouse',d,-54,.68);
-      if(wrap(i,37)===16)add('ferry',d,-31-5*sin(s.time*.046));
+      if(wrap(i,23)===7)add(war?'ruin':'lighthouse',d,-42,.66);
+      if(wrap(i,37)===16)add('ferry',d,-38-5*sin(s.time*.046));
       if(wrap(i,11)===6)add('busstop',d,-4.65);
     }
     if(wrap(i,4)===1 && !urban)add('pole',d,5.1);
@@ -221,7 +221,12 @@ function drawObjects(c,s,cam,floorClip,items,portal) {
     const fade=clamp(1-(z*(tunnel(s.distance+z)?1:haze)/254)**1.25);
     if(fade<.04)continue;
     c.globalAlpha=fade;
+    // A roadside sprite faces the eye. Use its range for apparent size
+    // while keeping its base on the projected ground. Otherwise a ferry
+    // abeam of the car can swell to fill the entire passenger window.
+    const scaleAtEye=F/Math.hypot(z,(u-vanishing)/f);
     if(key==='lighthouse'){
+      const f=scaleAtEye;
       for(let k=0;k<5;k++)box(c,u-f*(4+k*.75),y-f*(.65-k*.23),f*(8+1.5*k),f*.3+1,k<2?"#48334b":"#6c5265");
     }
     if(key==='arch'){
@@ -236,7 +241,7 @@ function drawObjects(c,s,cam,floorClip,items,portal) {
       continue;
     }
     const image=shapes[key];
-    const rh=sizes[key]*f*scale, rw=rh*image.width/image.height;
+    const rh=sizes[key]*scaleAtEye*scale, rw=rh*image.width/image.height;
     if(key==='pole'){
       if(lastPole){
         for(const k of [-.32,0,.32]){
@@ -294,13 +299,13 @@ function guardrails(c,s,cam) {
         const n=round(abs(last.u-u))+1;
         if(n<1400) for(let j=0;j<=n;j++){
           const t=j/n, a=mix(u,last.u,t),b=mix(v,last.v,t),w=mix(f,last.f,t);
-          if(a<-171||a>812)continue;
+          if(a<leftEdge||a>rightEdge)continue;
           box(c,a,b,2,w*.18+1,"#423e56");
           box(c,a,b,2,max(1,w*.105),"#bda5a0");
           box(c,a,b,2,1,"#ffe1ac");
         }
       }
-      if(u>-180&&u<820) {
+      if(u>leftEdge-8&&u<rightEdge+8) {
         box(c,u-.045*f,v,.1*f+1,f*.7,"#575167");
         box(c,u,v,.04*f+1,f*.68,"#b5a6aa");
         box(c,u-.06*f,v-.03*f,.13*f+1,.1*f+1,"#ffb472");
