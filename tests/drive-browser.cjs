@@ -37,6 +37,14 @@ const url = new URL("drive/", process.env.PREVIEW_URL || "http://127.0.0.1:4100/
     await move(642, 241); await p.mouse.down(); await move(741, 279); await stripe(false);
     await p.mouse.up(); await stripe(true);
 
+    // Cancelling or changing controls mid-drag must discard the preview.
+    await move(339,410); await p.mouse.down(); await move(328,435); await gate(2);
+    await key("Escape");await p.mouse.up();await read("#trip","D1");
+    assert(await p.locator("#gate").isHidden());
+    await move(339,410);await p.mouse.down();await move(328,435);await gate(2);
+    await key("3");await p.mouse.up();await read("#trip","M3");
+    await key("1");await read("#trip","M1");
+
     // A single captured drag down the left column, then through the neutral slot.
     await move(339, 410); await p.mouse.down(); await gate(1);
     await move(328, 435); await gate(2);
@@ -90,6 +98,7 @@ const url = new URL("drive/", process.env.PREVIEW_URL || "http://127.0.0.1:4100/
     await p.locator("header").waitFor();
 
     await p.keyboard.down("w");
+    await p.keyboard.down("ArrowUp");await p.keyboard.up("ArrowUp");
     await read("#trip", /M1 · [1-9]\d* km\/h/);
     await p.keyboard.up("w");
     await key("c");
@@ -129,6 +138,16 @@ const url = new URL("drive/", process.env.PREVIEW_URL || "http://127.0.0.1:4100/
     await phone.locator("#trip").filter({ hasText: "M2" }).waitFor();
     await phone.locator("[data-hold=gas]").tap();
     await phone.locator("#key[aria-pressed=true]").waitFor();
+    await phone.setViewportSize({width:844,height:390});
+    await phone.locator("header [data-do=pause]").tap();
+    await phone.locator("#pause-cruise").tap();
+    await phone.locator('[data-do="cruise"][aria-pressed=true]').waitFor({state:"attached"});
+    await phone.locator("header [data-do=screen]").tap();
+    await phone.locator("#in-car-menu").tap();
+    await phone.locator('[data-do="resumePhoto"]').tap();
+    await phone.locator("#in-car-menu").tap();
+    await phone.locator('#pause [data-do=album]').tap();
+    await phone.locator("#album a[download] img").waitFor();
     assert.deepEqual(errors, []);
     console.log("Drive browser passed: manual drag, keys, cruise, pause, world, album and touch.");
   } finally { await browser.close(); }

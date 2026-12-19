@@ -1,6 +1,10 @@
+import { hash, wrap } from "./road.js";
+import { light } from "./light.js";
 import {position} from "./gearbox.js";
-import { consoleFace, consolePoint, drawBody, inGlovebox, rearFace, charmMount, wheel as rimPosition, lever } from "./cabin.js";
-import { drawSides, reflect } from "./sides.js";
+import { cabinShade, consoleFace, consolePoint, drawBody, inGlovebox, rearFace, charmMount, wheel as rimPosition, lever } from "./cabin.js";
+import { bladePositions } from "./wipers.js";
+import { rearScene, reflect } from "./reflection.js";
+import { doorControl, drawSides } from "./sides.js";
 
 const ink = "#0c0c1a", rubber = "#1b1929", navy = "#29263a", edge = "#61516a";
 const mauve = "#ad7c87", silver = "#ccc0b6", gold = "#ffb665", mint = "#77ffcc";
@@ -62,11 +66,25 @@ function key(x,y,w,h,face=navy,light=edge) {
   box(x,y,w,h,face);
   box(x,y,w,1,light); box(x,y,1,h,light);
   box(x+w-1,y,1,h,rubber); box(x,y+h-1,w,1,rubber);
+  if(h>=10){
+    box(x+1,y+1,w-2,2,"#bea9b128");
+    box(x+2,y+1,(w-4)*.52,1,"#f7d4ab24");
+    box(x+1,y+h-3,w-2,2,"#0c081b5e");
+    box(x+w-2,y+2,1,h-4,"#0a0a193f");
+  }
 }
 function knob(x,y,r) {
   disc(x,y+2,r+2,ink); disc(x,y,r+1,"#46394e"); disc(x,y,r,"#a2878a");
   disc(x,y+1,r,"#393143"); disc(x,y+2,r-2,ink);
   disc(x,y,r-2,edge); disc(x,y+1,r-2,navy); disc(x,y,r-4,rubber);
+  // Shallow flutes cut into the rubber ring, polished along its top.
+  for(let k=0;k<21;k++) {
+    const a=k*tau/21, u=Math.cos(a),v=Math.sin(a);
+    box(x+u*(r-1),y+v*(r-1),1,2,k>=12&&k<=16?"#c8a594":"#171220");
+    box(x+u*(r-3),y+v*(r-3),1,1,k>10?"#6c5467":"#1a1424");
+  }
+  box(x-r+2,y-5,2,2,"#ffe2c4");
+  box(x+r,y-1,1,4,"#976f77");
 }
 // The console recedes towards the passenger side of the dashboard.
 // Two horizontal register vents and their central hazard switch sit above
@@ -77,6 +95,10 @@ function centerStack() {
   poly("#503e54",44,360,49,233,57,222,72,211,91,208,210,208,230,212,243,223,249,236,248,360);
   poly("#332b3e",47,360,50,234,60,223,73,214,87,211,217,211,232,217,246,233,246,360);
   poly("#282536",51,360,52,236,64,219,77,213,218,213,232,219,242,232,243,360);
+  for(let i=0;i<990;i++) {
+    const x=57+hash(i*102)*182,y=218+hash(i*13)*140;
+    box(x,y,1,1,i%3?"#100b2025":"#ffccb11b");
+  }
   for(const x of [64,165]) {
     const w=71;
     box(x-1,214,w+2,21,"#6a5466");box(x-1,213,w+2,21,"#191827");
@@ -84,10 +106,13 @@ function centerStack() {
     for(let i=0;i<4;i++) {
       box(x+1,216+i*4,w-2,2,"#302a3e");
       box(x+1,216+i*4,w-2,1,"#655264");
+      box(x+2,216+i*4,w*.33,1,"#997883");
+      box(x+41,216+i*4,w*.39,1,"#53475a");
     }
     for(let j=1;j<4;j++)box(x+j*18,214,1,18,"#181726");
     key(x+29,221,14,4,"#453d4f","#a37e83");
     box(x+30,222,12,1,"#88717a");
+    for(let j=31;j<42;j+=3)box(x+j,221,1,4,"#302539");
   }
   key(139,214,21,19,"#682a39","#ae5356");
   box(140,216,19,13,"#883141");
@@ -96,22 +121,26 @@ function centerStack() {
   box(56,237,186,73,"#0d101d");box(57,238,184,71,"#584b61");
   box(58,239,182,68,"#302f41");box(60,241,178,12,"#221f2e");
   box(80,245,120,5,ink);box(80,250,120,1,"#665365");
-  label("CD",66,245,silver);label("EJECT",211,245,silver);
+  for(let k=0;k<32;k++)box(83+hash(23*k)*91,251+hash(91*k)*2,1+hash(k)*25,1,k%2?"#a577842e":"#10111f34");
+  box(84,244,36,1,"#866e72");box(193,245,6,1,"#ae8f80");
   poly(silver,203,247,206,244,209,247);box(203,248,6,1,silver);
   box(87,246,101,1,"#2b2538");
   box(62,255,176,31,ink);
-  knob(80,270,13);label("PWR",80,268,mint,1,true);
+  knob(80,270,13);
   for(let k=0;k<20;k++) {
     const a=k*.24-3.8;
     box(80+12*Math.cos(a),270+12*Math.sin(a),1,1,"#5b5364");
   }
   box(98,257,136,27,"#405457");box(99,258,134,25,"#102829");
+  box(100,259,131,1,"#263738");box(100,282,132,1,"#355656");
+  for(let k=0;k<27;k+=4)box(100,258+k,132,1,"#050e1e31");
   key(67,289,20,14);key(89,289,20,14);
-  label("-",76,294,silver);label("+",98,294,silver);
   box(115,292,66,1,"#55475a");
-  label("VOL   DSP   SEEK",148,295,"#baa5a6",1,true);
   key(187,289,23,14);key(212,289,23,14);
-  label("<<",199,294,mint,1,true);label(">>",224,294,mint,1,true);
+  for(const x of [60,238])for(const y of [241,305]){
+    disc(x,y,2,ink);disc(x,y,1,"#786777");box(x-1,y,3,1,"#261f32");
+  }
+  for(let i=0;i<8;i++)box(61+i*21,309,14,1,i%3?"#574453":"#7d6269");
 
   box(58,313,182,1,"#705568");box(58,314,182,2,"#141422");
   box(59,317,181,37,"#342e40");box(59,354,181,1,"#171726");
@@ -125,7 +154,7 @@ function centerStack() {
     }
     for(let j=-3;j<=3;j++)box(x+j*2,346,1,2,"#382939");
   }
-  key(147,321,32,25);label("AT  MT",163,333,silver,1,true);
+  key(147,321,32,25);
   for(let i=0;i<3;i++)box(152,341+i*2,22,1,"#46374c");
   box(141,318,1,32,"#564056");box(185,318,1,32,"#191929");
 }
@@ -135,9 +164,8 @@ function accessories(s) {
   poly(hazard?"#fffcb6":"#ffc5a2",149,217,156,228,142,228);
   poly("#963541",149,220,153,227,145,227);
   box(149,223,1,3,"#ffdbb0");
-  for(const [x,angle,name,on] of [[82,s.ac ? .95 : -.95,"A/C",s.ac],[121,-1.55+(s.fan||0)*1.04,"FAN",s.fan]]) {
+  for(const [x,angle,on] of [[82,s.ac ? .95 : -.95,s.ac],[121,-1.55+(s.fan||0)*1.04,s.fan]]) {
     line(x+7*Math.sin(angle),334-7*Math.cos(angle),x+10*Math.sin(angle),334-10*Math.cos(angle),on?mint:silver,2);
-    label(name,x,332,on?mint:silver,1,true);
     box(x-2,339,5,2,on?mint:edge);
   }
   box(153,326,8,3,s.auto?mint:ink);box(167,326,8,3,s.auto?ink:gold);
@@ -156,15 +184,24 @@ function accessories(s) {
 }
 
 function ignition(s) {
-  box(s.running?586:562,327,7,2,s.running?mint:gold);
-  box(608,308,18,1,s.wiper?mint:edge);
-  ctx.save();ctx.translate(579,338);ctx.rotate(s.running?-.42:.3);ctx.translate(-579,-338);
-  box(572,337,13,3,ink);box(577,338,14,2,silver);
-  key(585,333,16,11);box(594,338,4,3,ink);
-  line(596,338,605,348,silver);line(605,348,602,354,silver);
-  line(602,354,593,348,"#796b81");line(593,348,595,340,"#796b81");
-  poly("#b8453f",599,353,605,349,619,366,604,368);
-  line(603,353,607,360,gold,2);
+  const crank=s.startAge>=0?Math.max(0,1-s.startAge/.42):0;
+  const angle=s.running?-.42-.38*crank:.3;
+  // The illuminated barrel stays fixed; only the key turns to START.
+  disc(579,338,14,ink);disc(579,338,12,"#705971");disc(579,338,10,"#44374a");
+  disc(579,338,8,"#99828a");disc(579,338,7,"#292338");
+  line(575,328,581,327,s.running?mint:gold,2);box(584,328,2,2,"#eddac4");
+  ctx.save();ctx.translate(579,338);ctx.rotate(angle);
+  box(-7,-1,13,3,ink);box(-2,0,14,2,silver);
+  key(6,-5,16,11);box(15,0,4,3,ink);
+  ctx.restore();
+  // The ring pivots freely in the eye of the key.
+  ctx.save();ctx.translate(579+17*Math.cos(angle),338+17*Math.sin(angle));
+  ctx.rotate(-s.swing*.62);
+  line(0,0,6,8,silver);line(6,8,1,14,silver);
+  line(1,14,-5,8,"#796b81");line(-5,8,0,0,"#796b81");
+  poly("#722b36",-2,12,5,10,11,32,-4,31);
+  poly("#b8453f",-1,13,4,11,9,30,-2,29);
+  line(2,15,4,24,gold,2);line(4,16,6,22,"#f69554");
   ctx.restore();
 }
 
@@ -190,6 +227,10 @@ function binnacle() {
   shell(19,220,304,"#090b14");
   shell(24,225,301,"#191b25");
   shell(26,230,300,"#12141e");
+  for(let i=0;i<390;i++) {
+    const x=342+hash(137*i)*178,y=206+hash(593*i)*9;
+    box(x,y,1+hash(i),1,i%3?"#110f232e":"#f0b28c21");
+  }
   // Low return ledge and an angled reflection on either side of the glass.
   box(335,299,192,2,"#453b49");
   box(329,302,204,3,"#201b2b");
@@ -215,12 +256,27 @@ function rim(x,y,r,lit) {
   disc(x,y+1,r-1,lit?"#432d30":"#44424b");
   disc(x,y,r-2,lit?"#21121c":"#111522");
   disc(x,y+1,r-4,lit?"#16101b":"#0b0e16");
+  // Satin ring, deep return lip and a dark centre behind each needle.
+  for(let i=0;i<r*2;i++){
+    const t=3.41+i*.63/r;
+    box(x+(r-.55)*Math.cos(t),y+(r-.55)*Math.sin(t),1,1,lit?"#bc845f":"#c8bbb2");
+    box(x+(r-1)*Math.sin(t),y-(r-1)*Math.cos(t),1,1,lit?"#674334":"#5c505e");
+  }
+  if(r>20){
+    for(let i=0;i<8;i++)disc(x,y,r-3-i,lit?"#ff874004":"#a6c2ff03");
+    disc(x,y,r-11,lit?"#22141c":"#111521");
+    disc(x,y,r-16,lit?"#18121b":"#0e101b");
+    for(let i=0;i<120;i++){
+      const a=i*tau/120,u=Math.cos(a),v=Math.sin(a);
+      box(x+u*(r-6),y+v*(r-6),1,1,lit?"#fd894220":"#adc7e413");
+    }
+  }
 }
 // Optical alignment of the wider three-digit speed labels at the top and
 // right of the arc. Tick marks still follow the linear mechanical scale.
 const speedLabels=[
-  [-18,7],[-21,1],[-19,-8],[-14,-15],[-6,-21],
-  [5,-21],[13,-14],[17,-7],[18,1],[16,10]
+  [-18,8],[-21,1],[-19,-8],[-14,-15],[-6,-21],
+  [6,-21],[14,-14],[18,-7],[19,1],[17,10]
 ];
 function scales(lit) {
   const white=lit?"#ffc17d":"#f1ecdf", half=lit?"#e58848":"#adafb6";
@@ -233,6 +289,7 @@ function scales(lit) {
       const red=tach&&k>=32;
       const color=red?"#ff5e46":k%major?half:white;
       const r=radius-(k%major?5:8);
+      if(lit&&k%major===0)disc(x+u*(radius-6),mainY+v*(radius-6),4,red?"#ff41121b":"#ffb4571e");
       line(x+u*r,mainY+v*r,x+u*(radius-3),mainY+v*(radius-3),color);
       if(k%major===0) {
         const i=k/major;
@@ -251,6 +308,11 @@ function scales(lit) {
   // Odometer above a four-drum trip meter, with a physical reset pin.
   box(revX-14,277,29,9,"#57505a");box(revX-14,277,29,8,"#030608");
   box(revX-9,286,19,8,"#030608");box(revX+4,287,5,6,lit?"#eb955e":"#e3d3bb");
+  for(let i=0;i<6;i++) {
+    box(revX-12+i*4,278,3,7,lit?"#392522":"#211e26");
+    box(revX-12+i*4,278,3,2,"#cba87716");
+  }
+  box(revX-8,286,12,1,"#403234");
   // Outside air temperature on a small greygreen negative LCD.
   box(speedX-13,279,27,11,"#08070d");
   box(speedX-12,280,25,9,lit?"#533025":"#64705c");
@@ -271,13 +333,20 @@ function needle(x,y,a,length,lit) {
   const cx=Math.cos(a), cy=Math.sin(a), u=x+cx*length,v=y+cy*length;
   const big=length>16;
   if(big) {
+    line(x,y+2,u+1,v+2,"#04050bcc",2);
+    if(lit)line(x+cx*5-1,y+cy*5-1,u-1,v-1,"#ff612a32",3);
     line(x,y+1,x+cx*16,y+cy*16+1,"#05060c",2);
     line(x-cx*5,y-cy*5,x+cx*16,y+cy*16,"#d6422b",2);
     line(x+cx*15,y+cy*15,u,v,lit?"#ff9271":"#fa5947");
     line(x,y,x+cx*15,y+cy*15,lit?"#ffd299":"#ff946d");
-    disc(x,y,4,"#11101a");disc(x,y,3,lit?"#893c2a":"#856d6b");disc(x,y+1,3,rubber);
+    line(x+cx*16,y+cy*16,u,v,lit?"#ffbc77":"#ff6946");
+    box(u,v,1,1,lit?"#ffeeb9":"#ff9673");
+    disc(x,y+2,4,"#060610");disc(x,y,4,"#11101a");
+    disc(x,y,3,lit?"#ac6541":"#978584");disc(x,y+1,3,rubber);
+    box(x-2,y-2,3,1,lit?"#ffca7c":"#ddc0a9");
+    box(x-1,y-1,3,2,"#514352");box(x-1,y+1,3,1,"#2a2335");
   } else {
-    line(x,y,u,v,lit?"#ffaf67":"#fc694a");
+    line(x+1,y+1,u+1,v+1,"#0c0912");line(x,y,u,v,lit?"#ffaf67":"#fc694a");
     disc(x,y,1,"#a58978");
   }
 }
@@ -292,6 +361,23 @@ const oil=["00011000000","11111110010","10111111100","01111110001","00111100001"
 const engine=["001110000","000100000","011111001","110001111","110000011","011111110"];
 const pump=["11110010","10010001","11110111","11111001","11111001","11110110","11111000"];
 const thermometer=["0001000","0001100","0001000","0001100","0011100","1100011","0011100"];
+// The least significant drum rolls first. Carry through consecutive nines
+// during the last few metres, without moving the stamped frame.
+function drums(value,count,x,y,color,trip=false) {
+  let number=Math.floor(value);
+  let roll=Math.max(0,Math.round((value-number-.93)*100));
+  if(roll){ctx.save();ctx.beginPath();ctx.rect(x,y-1,count*4,7);ctx.clip();}
+  const clipped=!!roll;
+  for(let i=count-1;i>=0;i--){
+    const digit=number%10,tone=trip&&i===count-1?ink:color;
+    label(digit,x+i*4,y-roll,tone);
+    if(roll)label((digit+1)%10,x+i*4,y+7-roll,tone);
+    if(digit!==9)roll=0;
+    number=Math.floor(number/10);
+  }
+  if(clipped)ctx.restore();
+}
+
 function instruments(s) {
   const lit=s.lights, temp=s.temp??.23, fuel=s.fuel??.92;
   const age=s.startAge??-1;
@@ -303,10 +389,8 @@ function instruments(s) {
   // The permanent meter counts whole kilometres. The trip drums resolve
   // tenths and may be reset independently.
   const travelled=Math.abs(s.travelled??s.distance);
-  const odometer=String(Math.floor(travelled/1000)).padStart(6,"0").slice(-6);
-  const trip=String(Math.floor((s.trip??travelled)/100)).padStart(4,"0").slice(-4);
-  label(odometer,revX,279,white,1,true);
-  label(trip.slice(0,3),revX-8,287,white);label(trip[3],revX+5,287,ink);
+  drums(travelled/1000,6,revX-12,279,white);
+  drums(Math.abs(s.trip??travelled)/100,4,revX-8,287,white,true);
   disc(409,292,4,"#090b10");line(408,292,411,289,"#77717a",2);
   disc(411,289,3,"#776570");disc(411,290,3,"#221f31");box(409,288,4,1,"#a48a83");
 
@@ -344,7 +428,7 @@ function instruments(s) {
   // Subtle, off-axis reflection on the glass protecting the four dials.
   ctx.save();
   ctx.translate(Math.round(5*(s.yaw||0)+s.steer*3),0);
-  ctx.globalAlpha=1-(s.inside?1:s.night)*.82;
+  ctx.globalAlpha=1-cabinShade(s)*.82;
   poly("#c3cbe118",341,270,361,242,391,230,450,228,478,231,502,246,516,265,477,249,407,242);
   poly("#ebd7bd13",375,287,406,231,419,231,386,292);
   poly("#ffecb010",390,292,422,231,425,232,394,294);
@@ -365,13 +449,13 @@ function stalks(s) {
   for(const side of [-1,1]) {
     ctx.save();
     ctx.translate(431,313);ctx.scale(side,1);
-    const right=side>0, dy=right?s.indicator*4:-9;
+    const right=side>0, dy=right?s.indicator*4:-13+(s.wiperMode===1?2:0);
     const drop=0;
     // The arm dips behind the rim and rises to a knurled grip.
     line(60,drop,141,-17+dy,ink,9);
     line(right?60:103,drop,141,-17+dy,"#544756",6);
     line(right?60:103,4+drop,141,-13+dy,"#221d2e",4);
-    ctx.translate(right?141:122,-20+dy);ctx.rotate(right?-.12:.19);
+    ctx.translate(right?141:131,-20+dy);ctx.rotate(right?-.12:.19);
     key(0,0,39,16,"#292338","#867688");
     box(1,1,37,2,"#534559");box(18,12,20,3,"#1b1727");
     box(37,2,2,12,"#52455a");
@@ -379,7 +463,7 @@ function stalks(s) {
     box(14,0,1,16,ink);box(16,1,1,13,edge);
     box(18,2,19,2,"#54465a");
     if(right)lampSymbol(28,8,s.lights?mint:silver);
-    else wipeSymbol(28,8,s.wiper?mint:silver);
+    else wipeSymbol(28,8,s.wiper||s.wiperMode===1?mint:silver);
     ctx.restore();
   }
 }
@@ -390,31 +474,50 @@ const vfd={
   N:"9db99",O:"69996",P:"e9e88",Q:"699b7",R:"e9ea9",S:"7861e",T:"f4444",
   U:"99996",V:"99964",W:"99ff9",X:"99699",Y:"99644",Z:"f124f",
 };
-function display(text,x,y,c) {
+function display(text,c) {
   text=String(text).toUpperCase().slice(0,14);
-  x-=Math.floor(text.length*9/2);
+  let x=430-Math.floor(text.length*7/2);
+  const cols=[0,2,3,4,6],rows=[0,2,3,5,6,8];
   for(const ch of text) {
     const glyph=vfd[ch];
     if(glyph) {
-      for(let j=0;j<5;j++) for(let i=0;i<4;i++) if(parseInt(glyph[j],16)&(8>>i))
-        box(x+i*2,y+j*2,2,2,c);
-    } else label(ch,x+1,y,c,2);
-    x+=9;
+      for(let j=0;j<5;j++)for(let i=0;i<4;i++)if(parseInt(glyph[j],16)&(8>>i))
+        box(x+cols[i],289+rows[j],cols[i+1]-cols[i],rows[j+1]-rows[j],c);
+    } else label(ch,x+1,290,c);
+    x+=7;
   }
 }
+// Lettering is stamped after the perspective pass, at native resolution.
+// Otherwise a one-pixel stroke often vanishes when sampling the slanted face.
 function stereo(s) {
-  label(s.radioOn?"FM":"STBY",103,261,s.radioOn?mint:"#528883");
-  if(!s.radioOn) {
-    display("POWER OFF",166,270,"#60a49c");
-    return;
-  }
-  for(let i=0;i<12;i++) box(135+i*4,261,3,5,s.volume*12>i?mint:"#36504e");
-  label("VOL",119,261,mint);
+  const tone=s.lights?"#fed0a0":"#d2c4b8";
+  const legend=(text,x,y,color=tone)=>label(text,x,y-2,color,1,true);
+  legend("CD",353,270);legend("EJECT",473,270);
+  legend("PWR",362,289,s.radioOn?mint:"#82ab9e");
+  legend("-",359,309);legend("+",376,309);
+  legend("VOL",392,309);legend("DSP",410,309);legend("SEEK",431,309);
+  legend("<<",455,309,mint);legend(">>",475,309,mint);
+  legend("A/C",362,338,s.ac?mint:tone);legend("FAN",393,338,s.fan?mint:tone);
+  legend("AT MT",427,339);
+  const hot=s.spark>0||s.lighter>=.99;
+  legend("12V",462,hot?337:s.lighter?343:342,s.lighter?"#ffd288":tone);
+  const mode=s.track?"T"+String(s.trackNo).padStart(2,"0"):"FM";
+  label(s.radioOn?mode:"STBY",380,281,s.radioOn?mint:"#528883");
+  if(!s.radioOn)return display("POWER OFF","#6fb4a8");
+  label("VOL",396,281,mint);
+  for(let i=0;i<12;i++)box(409+i*3,281,2,5,s.volume*12>i?mint:"#36504e");
   for(let i=0;i<10;i++) {
-    const h=2+Math.floor(4*Math.abs(Math.sin(i*4.9+s.time*(6+i%3))));
-    box(192+i*4,266-h,3,h,mint);
+    const h=1+Math.floor(4*Math.abs(Math.sin(i*4.9+s.time*(6+i%3))));
+    box(451+i*3,286-h,2,h,mint);
   }
-  display(s.radio,166,270,mint);
+  if(!s.track)return display(s.radio,mint);
+  ctx.save();ctx.beginPath();ctx.rect(379,287,101,12);ctx.clip();
+  ctx.font="12px Fusion, monospace";ctx.textBaseline="top";ctx.fillStyle=mint;
+  const title=s.track.title,width=Math.ceil(ctx.measureText(title).width);
+  const offset=width>101&&!s.reducedMotion?Math.floor(Math.max(0,s.trackTime*13%(width+49)-24)):0;
+  ctx.fillText(title,379-offset,287);
+  if(offset)ctx.fillText(title,379+width+25-offset,287);
+  ctx.restore();
 }
 function lighter(heat,hot) {
   const x=208,y=335;
@@ -429,7 +532,6 @@ function lighter(heat,hot) {
     }
   }
   knob(x,top,heat&&!hot?9:11);
-  label("12V",x,top+1,heat?fire:silver,1,true);
   line(x-3,top-6,x-4,top-4,heat?fire:silver);
   line(x+1,top-6,x,top-4,heat?fire:silver);
   box(x-5,top-2,11,1,heat?fire:silver);
@@ -454,6 +556,8 @@ function shifter(s) {
   poly("#544354",baseX-7,452,neckX-7,y+14,neckX+6,y+14,baseX+6,452);
   line(baseX-5,452,neckX-5,y+14,"#d4ad9c",2);
   line(baseX,452,neckX,y+14,"#201a27",4);
+  line(baseX-3,452,neckX-3,y+14,"#94768a",2);
+  line(baseX+5,452,neckX+5,y+14,"#826572");
   // A rounded leather grip seen from above and to its right. The small
   // shift diagram is stamped into the sloping top, above the stitched seam.
   ctx.save();ctx.translate(x,y);ctx.transform(1.16+.055*v,0,slope,1.13+.055*v,0,0);
@@ -462,7 +566,10 @@ function shifter(s) {
   poly("#322638",-17,-3,18,-7,19,4,15,11,10,20,-9,20,-16,9);
   poly("#1c1828",-17,0,-11,4,7,7,15,4,8,20,-8,20,-15,9);
   line(-12,8,-8,17,"#463144",2);line(16,4,11,15,"#775563");
-  for(let i=0;i<5;i++)box(11-i,8+i*2,2,1,"#ad7969");
+  for(let i=0;i<5;i++){
+    box(11-i,8+i*2,2,1,"#ad7969");box(i-13,7+i*2,2,1,"#80566a");
+    line(-7,7+i,-3,9+i,"#36263865");
+  }
   oval(0,20,11,3,ink);oval(0,19,10,2,"#9d7c7c");oval(0,18,10,2,"#241d30");
   ctx.transform(1,-.09,-.05,1+.045*v,-1,-6);
   oval(0,1,20,12,"#221928");
@@ -471,6 +578,8 @@ function shifter(s) {
   oval(0,1,18,10,"#564354");
   oval(0,0,16,9,ink);oval(0,-1,15,8,"#261f31");
   line(-14,-6,-7,-9,"#ffe2ba");line(-6,-9,4,-10,"#e3ab95");
+  poly("#f5ceb82a",-17,-2,-11,-7,-6,-8,-11,6,-15,3);
+  line(10,9,15,6,"#cd8f7a");line(14,-7,16,-5,"#ebb286");
   // The diagram uses individual pixel strokes to stay legible at native size.
   ctx.restore();
   ctx.save();ctx.translate(x-1-Math.round(slope*6),y-7);
@@ -505,6 +614,17 @@ function wheel() {
   ctx.globalCompositeOperation="destination-out";
   disc(0,0,107,ink);
   ctx.globalCompositeOperation="source-over";
+  // Burnished leather on the shoulders, with closely spaced pores in the
+  // grain. These samples belong to the wheel, so they rotate with the rim.
+  for(let i=0;i<1950;i++){
+    const a=tau*hash(i+117),r=111+hash(i*47)*12;
+    const x=Math.cos(a)*r, y=Math.sin(a)*r;
+    box(x,y,i%7?1:2,1,i%4?"#0a092126":"#e1a3952d");
+  }
+  for(const angle of [-2.39,-.67])for(let i=0;i<115;i++){
+    const a=angle+i*.003-.17,r=119+hash(327*i)*4;
+    box(r*Math.cos(a),r*Math.sin(a),1,1,i%4?"#e9a38734":"#ffe7bf4f");
+  }
   // Perforated leather grips. Speckles turn with the rim.
   for(let i=0;i<384;i++) {
     const a=i*tau/384;
@@ -544,10 +664,29 @@ function wheel() {
     poly("#a58886",29,-17,90,-28,86,-6,40,4);
     poly("#655364",29,-14,88,-24,85,-7,40,1);
     poly("#514255",38,-10,88,-17,85,-6,40,2);
+    line(42,-17,84,-25,"#d4b6a0");
+    line(46,-14,80,-20,"#836e77");
+    for(let i=0;i<15;i++){
+      const x=49+hash(i*11)*24,y=-11-(x-49)*.2+hash(59*i)*6;
+      line(x,y,x+hash(i)*6,y-1,i%2?"#b4978926":"#3027393d");
+    }
+    poly("#110f1e",46,-12,80,-19,77,-8,46,-3);
     poly(rubber,47,-12,79,-18,76,-9,47,-4);
+    line(49,-10,77,-16,"#48364b");
+    line(50,-8,76,-13,"#302537");
+    for(let k=0;k<4;k++)line(67+k*2,-13-k*.4,67+k*2,-10-k*.4,"#45374b");
+    for(let i=0;i<90;i++){
+      const x=93+hash(i*461)*11,y=hash(i*95)*25-26;
+      box(x,y,1,1,i%3?"#06061159":"#90647243");
+    }
     line(48,-4,76,-9,"#957888");
     disc(85,-18,3,ink);disc(85,-19,2,"#92868b");box(84,-19,3,1,navy);
     line(97,-46,91,-29,mauve);
+    for(let j=0;j<9;j++){
+      const x=91+j*.78,y=-27-j*2.1;
+      line(x,y,x+1,y+1,"#39293b");
+      box(x+1,y,1,1,j%3?"#875357":"#b57060");
+    }
     line(102,-51,97,-45,mauve);
     ctx.restore();
   }
@@ -560,6 +699,13 @@ function wheel() {
   poly("#443346",-45,-13,-39,-24,-24,-28,24,-28,39,-24,45,-13,44,3,24,28,-24,28,-44,3);
   poly("#2c2437",-44,-9,-39,-20,-24,-25,24,-25,40,-20,44,-9,42,4,20,30,-20,30,-42,4);
   poly("#221d2c",-41,2,-25,4,-15,14,15,14,25,4,41,2,20,29,-20,29);
+  line(-24,-28,23,-28,"#896872");
+  line(-27,-27,-40,-21,"#644b5d");line(25,-27,37,-23,"#534058");
+  poly("#d58c7420",-39,-21,-24,-27,18,-27,8,-22,-25,-21,-43,-14);
+  for(let j=0;j<410;j++) {
+    const x=hash(j*367)*78-39,y=hash(j*53)*45-23;
+    if(Math.abs(x)+Math.max(0,y)*.9<43)box(x,y,1,1,j%2?"#09081b28":"#d99f9221");
+  }
   for(let j=0;j<40;j++) {
     const xx=34*Math.sin(j*123.7), yy=-22+Math.abs(38*Math.cos(j*3.42));
     box(xx,yy,1,1,j%2?"#3d2e41":"#251e30");
@@ -579,21 +725,26 @@ function wheel() {
   poly(silver,-11,-2,-4,-10,2,-4,6,-7,12,-2);
   poly("#5e5164",-8,-2,-4,-7,0,-2);
   box(-8,-15,15,1,"#ffe0b6");
-  label("SRS AIRBAG",0,18,"#655365",1,true);
+  line(-14,-11,-9,-14,"#f9cca6");line(10,1,15,-3,"#997079");
+  box(-6,4,11,1,"#805f6a");box(4,-9,2,1,"#fff5af");
+  label("SRS AIRBAG",0,18,"#161325",1,true);
+  label("SRS AIRBAG",0,17,"#725d69",1,true);
 }
 
-function wipers(t) {
-  for(const [x,reach] of [[462,331],[793,344]]) {
-    const a=.035+t*1.18, ux=-Math.cos(a),uy=-Math.sin(a);
-    const tx=x+ux*reach,ty=222+uy*reach*.82;
-    const bx=x+ux*reach*.24,by=222+uy*reach*.24*.82;
-    const cx=x+ux*reach*.58,cy=222+uy*reach*.58*.82;
-    line(tx,ty,bx,by,ink,3);line(tx,ty,bx,by,"#615568");
-    line(cx,cy,x,224,"#1a1827",4);line(cx,cy+1,x,225,"#463647");
-    box(cx-5,cy-1,11,6,ink);box(cx-4,cy-1,8,2,"#5f5567");
+function wipers(s) {
+  for(const {tip,foot,joint,pivot} of bladePositions(s.wiper)) {
+    const [x,y]=joint;
+    const [u,v]=pivot;
+    // A narrow rubber blade and raised, kinked arm meet at one moving pivot.
+    const jx=x+(u-x)*.63, jy=y+(v-y)*.63+4;
+    line(...tip,...foot,ink,3);
+    line(...tip,...foot,s.inside||s.night>.6?"#443854":"#8a7281");
+    line(u,v,jx,jy,ink,5);line(x,y,jx,jy,ink,4);
+    line(u,v,jx,jy,"#59495e",2);line(x,y,jx,jy,"#4c4056");
+    box(x-4,y-1,10,5,ink);box(x-3,y-1,7,2,"#64566d");
+    box(x,y,2,2,"#897786");
   }
 }
-
 // The glass and housing follow the angled mount. The reflected landscape is
 // clipped inside the bevel, with the horizon independent of the frame's tilt.
 function mirrorContour(inset,offset=0) {
@@ -625,13 +776,14 @@ function rearHousing() {
   poly(ink,340,66,360,64,357,72,339,74);
   line(341,68,356,67,"#776771",2);
 }
-function mirror(s) {
-  ctx.drawImage(layers.rear,0,0);
+const rearGlass={dir:0,x:133,y:0,w:140,h:56,horizon:26,focus:88,vp:199};
+function mirror(s,scene) {
+  painted(layers.rear,0,0,cabinShade(s)*.29);
   ctx.save();
   ctx.clip(layers.glass);
   ctx.translate(95+mirrorOffset,7);ctx.scale(1.28,1.24);
   const y=13;
-  reflect(ctx,s,{dir:0,x:133,y:0,w:140,h:56,horizon:26,focus:88,vp:199});
+  reflect(ctx,s,rearGlass,scene);
   // Rear window surround, parcel shelf, two headrests and defroster lines.
   poly("#171524",135,0,275,0,275,8,233,9,206,10,169,14,135,20);
   poly(ink,132,0,159,8,148,38,182,42,237,39,263,37,238,7,272,5,272,58,132,58);
@@ -702,7 +854,7 @@ function pendant(s) {
   }
   disc(x,y,3,ink);disc(x,y-1,2,gold);
   ctx.save();ctx.translate(Math.round(u),Math.round(v));ctx.rotate(-s.swing);ctx.scale(1.18,1.18);
-  ctx.drawImage(layers.charms[s.charm],-24,-24);
+  painted(layers.charms[s.charm],-24,-24,cabinShade(s)*.32);
   ctx.restore();
 }
 
@@ -712,12 +864,79 @@ function makeLayer(w,h,paint) {
   ctx=canvas.getContext("2d");paint();
   return canvas;
 }
-let layers;
-export function drawCockpit(context,s) {
+// A masked shadow preserves the cutouts in the wheel and decorations.
+// Reuse these small bitmaps when the cabin moves into and out of shade.
+const shadows=new WeakMap();
+function painted(image,x,y,dark) {
+  ctx.drawImage(image,x,y);
+  if(!dark)return;
+  shadow(image,x,y,dark);
+}
+function shadow(image,x,y,dark){
+  let mask=shadows.get(image);
+  if(!mask) {
+    const target=ctx;
+    mask=makeLayer(image.width,image.height,()=>{
+      ctx.drawImage(image,0,0);ctx.globalCompositeOperation="source-in";
+      box(0,0,image.width,image.height,"#07081c");
+    });
+    ctx=target;
+    shadows.set(image,mask);
+  }
+  ctx.globalAlpha=dark;ctx.drawImage(mask,x,y);ctx.globalAlpha=1;
+}
+
+// The lower return is close enough to catch light from the deck. Keep
+// the tread and pile in the footwell very dark, even with daylight outside.
+function footwell(){
+  poly("#181523",15,449,95,407,286,407,262,449);
+  poly("#0e0e1b",21,449,98,409,282,409,257,449);
+  line(19,448,98,408,"#292134");
+  for(let i=0;i<10;i++) {
+    const x=108+i*17;
+    line(x,413,x+(x-642)*.129,450,"#191728",2);
+    line(x,415,x+(x-642)*.129,452,"#131221");
+  }
+  for(let i=0;i<390;i++){
+    const x=80+hash(343*i)*175,y=413+hash(523*i)*37;
+    box(x,y,1,1,i%3?"#08091266":"#9a70851c");
+  }
+  // Rubber mat in the recessed cubby beneath the ashtray.
+  poly("#151422",312,430,336,403,461,403,456,430);
+  for(let i=0;i<6;i++)line(335-i*3,406+i*4,459-i,406+i*4,"#242032");
+  line(337,401,462,401,"#090916",2);
+  line(310,434,454,434,"#534155");
+  line(311,435,458,435,"#231c2d");
+  box(346,378,92,1,"#5a4452");
+  box(396,373,16,1,"#d5b19a");
+}
+
+function cabinLight(s) {
+  const dark=cabinShade(s), sun=(1-s.night)*(1-s.shadeTunnel)*(1-s.rain*.8);
+  const yaw=Math.round((s.yaw||0)*70),warm=s.dusk*sun;
+  light(ctx,209+yaw,274,178,51,"#ffab6c",warm*.115);
+  light(ctx,145+yaw,301,86,10,"#ffd199",warm*.13+.022*sun);
+  light(ctx,815+yaw,287,89,56,"#f2ac93",warm*.076);
+  light(ctx,407,320,115,69,"#7bcde5",s.radioOn?.023+.037*dark:0);
+  light(ctx,462,339,29,23,"#ff642e",s.lighter*.18);
+  light(ctx,640,333,141,56,"#ff783a",s.lights?dark*.068:0);
+  if(s.shadeTunnel>.01&&!s.reducedMotion) {
+    // A soft band travels along the dash as a lamp passes overhead.
+    const phase=wrap((s.distance-1.5)/12,1);
+    const strength=Math.sin(phase*Math.PI)**2*s.shadeTunnel;
+    light(ctx,525+phase*90,232+55*phase,355,69,"#ffb16f",strength*.062);
+    light(ctx,886+phase*68,255+phase*82,127,94,"#ffbd7c",strength*.072);
+  }
+}
+
+const scaleX=1.26, scaleY=1.285, wheelTravel=2.35;
+let layers,wheelMask;
+export function drawCockpit(context,s,shapes) {
   if(!layers) layers={
     rear:makeLayer(448,80,rearHousing),
     glass:new Path2D("M"+mirrorContour(6).join(" ")+"Z"),
     hood:makeLayer(640,360,binnacle),
+    floor:makeLayer(475,450,footwell),
     stack:makeLayer(252,360,centerStack),
     controls:document.createElement("canvas"),
     lit:makeLayer(640,360,()=>scales(true)),
@@ -727,34 +946,41 @@ export function drawCockpit(context,s) {
   };
   ctx=context;
   ctx.save();ctx.imageSmoothingEnabled=false;
-  wipers(s.wiper);
-  drawSides(ctx,s);
+  const scene=rearScene(s,shapes);
+  wipers(s);
+  drawSides(ctx,s,scene);
   drawBody(ctx,s);
+  painted(layers.floor,0,0,cabinShade(s)*.5);
   if(layers.controls.width!==252){layers.controls.width=252;layers.controls.height=360;}
   ctx=layers.controls.getContext("2d",{willReadFrequently:true});
   ctx.clearRect(0,0,252,360);ctx.drawImage(layers.stack,0,0);
   ctx.save();ctx.globalCompositeOperation="source-atop";
-  ctx.globalAlpha=s.inside?.47:s.night*.32;
+  ctx.globalAlpha=cabinShade(s)*.47;
   box(0,204,252,156,"#050825");ctx.restore();
-  stereo(s);lighter(s.lighter,s.spark>0);accessories(s);
+  lighter(s.lighter,s.spark>0);accessories(s);
   const drift=s.steer*4;
   poly("#e7ffd51d",104+drift,282,123+drift,258,144+drift,258,125+drift,282);
   ctx=context;
   consoleFace.paint(ctx,layers.controls,42,204,210,156);
+  stereo(s);
   // The cluster is recessed behind the steering column. Its needles never
   // rotate with the wheel. The rim and nearer shifter overlap the trim.
   ctx.save();ctx.translate(211,39);
-  ctx.drawImage(layers.hood,0,0);instruments(s);
+  painted(layers.hood,0,0,cabinShade(s)*.39);instruments(s);
   ctx.restore();
   ctx.save();ctx.translate(232,40);
   ignition(s);
   ctx.restore();
   ctx.save();ctx.translate(211,40);stalks(s);ctx.restore();
+  ctx.save();ctx.translate(rimPosition.x+4,rimPosition.y+8);
+  ctx.scale(scaleX,scaleY);ctx.rotate(s.steer*wheelTravel);
+  shadow(layers.wheel,-128,-128,.29-cabinShade(s)*.12);ctx.restore();
   ctx.save();ctx.translate(rimPosition.x,rimPosition.y+(s.horn?2:0));
-  ctx.scale(1.26,1.285);ctx.rotate(s.steer*2.35);
-  ctx.drawImage(layers.wheel,-128,-128);ctx.restore();
+  ctx.scale(scaleX,scaleY);ctx.rotate(s.steer*wheelTravel);
+  painted(layers.wheel,-128,-128,cabinShade(s)*.29);ctx.restore();
   shifter(s);
-  mirror(s);pendant(s);
+  cabinLight(s);
+  mirror(s,scene);pendant(s);
   ctx.restore();
 }
 const switches=[
@@ -766,23 +992,36 @@ const switches=[
   [139,313,183,358,"auto"],[183,312,238,359,"lighter"]
 ];
 export function hitTest(x,y,s) {
-  if(Math.abs(x-charmX-cord*Math.sin(s.swing))<=26 &&
-    Math.abs(y-charmY-cord*Math.cos(s.swing)-4)<=31)return "charm";
+  // Undo the exact pendant transform. The pointed hat, star and book
+  // tassel sweep beyond the box occupied by the resting shrine ribbon.
+  const sin=Math.sin(s.swing),cos=Math.cos(s.swing);
+  const dx=x-charmX,dy=y-charmY;
+  const cx=Math.abs(dx*cos-dy*sin)/1.18, cy=(dx*sin+dy*cos-cord)/1.18;
+  if(cx<=24&&cy>=-21&&cy<=(cx>14?16:34))return "charm";
   const [u,v]=rearFace.uv(x,y);
   if((u>=0&&u<=1&&v>=0&&v<=1)||(x>=332+mirrorOffset&&x<=366+mirrorOffset&&y>=58&&y<=78))return "mirror";
   const knob=stickPose(s);
   if(Math.hypot(x-knob.x,y-knob.y)<27||(y>=427&&Math.abs(x-knob.x)<18))return "shifter";
+  // Invert the rotation before testing the pad and spokes. A visible spoke
+  // owns the click even when the trip reset or ignition is directly behind it.
+  const angle=s.steer*wheelTravel, a=Math.cos(angle), b=Math.sin(angle);
+  const rx=(x-rimPosition.x)/scaleX, ry=(y-rimPosition.y-(s.horn?2:0))/scaleY;
+  const wx=rx*a+ry*b, wy=ry*a-rx*b;
+  if(wy>=-32&&wy<=37&&Math.abs(wx)<=Math.min(47,64+wy,51-wy*.89))return "horn";
+  const r=Math.hypot(wx,wy);
+  if(layers&&r<128) {
+    wheelMask??=layers.wheel.getContext("2d").getImageData(0,0,256,256).data;
+    const i=Math.floor(wx+128)+256*Math.floor(wy+128);
+    if(wheelMask[4*i+3]>=128)return "wheel";
+  } else if(r>=107&&r<=126)return "wheel";
   if(x>608&&x<631&&y>318&&y<341)return "trip";
-  const r=Math.hypot(x-rimPosition.x,(y-rimPosition.y)*.98);
-  if(r<55)return "horn";
   if(x>=790&&x<863&&y>357)return "ignition";
   if(x>=779&&x<831&&y>=311&&y<357)return "lights";
-  if(x>=480&&x<504&&y>=321&&y<=347)return "wiper";
-  if(r>=114&&r<=164)return "wheel";
+  if(x>=478&&x<504&&y>=317&&y<=349)return "wiper";
+  if(r>=104&&r<=130)return "wheel";
 
-  if(x>895&&y>=362)return "window";
-  if(x>867&&y>=306&&y<362)return "door";
-  if(x>928&&y>250&&y<306)return "lock";
+  const door=doorControl(x,y);
+  if(door)return door;
   const p=consolePoint(x,y);
   for(const [l,t,right,b,action] of switches)if(p.x>=l&&p.x<right&&p.y>=t&&p.y<b)return action;
   return inGlovebox(x,y) ? "world" : null;

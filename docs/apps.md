@@ -16,9 +16,15 @@ The site keeps three small Touhou-flavoured toys beside the academic pages: the 
 
 The modules in [assets/js/drive](../assets/js/drive/) draw a 1050 × 450 canvas. The road and A pillars share the camera in `cabin.js`. The centre stack uses the same projection for its art and pointer targets. The passenger side proportions were informed by a [right-hand-drive Toyota interior](https://rhdforsale.com/the-world-of-right-hand-drive-cars/) and [a driver's-eye view of a Skyline](https://www.youtube.com/watch?v=5igjrTAMzbY). All cabin and scenery graphics are drawn in code.
 
-Night Tape is synthesized locally. Selecting a live station opens a direct audio connection to that broadcaster. Edit the station list in `audio.js`. Pausing or switching stations closes the current connection. The odometer, charm choice and last eight photos are stored in the browser under `afterglow-drive-v1`.
+The atlas contains 17 locations and six suggested starts. **B** opens the travel journal and **P** takes a photo. The road runs indefinitely. A sight earns a stamp and a photo of it adds a star. Slower traffic can signal and move into a paved pullout when the whole manoeuvre fits. Wartime checkpoints stop the car for a three-second inspection. Cruise handles the stop and restart. Weather blends over nine seconds during travel and five seconds when selected manually. Wet pavement dries more slowly.
 
-Run `node tests/drive.cjs` for the gearbox, continuous road, conditions and traffic. Run `PREVIEW_URL=http://127.0.0.1:4100/ node tests/drive-browser.cjs` against the built site with Playwright and Chrome. The browser test blocks external requests, so live stations need a separate listening check.
+Buildings use perspective-correct sampling of separate street and end walls. The shore, signs, actors, railings, tunnel walls and cars share a projection. The rear views use the same road profile and traffic positions. The small textures and animation frames are generated in the browser.
+
+**R** toggles the stereo. Night Tape reuses the eight homepage recordings from `radio/catalog.js`. **I** opens the library, **,** and **.** change songs and **[** and **]** tune stations. Selecting a live station opens a direct audio connection to that broadcaster. Edit the station list in `audio.js`. If the connection fails, playback returns to the tape. Pausing releases the stream. **O** opens driving, sound and gamepad settings.
+
+The browser stores a parked position, trip meter, journal, settings and tape position under `afterglow-journey-v2`. The last eight photos use `afterglow-album-v2`. The loader also reads the original `afterglow-drive-v1` save.
+
+Run `node tests/drive.cjs`, `node tests/drive-traffic.cjs` and `node tests/drive-weather.cjs` for simulation checks. The `drive-render`, `drive-cabin` and `drive-audio` scripts in `tests/` use Playwright and Chrome with local fixtures. Run `drive-browser.cjs`, `drive-tour.cjs` and `drive-music.cjs` with `PREVIEW_URL` set to the built site's root, including the trailing slash. Live station availability requires a separate listening check.
 
 ## FM radio
 

@@ -1,3 +1,42 @@
+import {paintLandmarks} from "./landmark-art.js";
+
+export {vehicleWidth} from "./road.js";
+
+// Each phase owns a different, immutable canvas so the distance tint cache
+// remains valid. Reading the clock directly allows photo and mirror passes
+// to revisit an earlier instant without advancing any simulation state.
+const animations=new WeakMap();
+export function animateLandmarks(shapes,s) {
+  const tracks=animations.get(shapes);
+  if(!tracks)return;
+  const t=s.reducedMotion?0:Math.max(0,s.time||0);
+  for(const {name,frames,hz} of tracks) {
+    shapes[name]=frames[Math.floor(t*hz)%frames.length];
+  }
+}
+
+// The same traffic model is seen from the front in an oncoming lane, and
+// from the back when following it. Mirrors use the opposite sign.
+const vehicleViews = {
+  car: ["car", "carFront"],
+  taxi: ["taxi", "taxiFront"],
+  van: ["vanRear", "van"],
+  bike: ["bike", "bikeFront"],
+  convoy: ["convoy", "convoyFront"]
+};
+export function vehicleSprite(type, v) {
+  return vehicleViews[type][v < 0 ? 1 : 0];
+}
+// Relative coordinates keep the lights on their housings when switching
+// from the small mirror cutouts to the high-resolution traffic atlas.
+const sedanLights=[[14/62,25/42],[47/62,25/42]];
+export const vehicleLights = {
+  car:sedanLights, carFront:sedanLights, taxi:sedanLights, taxiFront:sedanLights,
+  van:[[.25,31/46],[.75,31/46]], vanRear:[[.25,36/46],[.75,36/46]],
+  bike:[[.5,35/48]], bikeFront:[[.5,25/48]],
+  convoy:[[.2,52/68],[54/70,52/68]], convoyFront:[[.2,50/68],[55/70,50/68]]
+};
+
 // Pixel cutouts for the roadside. All coordinates are native pixels, with the
 // ground at the bottom centre. Paint once and reuse at different distances.
 export function makeObjects() {
@@ -18,6 +57,12 @@ export function makeObjects() {
     canvas.height = height;
     objects[name] = canvas;
     c = canvas.getContext("2d");
+    return canvas;
+  }
+  function variant(name, base) {
+    const original = objects[base];
+    sprite(name,original.width,original.height);
+    c.drawImage(original,0,0);
   }
   function box(x, y, w, h, color) {
     c.fillStyle = color;
@@ -212,71 +257,6 @@ export function makeObjects() {
     box(x,y+4,w,1,lit?tan:night);
     box(x,y+h,w,1,sand);
   }
-  sprite("house",104,75);
-  line(77,0,77,19,ink);
-  for(let x=70;x<86;x+=4) line(x,2,x-2,6,shade);
-  box(67,4,20,1,shade);
-  box(13,25,77,47,ink);
-  box(15,28,73,43,wall);
-  box(73,26,15,45,tan);
-  box(14,27,75,4,tan);
-  roof(7,10,88,16);
-  for(const x of [19,37,55]) windowPane(x,31,15,12,x===37);
-  box(14,42,75,5,wood);
-  box(10,52,85,23,shade);
-  box(11,54,81,18,tan);
-  roof(2,43,98,10);
-  for(const x of [14,30,68]) windowPane(x,57,14,12,x!==14);
-  box(48,56,16,17,ink);
-  box(50,57,12,15,wood);
-  for(let x=51;x<63;x+=3) box(x,58,1,9,gold);
-  box(73,68,18,7,blue);
-  box(73,68,18,1,wall);
-  for (let x=74; x<90; x+=3) box(x,70,1,4,shade);
-  box(44,73,23,2,slate);
-
-  sprite("shrine",126,90);
-  box(16,36,94,45,wood);
-  box(20,39,86,39,night);
-  roof(2,9,121,28,true);
-  box(9,40,108,4,brick);
-  box(9,40,108,1,coral);
-  for(let x=10;x<115;x+=5) box(x,37,2,3,red);
-  for (const x of [16,36,85,105]) {
-    box(x,42,6,37,brick);
-    box(x,43,3,35,red);
-    box(x,47,1,29,coral);
-    box(x-1,75,8,4,ink);
-    box(x-1,74,8,1,gold);
-  }
-  for (const x of [23,91]) windowPane(x,49,12,19,true);
-  box(45,46,37,30,wood);
-  for(let x=46;x<82;x+=4) box(x,48,2,21,tan);
-  box(44,53,38,2,brick);
-  box(44,68,38,3,brick);
-  box(63,46,2,30,ink);
-  roof(29,35,68,11,true);
-  line(44,49,62,53,gold,2);
-  line(62,53,82,49,gold,2);
-  for(let i=0;i<5;i++) {
-    const x=48+i*7, y=55-Math.abs(2-i);
-    box(x,y,2,3,white);
-    box(x-1,y+3,2,3,cream);
-  }
-  box(9,79,109,7,ink);
-  for(let i=0;i<4;i++) {
-    box(37-i*3,78+i*3,54+i*6,3,blue);
-    box(37-i*3,78+i*3,54+i*6,1,sand);
-  }
-  for (const x of [11,115]) {
-    oval(x,54,6,9,"#ffd17834");
-    oval(x,54,4,7,red);
-    oval(x,54,3,6,gold);
-    for(let y=49;y<60;y+=3) box(x-3,y,7,1,coral);
-    box(x-2,46,5,2,ink);
-    box(x-2,61,5,2,ink);
-  }
-
   sprite("torii",88,76);
   for(const dir of [-1,1]) {
     const x = 41+dir*20;
@@ -306,70 +286,6 @@ export function makeObjects() {
     box(28+i*8,y,2,3,white);
     box(27+i*8,y+3,2,3,cream);
   }
-
-  sprite("tower",85,125);
-  box(12,6,69,119,night);
-  box(25,0,19,6,blue);
-  box(27,1,3,5,tan);
-  line(62,0,62,6,ink);
-  box(65,7,15,118,shade);
-  for(let floor=0;floor<8;floor++) {
-    const y=7+15*floor;
-    box(5,y,61,5,blue);
-    box(5,y,61,2,sand);
-    box(11,y+5,53,10,wood);
-    for (let j=0;j<3;j++) {
-      const x=13+17*j;
-      windowPane(x,y+6,12,8,rand(4)>1);
-      box(x+12,y+6,2,9,ink);
-      box(x+13,y+6,1,9,sand);
-    }
-    box(6,y+12,58,1,slate);
-    for(let x=6;x<63;x+=3) box(x,y+13,1,2,shade);
-    box(65,y,17,4,blue);
-    box(70,y+7,4,6,rand(3)?night:gold);
-    box(69,y+7,1,6,ink);
-  }
-
-  box(5,122,77,3,night);
-
-  sprite("shop",124,57);
-  box(9,11,109,46,night);
-  box(9,27,91,28,tan);
-  box(102,24,13,31,shade);
-  for(const x of [12,29,63,80]) {
-    windowPane(x,30,16,21,true);
-    for(let y=40; y<50; y+=5) {
-      for(let j=0;j<5;j++) box(x+1+3*j,y,2,3,[red,cream,glass,sand,coral][rand(5)]);
-      box(x+1,y+3,14,1,wood);
-    }
-    box(x+1,33,14,2,white);
-  }
-  box(46,29,16,27,shade);
-  for(const x of [47,54]) {
-    box(x,31,6,23,cream);
-    box(x,47,6,6,sand);
-    box(x,42,6,2,slate);
-    box(x+3,41,1,4,ink);
-  }
-  box(5,12,115,16,ink);
-  box(6,13,98,13,white);
-  box(104,13,15,13,tan);
-  box(6,13,98,3,"#27b6b3");
-  box(6,22,98,2,red);
-  box(6,25,98,1,gold);
-  box(37,15,34,9,"#156282");
-  // A tiny shop logo, two peaks behind a rising sun.
-  oval(55,19,3,3,coral);
-  poly(white,39,22,46,16,53,22,61,17,70,22);
-  box(12,5,86,7,slate);
-  box(12,5,86,1,wall);
-  for(let x=14;x<98;x+=4) box(x,6,1,6,blue);
-  box(95,30,7,26,red);
-  box(96,31,5,9,white);
-  box(96,41,4,2,gold);
-  box(6,55,114,2,slate);
-  box(8,53,92,2,sand);
 
   sprite("vending",31,48);
   box(1,1,29,46,ink);
@@ -554,6 +470,39 @@ export function makeObjects() {
   }
   sedan("car","#fff6d9","#c7bdd0","#817a9b");
   sedan("taxi",cream,"#ef9a37","#bc5737");
+  for (const name of ["car","taxi"]) {
+    const taxi = name === "taxi";
+    const paint = taxi ? "#ef9a37" : "#c7bdd0", dark = taxi ? "#bc5737" : "#817a9b";
+    variant(name+"Front",name);
+    // The hood, two sun visors and a driver replace the trunk and brake bar.
+    box(24,15,13,4,glass);
+    box(15,17,32,2,night);
+    box(29,9,5,2,night);
+    oval(21,14,3,3,ink);
+    line(16,17,30,15,ink);
+    line(32,17,44,15,ink);
+    box(5,21,52,15,dark);
+    poly(paint,13,18,48,18,56,23,6,23);
+    poly(taxi?gold:white,15,19,46,19,37,21,10,22);
+    box(6,22,50,1,taxi?cream:white);
+    box(5,23,52,6,ink);
+    for (const x of [7,42]) {
+      box(x,23,13,5,sand);
+      box(x,24,13,3,cream);
+      box(x===7?11:43,24,8,3,white);
+      box(x===7?6:53,24,3,4,gold);
+    }
+    for (const y of [23,25,27]) box(21,y,20,1,slate);
+    box(29,24,4,3,white);
+    box(5,29,52,3,paint);
+    box(6,29,45,1,taxi?gold:white);
+    box(10,32,42,3,night);
+    for (const x of [9,47]) box(x,32,6,2,cream);
+    box(23,30,16,6,ink);
+    box(24,30,14,5,taxi?"#28565b":white);
+    for(let x=25;x<37;x+=3) box(x,32,2,2,taxi?white:glass);
+    box(9,36,7,2,ink);
+  }
 
   sprite("van",56,46);
   oval(28,43,27,2,"#141426aa");
@@ -591,6 +540,38 @@ export function makeObjects() {
   box(22,35,12,5,gold);
   for(let x=23;x<33;x+=3) box(x,37,2,2,wood);
 
+  // A little flatbed, carrying produce crates tied down with canvas straps.
+  variant("vanRear","van");
+  box(8,6,40,34,"#acb2c6");
+  box(10,7,36,13,blue);
+  box(11,8,34,10,glass);
+  poly(reflection,12,8,40,8,11,13);
+  for (const x of [14,35]) box(x,14,7,5,night);
+  for (let x=11;x<46;x+=11) box(x,6,2,15,cream);
+  box(9,18,38,3,cream);
+  for (const x of [10,29]) {
+    box(x,16,17,9,wood);
+    box(x,17,16,7,sand);
+    box(x+5,18,6,2,wood);
+    box(x+1,16,15,1,gold);
+    line(x,22,x+16,22,tan);
+  }
+  box(7,23,42,18,ink);
+  box(8,24,40,10,"#acb2c6");
+  box(8,24,39,2,white);
+  box(12,27,32,4,slate);
+  box(13,28,30,3,"#ddd3d0");
+  for(const x of [9,39]) {
+    box(x,35,8,4,brick);
+    box(x+1,35,6,3,red);
+    box(x+2,35,4,1,pink);
+    box(x,25,3,4,blue);
+    box(x+1,25,1,3,white);
+  }
+  for(const x of [15,37]) box(x,32,4,3,blue);
+  box(22,35,12,5,gold);
+  for(let x=23;x<33;x+=3) box(x,37,2,2,wood);
+
   sprite("bike",28,48);
   box(10,30,8,18,ink);
   box(12,34,4,14,shade);
@@ -617,6 +598,26 @@ export function makeObjects() {
   oval(14,6,6,6,cream);
   box(9,4,10,2,red);
   box(10,9,9,2,slate);
+
+  variant("bikeFront","bike");
+  oval(14,7,6,4,ink);
+  box(10,5,9,3,glass);
+  line(10,6,15,5,reflection);
+  box(13,14,2,6,night);
+  box(5,29,19,14,ink);
+  for (const x of [7,19]) {
+    box(x,29,2,13,slate);
+    box(x,31,1,8,cream);
+    box(x===7?4:20,25,4,3,gold);
+  }
+  oval(14,26,7,8,night);
+  oval(14,25,5,5,slate);
+  oval(14,25,4,4,cream);
+  oval(14,24,3,3,white);
+  oval(14,34,4,3,red);
+  box(12,32,4,1,pink);
+  box(11,35,6,8,ink);
+  box(12,36,2,9,shade);
 
   sprite("cone",22,25);
   box(0,22,22,3,ink);
@@ -836,38 +837,6 @@ export function makeObjects() {
       box(x+rand(9)+3,h+rand(2)+1,1,1,"#8c765f");
     }
   }
-  sprite("bunker",102,58);
-  // Broken hillside of earth over a stained concrete shell.
-  poly("#424657",1,58,13,25,22,13,77,13,94,37,101,58);
-  poly("#827066",8,58,17,31,75,31,86,58);
-  box(15,15,73,32,blue);
-  box(16,15,60,32,"#938479");
-  box(10,12,82,14,shade);
-  box(10,12,71,10,"#b19981");
-  box(10,12,70,2,"#d3af8d");
-  for(let j=0;j<105;j++) {
-    const x=17+rand(57), y=15+rand(30);
-    box(x,y,1+rand(2),1+rand(3),rand(2)?"#645767":"#b7a38a");
-  }
-  box(19,24,53,11,night);
-  box(21,27,49,7,"#191a2a");
-  box(18,35,56,2,sand);
-  box(47,24,4,11,blue);
-  box(79,28,7,23,ink);
-  box(72,2,1,12,shade);
-  box(69,4,7,1,ink);
-  for(let i=0;i<22;i++) {
-    const x=16+rand(70), y=9+rand(3);
-    oval(x,y,5,3,rand(2)?"#53554a":"#6d6d52");
-    box(x-3,y-2,5,1,"#968151");
-  }
-  c.drawImage(objects.sandbags,3,38,54,20);
-  c.drawImage(objects.sandbags,63,46,39,12);
-  box(58,39,4,18,wood);
-  box(49,38,23,10,ink);
-  box(50,39,21,8,"#d3b066");
-  for(let x=50;x<68;x+=6) line(x,45,x+3,39,shade,2);
-
   sprite("ruin",98,91);
   for(const [x,y] of [[13,9],[23,1],[28,14],[62,28],[84,18]]) {
     line(x,46,x,y,ink);
@@ -957,5 +926,43 @@ export function makeObjects() {
   box(29,50,12,5,wall);
   for(let x=30;x<40;x+=3) box(x,52,2,2,green);
   box(7,56,56,2,green);
+
+  variant("convoyFront","convoy");
+  box(8,8,54,49,green);
+  box(10,8,50,3,khaki);
+  box(10,11,50,22,olive);
+  box(9,12,52,20,night);
+  for(const x of [11,36]) {
+    box(x,14,23,15,glass);
+    poly(reflection,x,14,x+22,14,x+22,17,x,24);
+    poly("#dbb4ae",x,14,x+15,14,x,18);
+    line(x+1,28,x+18,24,ink);
+    box(x+5,9,4,1,gold);
+  }
+  oval(21,22,4,4,night);
+  box(14,26,14,4,night);
+  box(8,32,54,3,canvas);
+  box(9,32,45,1,khaki);
+  box(10,35,50,7,olive);
+  box(18,37,34,19,green);
+  box(20,38,30,17,night);
+  for(let x=21;x<49;x+=4) box(x,39,2,15,olive);
+  for(const x of [8,49]) {
+    box(x,43,13,12,ink);
+    box(x,43,13,2,canvas);
+    box(x+1,45,11,9,green);
+    oval(x+6,50,4,4,shade);
+    oval(x+6,50,3,3,cream);
+    box(x+4,48,4,2,white);
+    box(x+3,39,6,2,gold);
+  }
+  box(6,55,58,5,green);
+  box(6,55,58,2,olive);
+  box(28,54,14,6,night);
+  for(let x=30;x<41;x+=3) box(x,56,2,2,white);
+  const tracks=paintLandmarks({sprite,box,line,poly,oval,roof,windowPane,rand},
+    {ink,shade,blue,slate,night,gold,cream,white,brick,red,coral,wood,sand,tan,wall,pink,glass,reflection});
+  animations.set(objects,tracks);
+  for(const {name,frames} of tracks) objects[name]=frames[0];
   return objects;
 }

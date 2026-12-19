@@ -1,3 +1,5 @@
+import { NightTape } from "./tape.js";
+
 // One direct, listener-initiated connection to a station. Nothing is proxied or cached.
 // Public players: stream.gensokyoradio.net, github.com/LISTEN-moe/documentation,
 // and the HD playlist at www.animeradio.de/streams/hd.m3u.
@@ -9,11 +11,33 @@ const stations = [
 ];
 
 const unit = n => Math.max(0, Math.min(1, n));
-const pitch = midi => 440 * 2 ** ((midi - 69) / 12);
+
+// A steady engine and stationary controls need no fresh automation events.
+const targets = new WeakMap();
+function smooth(param, value, now, seconds) {
+  const old = targets.get(param);
+  if (seconds && (old === value || (value && Math.abs(old - value) < Math.abs(value) * 0.0005))) return;
+  targets.set(param, value);
+  if (!seconds) {
+    // While suspended, apply menu settings before the first resumed sample.
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(value, now);
+    return;
+  }
+  param.setTargetAtTime(value, now, seconds);
+}
 
 function gain(bus, level = 0) {
   const node = bus.context.createGain();
   node.gain.value = level;
+  node.connect(bus);
+  return node;
+}
+
+function pan(bus, position) {
+  const node = bus.context.createStereoPanner?.();
+  if (!node) return bus;
+  node.pan.value = position;
   node.connect(bus);
   return node;
 }
@@ -66,58 +90,28 @@ function hiss(bus, buffer, at, hz, duration, level) {
   n.stop(at + duration);
 }
 
-// Night Tape: an original, procedurally played cassette. The bass note, four
-// keyboard voices and a syncopated lead phrase are written in MIDI pitches.
-const verse = [
-  [41, 57, 60, 64, 67], [43, 55, 59, 62, 64],
-  [40, 55, 59, 62, 66], [45, 55, 59, 60, 64],
-  [38, 53, 57, 60, 64], [43, 53, 57, 59, 62],
-  [36, 52, 55, 59, 62], [36, 52, 55, 58, 62],
-];
-const bridge = [
-  [34, 53, 57, 60, 62], [33, 52, 55, 58, 61],
-  [38, 53, 57, 60, 64], [43, 53, 57, 59, 62],
-  [40, 55, 59, 62, 66], [45, 55, 59, 60, 64],
-  [38, 53, 57, 60, 64], [43, 53, 57, 59, 62],
-];
-const phrases = [
-  [76, 79, 81, 76, 72], [71, 74, 76, 71, 67],
-  [71, 74, 78, 79, 83], [81, 76, 72, 71, 69],
-  [69, 72, 76, 81, 79], [77, 74, 71, 69, 67],
-  [64, 67, 71, 74, 76], [79, 82, 79, 76, 72],
-];
+// A lane in each direction can be audible at once, even when overtaking.
+function trafficVoice(bus, buffer, offset) {
+  const side = pan(bus, 0);
+  const level = gain(side);
+  noise(level, buffer, "bandpass", 510).start(0, offset);
+  const motor = oscillator(gain(level, 0.19), "triangle", 120);
+  motor.start();
+  return { side, level, motor };
+}
 
-function tapeStep(bus, buffer, step, at) {
-  const bar = Math.floor(step / 16) % 32;
-  const i = step % 16;
-  const chord = (bar >= 16 && bar < 24 ? bridge : verse)[bar % 8];
-  if (i === 0 || i === 8 || i === 11 || (i === 14 && bar % 2)) {
-    tone(bus, at, "sine", 132, 0.27, 0.34, 34);
-  }
-  if (i === 4 || i === 12) {
-    hiss(bus, buffer, at, 2200, 0.22, 0.19);
-    tone(bus, at, "triangle", 202, 0.14, 0.1, 151);
-  }
-  if (!(i % 2) || (i === 13 && bar % 4 === 3)) {
-    hiss(bus, buffer, at, 7200, i === 14 ? 0.2 : 0.064, i % 4 ? 0.07 : 0.04);
-  }
-  if ([0, 3, 6, 8, 10, 14].includes(i)) {
-    const bass = chord[0] + (i === 6 || i === 10 ? 12 : i === 14 ? 7 : 0);
-    tone(bus, at, "triangle", pitch(bass), i === 0 ? 0.52 : 0.29, 0.22);
-  }
-  if (i === 0 || i === 6 || i === 10) {
-    for (let v = 1; v <= 4; v++) {
-      tone(bus, at + v * 0.008, "sine", pitch(chord[v]), i === 0 ? 1.48 : 0.74, 0.073);
-    }
-  }
-  const k = (bar % 2 ? [0, 2, 5, 9, 12] : [2, 5, 8, 10, 14]).indexOf(i);
-  if (k < 0 || (bar % 8 === 7 && k > 2)) return;
-  const note = (bar & 8) ? chord[[3, 4, 2, 3, 1][k]] + 12 :
-    bar < 16 ? phrases[bar % 8][k] : chord[[1, 3, 2, 4, 3][k]] + 12;
-  const freq = pitch(note);
-  tone(bus, at, "triangle", freq, k === 4 ? 0.82 : 0.56, 0.12);
-  tone(bus, at, "sine", freq * 2, 0.14, 0.031);
-  tone(bus, at + 0.39, "triangle", freq, 0.44, 0.032);
+function passBy(voice, car, s, exposure, now) {
+  const { side, level, motor } = voice;
+  if (!car) return smooth(level.gain, 0, now, 0.12);
+  const x = car.x - s.x, z = car.d - s.distance;
+  const range = Math.hypot(x, z, 2);
+  const closing = s.v - car.v;
+  const radial = closing * z / range;
+  const pitch = car.type === "van" ? 117 : 162;
+  smooth(motor.frequency, pitch / (1 - radial / 343), now, 0.036);
+  if (side.pan) smooth(side.pan, x / range, now, 0.04);
+  const approach = (0.054 + 0.38 * unit(Math.abs(closing) / 38)) / (1 + range * range / 78);
+  smooth(level.gain, approach * exposure, now, 0.045);
 }
 
 export class DriveAudio {
@@ -125,8 +119,35 @@ export class DriveAudio {
     this.notice = notice;
     this.stations = stations;
     this.on = this.paused = this.destroyed = this.fallback = false;
-    this.volume = 0.45;
-    this.index = this.step = 0;
+    this.levels = { master: 0.8, effects: 0.8, music: 0.5, muted: false };
+    this.index = 0;
+    this.tape = new NightTape(this.levels, message => {
+      this.on = false;
+      this.notice(message);
+    });
+  }
+
+  get mix() { return { ...this.levels }; }
+  get volume() { return this.levels.music; }
+  get trackInfo() { return this.tape.track; }
+  get track() { return this.trackInfo?.title || ""; }
+  get trackIndex() { return this.tape.index; }
+  get trackTime() { return this.tape.time; }
+
+  setMix(options = {}) {
+    for (const key of ["master", "music", "effects"]) {
+      if (Number.isFinite(options?.[key])) this.levels[key] = unit(options[key]);
+    }
+    if (typeof options?.muted === "boolean") this.levels.muted = options.muted;
+    if (this.ctx && !this.destroyed) {
+      const now = this.ctx.currentTime;
+      const fade = this.paused ? 0 : 0.012;
+      smooth(this.master.gain, this.levels.muted ? 0 : this.levels.master, now, fade);
+      smooth(this.effects.gain, this.levels.effects, now, fade);
+      smooth(this.music.gain, this.levels.music, now, fade);
+    }
+    this.tape.setLevel();
+    if (this.live) this.setLiveLevel();
   }
 
   get station() {
@@ -141,54 +162,66 @@ export class DriveAudio {
       try { this.ctx = new Context(); }
       catch { return; }
       const c = this.ctx;
-      this.master = gain(c.destination, 0.68);
+      this.master = gain(c.destination, this.levels.muted ? 0 : this.levels.master);
+      this.effects = gain(this.master, this.levels.effects);
+      this.music = gain(this.master, this.levels.music);
       this.buffer = c.createBuffer(1, c.sampleRate * 3, c.sampleRate);
       const samples = this.buffer.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
 
-      this.engine = gain(this.master);
-      this.intake = filter(this.engine, "lowpass", 310);
+      this.engine = gain(this.effects);
+      this.intake = filter(filter(this.engine, "highpass", 33), "lowpass", 310);
       // Crankshaft fundamental, with the strongest harmonic at twice crank speed.
       const wave = c.createPeriodicWave(new Float32Array(11),
         new Float32Array([0, 0.24, 1, 0.2, 0.72, 0.22, 0.5, 0.09, 0.36, 0.04, 0.17]));
       this.crank = oscillator(this.intake, wave, 14);
       this.crank.start();
-      noise(gain(this.intake, 0.34), this.buffer, "lowpass", 540).start();
-      this.wind = gain(this.master);
-      this.rain = gain(this.master);
+      noise(gain(this.intake, 0.42), this.buffer, "lowpass", 540).start();
+      this.reverse = gain(this.effects);
+      this.gearWhine = oscillator(this.reverse, "triangle", 100);
+      this.gearWhine.start();
+      this.wind = gain(this.effects);
+      this.rain = gain(this.effects);
+      this.roof = [pan(this.rain, -0.65), pan(this.rain, 0.65)];
+      this.nextDrop = 0;
       // The driver's open window adds a second, right-biased path for the
       // weather. Closing it restores the original, centered cabin mix.
-      const windowPan = c.createStereoPanner?.();
-      if (windowPan) {
-        windowPan.pan.value = 0.72;
-        windowPan.connect(this.master);
-      }
-      this.draft = gain(windowPan || this.master);
-      this.wind.connect(this.draft);
-      this.rain.connect(this.draft);
-      this.blower = gain(this.master);
+      const windowPan = pan(this.effects, 0.72);
+      this.draft = gain(windowPan);
+      noise(this.draft, this.buffer, "bandpass", 1420).start(0, 1.3);
+      this.glass = gain(windowPan);
+      this.windowMotor = oscillator(gain(this.glass, 0.27), "triangle", 155);
+      this.windowMotor.start();
+      noise(this.glass, this.buffer, "bandpass", 570).start(0, 2.7);
+      this.wiperPan = pan(this.effects, 0);
+      this.wiper = gain(this.wiperPan);
+      noise(this.wiper, this.buffer, "bandpass", 735).start(0, 1.8);
+      this.blower = gain(this.effects);
       noise(this.blower, this.buffer, "lowpass", 980).start(0, 0.67);
       this.fanMotor = oscillator(gain(this.blower, 0.12), "sine", 83);
       this.fanMotor.start();
-      this.gravel = gain(this.master);
+      this.gravel = gain(this.effects);
       noise(this.wind, this.buffer, "lowpass", 820).start(0, 1);
       noise(this.rain, this.buffer, "bandpass", 2600).start(0, 2);
       noise(this.gravel, this.buffer, "bandpass", 180).start();
-      this.horn = gain(this.master);
+      this.spray = gain(this.effects);
+      noise(this.spray, this.buffer, "bandpass", 1200).start(0, 0.4);
+      this.horn = gain(this.effects);
       for (const hz of [410, 510]) oscillator(this.horn, "triangle", hz).start();
-      // A short, muffled reflection off the tunnel walls. Leave the radio dry.
-      this.reflection = gain(this.master);
-      const delay = c.createDelay();
-      delay.delayTime.value = 0.094;
-      delay.connect(filter(this.reflection, "lowpass", 1300));
-      for (const bus of [this.engine, this.wind, this.horn]) bus.connect(delay);
-      this.pan = c.createStereoPanner?.();
-      this.pan?.connect(this.master);
-      this.traffic = gain(this.pan || this.master);
-      noise(this.traffic, this.buffer, "bandpass", 470).start(0, 1.5);
-      this.passBy = oscillator(gain(this.traffic, 0.21), "triangle", 120);
-      this.passBy.start();
-      this.distant = gain(this.master);
+      this.traffic = gain(this.effects, 1);
+      this.oncoming = trafficVoice(this.traffic, this.buffer, 1.5);
+      this.overtake = trafficVoice(this.traffic, this.buffer, 0.3);
+      // Staggered reflections from both tunnel walls. The radio and controls
+      // stay dry, and the later reflections lose more high frequencies.
+      this.reflection = gain(this.effects);
+      const send = c.createGain();
+      for (const bus of [this.engine, this.wind, this.horn, this.traffic]) bus.connect(send);
+      for (const [time, side, cutoff, level] of [[.047, -.65, 2400, .41], [.093, .64, 1500, .32], [.161, 0, 790, .2]]) {
+        const delay = c.createDelay(.2);
+        delay.delayTime.value = time;
+        send.connect(delay).connect(filter(gain(pan(this.reflection, side), level), "lowpass", cutoff));
+      }
+      this.distant = gain(this.effects);
       noise(this.distant, this.buffer, "lowpass", 143).start(0, 2.3);
       this.lastUpdate = -1;
     }
@@ -201,59 +234,97 @@ export class DriveAudio {
     if (now - this.lastUpdate < 0.02) return;
     this.lastUpdate = now;
     const speed = unit(Math.abs(s.speed) / 120);
-    const load = unit(s.throttle);
-    const rpm = Math.max(650, s.rpm);
-    // Ease back the sustained road sounds to let the little speakers through.
+    // Lift off during the shift instead of tracking the free-revving clutch.
+    const changing = s.shift > 0 && s.gear !== 0;
+    const load = changing ? 0 : unit(s.throttle);
+    if (!changing || !this.lastRpm) this.lastRpm = Math.max(650, s.rpm);
+    const rpm = this.lastRpm * (changing ? 0.91 : 1);
     const cabin = this.on ? 1 - 0.54 * unit(this.volume * 2) : 1;
     const jitter = Math.sin(31 * now) * 0.075 + Math.sin(13 * now) * 0.12;
-    this.crank.frequency.setTargetAtTime(rpm / 60 + jitter, now, 0.045);
-    this.intake.frequency.setTargetAtTime(220 + 470 * load + rpm * 0.06, now, 0.075);
-    this.engine.gain.setTargetAtTime(s.running ? (0.105 + load * 0.085) * cabin : 0, now, 0.06);
-    this.wind.gain.setTargetAtTime(0.22 * speed * cabin, now, 0.2);
-    this.draft.gain.setTargetAtTime(0.55 * unit(s.windowOpen || 0), now, 0.08);
-    const fan = unit((s.fan || 0) / 3);
-    this.blower.gain.setTargetAtTime((0.11 * fan + (s.ac ? 0.036 : 0)) * cabin, now, 0.28);
-    this.fanMotor.frequency.setTargetAtTime(83 + 79 * fan + (s.ac ? 9 : 0), now, 0.24);
-    this.gravel.gain.setTargetAtTime(s.offroad ? 1.45 * speed : 0, now, 0.05);
-    this.rain.gain.setTargetAtTime(s.inside ? 0 : 0.1 * unit(s.rain) * cabin, now, 0.35);
-    this.horn.gain.setTargetAtTime(s.horn ? 0.112 : 0, now, 0.012);
-    this.reflection.gain.setTargetAtTime(s.inside ? 0.52 : 0, now, 0.13);
+    smooth(this.crank.frequency, rpm / 60 + jitter, now, 0.045);
+    smooth(this.intake.frequency, 190 + 490 * load + rpm * 0.052, now, 0.075);
+    const motor = (changing ? 0.052 : 0.104 + load * 0.072) * cabin;
+    smooth(this.engine.gain, s.running ? motor : 0, now, 0.06);
+    smooth(this.gearWhine.frequency, 128 + speed * 1500, now, 0.045);
+    smooth(this.reverse.gain, s.gear === -1 ? 0.032 * unit(speed * 8) * cabin : 0, now, 0.06);
 
-    // The approaching car is higher in pitch than the same car receding.
-    let nearest = null, z = 38;
+    const open = unit(s.windowOpen || 0);
+    const tunnel = unit(s.shadeTunnel ?? Number(!!s.inside));
+    const rain = (1 - tunnel) * unit(s.rain);
+    const dust = (1 - tunnel) * unit(s.dust || 0);
+    const snow = (1 - tunnel) * unit(s.snow || 0);
+    const gust = 0.86 + 0.12 * Math.sin(2.2 * now) + 0.06 * Math.cos(3.6 * now);
+    const weather = speed * (1 - snow * 0.32) + dust * 0.48 + snow * 0.21;
+    smooth(this.wind.gain, 0.22 * weather * cabin * (0.8 + 0.2 * gust), now, 0.24);
+    smooth(this.draft.gain, open * (0.19 * weather * gust + 0.076 * rain) * cabin, now, 0.1);
+    smooth(this.rain.gain, 0.093 * rain * cabin, now, 0.28);
+    smooth(this.spray.gain, 0.18 * rain * speed * cabin, now, 0.48);
+    // Sparse drops tapping the roof stand out most clearly while parked.
+    if (rain > 0.12 && now >= this.nextDrop && !this.levels.muted && this.levels.effects) {
+      const side = this.roof[Math.random() < 0.5 ? 0 : 1];
+      const hz = 485 + Math.random() * 620;
+      const level = (0.14 + Math.random() * 0.22) * (1 - 0.58 * speed);
+      hiss(side, this.buffer, now, hz * 2.8, 0.082, level * 2);
+      tone(side, now, "sine", hz, 0.094, level, hz * 0.68);
+      this.nextDrop = now + (0.055 + Math.random() * 0.31) / rain;
+    }
+    const rolling = Math.abs((s.windowTarget ?? open) - open) > 0.001;
+    smooth(this.glass.gain, rolling ? 0.088 : 0, now, 0.034);
+    smooth(this.windowMotor.frequency, (s.windowTarget ? 163 : 138) + open * 18, now, 0.06);
+    if (this.rolling && !rolling) tone(this.effects, now, "sine", 104, 0.19, 0.09, 53);
+    this.rolling = rolling;
+
+    const fan = unit((s.fan || 0) / 3);
+    smooth(this.blower.gain, (0.11 * fan + (s.ac ? 0.036 : 0)) * cabin, now, 0.28);
+    smooth(this.fanMotor.frequency, 83 + 79 * fan + (s.ac ? 9 : 0), now, 0.24);
+    smooth(this.gravel.gain, s.offroad ? 0.88 * speed * gust : 0, now, 0.05);
+    smooth(this.horn.gain, s.horn ? 0.112 : 0, now, 0.012);
+    smooth(this.reflection.gain, tunnel, now, 0.096);
+
+    let approaching, passing, ahead = 42, beside = 32;
     for (const car of s.traffic || []) {
-      if (Math.abs(car.d - s.distance) < Math.abs(z)) {
-        z = car.d - s.distance;
-        nearest = car;
+      const z = Math.abs(car.d - s.distance);
+      if (car.v < 0 && z < ahead) {
+        ahead = z;
+        approaching = car;
+      } else if (car.v >= 0 && z < beside) {
+        beside = z;
+        passing = car;
       }
     }
-    let level = 0;
-    if (nearest) {
-      const closing = s.v - nearest.v;
-      const radial = closing * z / Math.hypot(z, 3);
-      this.passBy.frequency.setTargetAtTime(145 / (1 - radial / 343), now, 0.045);
-      this.pan?.pan.setTargetAtTime((nearest.x - s.x) / Math.hypot(nearest.x - s.x, z, 2), now, 0.04);
-      level = 0.42 * unit(Math.abs(closing) / 35) / (1 + z * z / 60);
-    }
-    this.traffic.gain.setTargetAtTime(level, now, 0.05);
+    const exposure = (1 + open * 0.42 + rain * 0.17) * (0.46 + cabin * 0.54);
+    passBy(this.oncoming, approaching, s, exposure, now);
+    passBy(this.overtake, passing, s, exposure, now);
+
     const signaling = !!(s.indicator || s.hazard);
     const blink = signaling && s.time % 1 < 0.55;
     if (signaling && blink !== this.blink) {
-      hiss(this.master, this.buffer, now, blink ? 1620 : 960, 0.055, 0.12);
+      hiss(this.effects, this.buffer, now, blink ? 1620 : 960, 0.055, 0.12);
     }
     this.blink = blink;
+    const sweep = Math.sin((s.wipe || 0) * Math.PI * 2);
+    smooth(this.wiper.gain, Math.abs(sweep) * (0.072 - rain * 0.026) * cabin, now, 0.05);
+    if (this.wiperPan.pan) smooth(this.wiperPan.pan, ((s.wiper || 0) - 0.5) * 0.74, now, 0.05);
     const returning = s.wipe >= 0.5;
     if (returning !== !!this.returning) {
-      hiss(this.master, this.buffer, now, returning ? 830 : 630, 0.32, 0.075);
-      tone(this.master, now, "sine", 155, 0.12, 0.028, 107);
+      hiss(this.wiperPan, this.buffer, now, returning ? 830 : 630, 0.21, 0.068 * cabin);
+      tone(this.wiperPan, now, "sine", returning ? 160 : 139, 0.13, 0.034 * cabin, 99);
     }
     this.returning = returning;
+
+    // Thunder follows the lightning in view.js, with a second, quieter roll.
+    const flash = Math.floor(s.time / 13);
+    if (s.storm > 0.3 && !s.inside && s.time % 13 < 0.47 && flash !== this.flash) {
+      this.flash = flash;
+      hiss(this.effects, this.buffer, now + 0.72, 125, 2.8, 0.65 * s.storm * cabin);
+      hiss(this.effects, this.buffer, now + 1.02, 81, 3.2, 0.42 * s.storm * cabin);
+    }
 
     // Keep the distant rumble behind the music. A single muted rising/falling
     // siren marks entry, with hysteresis so it won't repeat at the boundary.
     const war = unit(s.war || 0);
     const swell = 0.29 + 0.11 * Math.sin(now * 1.08) + 0.09 * Math.cos(now * 0.71);
-    this.distant.gain.setTargetAtTime(war * war * swell * cabin, now, 0.29);
+    smooth(this.distant.gain, war * war * swell * cabin, now, 0.29);
     if (war < 0.35) this.warned = false;
     if (war > 0.76 && !this.warned) {
       this.warned = true;
@@ -271,10 +342,10 @@ export class DriveAudio {
   }
 
   fx(name) {
-    if (!this.ctx || this.paused || this.destroyed) return;
+    if (!this.ctx || this.paused || this.destroyed || this.levels.muted || !this.levels.effects) return;
     const t = this.ctx.currentTime;
-    const tap = (delay, hz, dur, amp) => hiss(this.master, this.buffer, t + delay, hz, dur, amp);
-    const ping = (delay, hz, dur, amp, slide) => tone(this.master, t + delay, "sine", hz, dur, amp, slide);
+    const tap = (delay, hz, dur, amp) => hiss(this.effects, this.buffer, t + delay, hz, dur, amp);
+    const ping = (delay, hz, dur, amp, slide) => tone(this.effects, t + delay, "sine", hz, dur, amp, slide);
     switch (name) {
       case "start":
         for (let i = 0; i < 4; i++) {
@@ -283,9 +354,27 @@ export class DriveAudio {
         }
         ping(0.28, 128, 0.75, 0.16, 47);
         break;
+      case "stop":
+        tap(0, 1980, 0.06, 0.16); ping(0.032, 94, 0.47, 0.13, 32);
+        tap(0.17, 240, 0.24, 0.24);
+        break;
+      case "autoShift":
+        tap(0.06, 380, 0.23, 0.15); ping(0.098, 134, 0.18, 0.058, 71);
+        break;
       case "shift":
-        tap(0, 790, 0.09, 0.3); tap(0.075, 416, 0.18, 0.47);
-        ping(0.074, 180, 0.13, 0.15, 84);
+        tap(0, 790, 0.09, 0.26); tap(0.075, 416, 0.18, 0.4);
+        ping(0.074, 180, 0.13, 0.136, 84);
+        break;
+      case "eject":
+        ping(0, 344, 0.54, 0.048, 458); tap(0, 1190, 0.62, 0.12);
+        tap(0.29, 1900, 0.116, 0.22); ping(0.3, 239, 0.14, 0.075, 149);
+        break;
+      case "window":
+        tap(0, 1190, 0.084, 0.24); ping(0, 370, 0.1, 0.064, 280);
+        break;
+      case "lock":
+        tap(0, 1050, 0.14, 0.28); ping(0.03, 238, 0.15, 0.1, 123);
+        tap(0.11, 480, 0.14, 0.37); ping(0.11, 132, 0.18, 0.124, 82);
         break;
       case "lighter":
         tap(0, 1500, 0.08, 0.24); ping(0.04, 420, 0.08, 0.065, 240);
@@ -312,40 +401,64 @@ export class DriveAudio {
   }
 
   toggleRadio() {
+    if (this.destroyed) return;
     this.on = !this.on;
     this.fx("click");
     this.playStation();
   }
 
   tune(delta) {
-    this.index = (this.index + Math.sign(delta) + stations.length) % stations.length;
+    if (this.destroyed || !Number.isFinite(delta)) return;
+    return this.selectStation((this.index + Math.sign(delta) + stations.length) % stations.length);
+  }
+
+  selectStation(index) {
+    if (this.destroyed || !Number.isInteger(index) || !stations[index]) return this.station;
+    this.index = index;
     this.on = true;
     this.fx("tune");
     this.playStation();
+    return this.station;
+  }
+
+  restoreTrack(index, time) {
+    if (this.destroyed || !this.tape.restore(index, time)) return;
+    if (!this.index || this.fallback) this.on = false;
+  }
+
+  selectTrack(index) {
+    if (this.destroyed || !this.tape.restore(index)) return this.track;
+    this.index = 0;
+    this.on = true;
+    this.playStation();
+    return this.track;
+  }
+
+  nextTrack(delta = 1) {
+    const count = this.tape.tracks.length;
+    if (!count || !Number.isFinite(delta)) return this.track;
+    return this.selectTrack((this.trackIndex + count + Math.sign(delta)) % count);
   }
 
   changeVolume(delta) {
-    this.volume = unit(Math.round((this.volume + delta) * 100) / 100);
-    if (this.tape) this.tape.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
-    if (this.live) this.setLiveLevel();
+    this.setMix({ music: Math.round((this.volume + delta) * 100) / 100 });
   }
 
   setLiveLevel() {
-    // Mobile Safari can reserve volume for device controls but supports mute.
-    this.live.muted = this.volume === 0;
-    this.live.volume = this.volume * 0.62;
+    // Mobile Safari reserves volume for device controls, but supports mute.
+    const volume = this.levels.master * this.volume * 0.72;
+    this.live.muted = this.levels.muted || !volume;
+    this.live.volume = volume;
   }
 
   stopStation() {
     clearTimeout(this.timeout);
-    clearInterval(this.timer);
-    if (this.tape) {
-      this.tape.disconnect();
-      this.tape = null;
-    }
+    this.timeout = null;
+    this.tape.stop(this.destroyed);
     if (this.live) {
       const player = this.live;
       this.live = null;
+      player.onwaiting = player.onplaying = player.onended = player.onerror = null;
       player.pause();
       player.removeAttribute("src");
       player.load();
@@ -353,25 +466,7 @@ export class DriveAudio {
   }
 
   playTape() {
-    if (!this.ctx) {
-      this.notice("Audio unavailable");
-      return;
-    }
-    const c = this.ctx;
-    const tape = this.tape = gain(this.master, this.volume);
-    const head = gain(tape, 1.45);
-    let next = c.currentTime + 0.03;
-    const tick = () => {
-      if (this.tape !== tape) return;
-      next = Math.max(next, c.currentTime);
-      while (next < c.currentTime + 0.14) {
-        tapeStep(head, this.buffer, this.step, next);
-        next += 60 / 112 / 4 + (this.step % 2 ? -0.009 : 0.009);
-        this.step = (this.step + 1) % 512;
-      }
-    };
-    tick();
-    this.timer = setInterval(tick, 60);
+    this.tape.start(this.music);
   }
 
   playStation() {
@@ -393,14 +488,15 @@ export class DriveAudio {
       this.notice(name + " offline · Night Tape");
     };
     const wait = () => {
-      if (this.live !== player) return;
-      clearTimeout(this.timeout);
+      if (this.live !== player || this.timeout) return;
       this.timeout = setTimeout(fail, 8000);
     };
     player.onended = player.onerror = fail;
     player.onwaiting = wait;
     player.onplaying = () => {
-      if (this.live === player) clearTimeout(this.timeout);
+      if (this.live !== player) return;
+      clearTimeout(this.timeout);
+      this.timeout = null;
     };
     this.setLiveLevel();
     player.src = url;
@@ -411,8 +507,12 @@ export class DriveAudio {
   pause() {
     if (this.paused || this.destroyed) return;
     this.paused = true;
+    // Save the local playhead and release any live or file request.
     this.stopStation();
-    if (this.ctx) this.ctx.suspend().catch(() => {});
+    if (this.ctx) {
+      smooth(this.horn.gain, 0, this.ctx.currentTime, 0.001);
+      this.ctx.suspend().catch(() => {});
+    }
   }
 
   resume() {
@@ -420,10 +520,14 @@ export class DriveAudio {
     const restart = this.paused;
     this.paused = false;
     this.unlock();
-    if (restart) this.playStation();
+    if (restart && this.on) {
+      if (this.fallback || !this.index) this.playTape();
+      else this.playStation();
+    }
   }
 
   destroy() {
+    if (this.destroyed) return;
     this.destroyed = true;
     this.on = false;
     this.stopStation();

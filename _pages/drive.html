@@ -18,7 +18,9 @@ permalink: /drive/
   <header>
     <h1><img width="24" height="24" src="{{ '/assets/games/afterglow.svg' | relative_url }}" alt=""> Afterglow Drive <span lang="ja">夕凪ドライブ</span></h1>
     <button data-do="world" title="Road atlas (G)">World</button>
+    <button data-do="journal" title="Travel journal (B)" aria-label="Travel journal"><svg viewBox="0 0 16 16" class="icon" aria-hidden="true"><path d="M3 1h11v14H3zM1 4h4v1H1zm0 4h4v1H1zm0 4h4v1H1z" fill="#edb188"/><path fill="#644155" d="M5 2h1v12H5zm2 2h6v5H7z"/><path fill="#fff2ca" d="M8 7h1V6h1V5h1v2h1v1H8z"/></svg><span class="wide">Journal</span></button>
     <button data-do="album" title="Saved snapshots">Album</button>
+    <button data-do="settings" aria-label="Settings" title="Sound and driving settings (O)"><svg viewBox="0 0 16 16" class="icon" aria-hidden="true"><path fill="currentColor" d="M1 3h14v1H1zm0 5h14v1H1zm0 5h14v1H1z"/><path stroke="currentColor" fill="#422f4e" d="M4 2h3v3H4zm5 5h3v3H9zm-6 5h3v3H3z"/></svg></button>
     <button data-do="help" aria-label="Controls and radio stations" title="Controls (?)">?</button>
     <button data-do="pause" title="Pause (Esc)" aria-label="Pause">Ⅱ</button>
     <button data-do="screen" title="Full screen (F)" aria-label="Full screen">⛶</button>
@@ -26,6 +28,7 @@ permalink: /drive/
   </header>
   <section id="screen" aria-label="Driving simulator">
     <canvas id="road" width="1050" height="450" tabindex="0" aria-label="Right-hand drive cockpit. Drive with WASD or arrow keys. Open the controls with the question mark button."></canvas>
+    <button id="in-car-menu" data-do="pause" aria-label="Open menu" title="Menu">Ⅱ</button>
     <button id="leave-screen" data-do="screen" aria-label="Exit full screen" title="Exit full screen (F)">⛶</button>
     <noscript>Enable JavaScript to drive.</noscript>
     <span id="hint" hidden></span>
@@ -55,23 +58,58 @@ permalink: /drive/
     <button data-do="shifter" id="shift"><kbd>Z</kbd><kbd>X</kbd> Shift</button>
     <button data-do="cruise"><kbd>C</kbd> Cruise</button>
     <button data-do="radio"><kbd>R</kbd> Radio</button>
-    <button data-do="next" title="Next station (])" aria-label="Next station">▶▶</button>
+    <button data-do="music" title="Tape and radio (I)" aria-label="Tape and live stations"><svg viewBox="0 0 20 14" class="icon" aria-hidden="true"><path fill="#e5b38e" d="M0 0h20v14H0z"/><path fill="#4b354e" d="M2 2h16v7H2zM4 11h12v3H4z"/><path fill="#ffdbb9" d="M4 4h3v3H4zm9 0h3v3h-3z"/><path fill="#e7887b" d="M8 5h4v2H8z"/></svg><span>Tape</span></button>
     <button data-do="photo"><kbd>P</kbd> Photo</button>
     <button data-do="help" id="controls">Controls</button>
   </nav>
   <dialog id="panel" aria-labelledby="panelTitle">
     <div class="bar"><h2 id="panelTitle"></h2><button data-do="close" aria-label="Close panel">×</button></div>
     <div class="body" id="world" hidden>
+      <div class="panel-heading"><h3>Scenic drives</h3><span>One stretch, then automatic cycles</span></div>
+      <div id="drives"></div>
+      <div class="panel-heading"><h3>Custom drive</h3><span id="road-length"></span></div>
       <div class="fields">
         <label>Road<select id="destination"></select></label>
         <label>Time of day<select id="skyMode"></select></label>
         <label>Season<select id="seasonMode"></select></label>
         <label>Weather<select id="weatherMode"></select></label>
         <label>World state<select id="warMode"></select></label>
+        <label>Traffic<select id="trafficMode"></select></label>
         <label>Steering<select id="assist"><option value="yes">Lane assist</option><option value="no">Free steering</option></select></label>
       </div>
       <p>Drive as long as you like. With Auto selected, the seasons, weather and world change along the way. At a fork, signal left for water or right for the mountains.</p>
       <button data-do="reset">Restore automatic cycles</button>
+      <button data-do="journal">Travel journal</button>
+    </div>
+    <div class="body" id="journal" hidden>
+      <div class="panel-heading"><h3>Roadside stamps</h3><span id="stamp-count"></span></div>
+      <div id="next-sight"></div>
+      <p>Spot a landmark to get its stamp. Take a photo while it’s in view to add a gold star. Pick a stamp below to visit that road.</p>
+      <div id="stamps"></div>
+      <div class="panel-actions"><button data-do="album">Photo album</button><button data-do="world">Road atlas</button></div>
+    </div>
+    <div class="body" id="music" hidden>
+      <div class="panel-heading"><h3>Night Tape</h3><span id="tape-total"></span></div>
+      <div id="tracklist" aria-label="Homepage playlist"></div>
+      <div class="panel-heading"><h3>Live stations</h3><span>Internet required</span></div>
+      <div id="streams" class="panel-actions"></div>
+      <p>Choose a song or station to play in the car. A lost stream switches back to your tape.</p>
+      <button data-do="settings">Sound settings</button>
+    </div>
+    <div class="body" id="settings" hidden>
+      <div class="panel-heading"><h3>Sound</h3><button id="mute" data-do="mute" aria-pressed="false">Mute</button></div>
+      <div id="mix">
+        <label>Master<input type="range" min="0" max="100" data-level="master"><output></output></label>
+        <label>Car &amp; world<input type="range" min="0" max="100" data-level="effects"><output></output></label>
+        <label>Stereo<input type="range" min="0" max="100" data-level="music"><output></output></label>
+      </div>
+      <div class="track"><div>Night Tape <span id="song"></span></div><button data-do="music">Choose music</button></div>
+      <div class="panel-heading"><h3>Driving</h3><span id="pad-state"></span></div>
+      <label class="toggle"><input type="checkbox" id="gamepad">Use standard gamepad</label>
+      <label class="toggle"><input type="checkbox" id="reducedMotion">Reduce camera shake and flashes</label>
+      <label class="toggle"><input type="checkbox" id="postcards">Show landmark and photo cues</label>
+      <p id="storage"></p>
+      <button data-do="help">Controls</button> <button data-do="world">Road atlas</button>
     </div>
     <div class="body" id="album" hidden></div>
     <div class="body" id="help" hidden>
@@ -85,22 +123,36 @@ permalink: /drive/
         <dt>Space · T</dt><dd>Honk · Swap the hanging charm</dd>
         <dt>L · V · J</dt><dd>Headlights · Wipers · 12V lighter</dd>
         <dt>R · [ ] · − +</dt><dd>Radio · Seek stations · Volume</dd>
+        <dt>B · G · O</dt><dd>Journal · Road atlas · Settings</dd>
+        <dt>I · , . · U</dt><dd>Music library · Previous or next song · Mute</dd>
         <dt>P · F · Esc</dt><dd>Take a photo · Full screen · Pause</dd>
       </dl>
-      <p>Tap the shifter to pick a gear, or drag it through the H pattern. Move through neutral to change columns. The clutch works automatically. Brake to cancel cruise.</p>
+      <p>Tap the shifter to pick a gear, or drag it through the H pattern. Move through neutral to change columns. The clutch works automatically. Brake to cancel cruise. A slower driver may signal left and pull into a marked bay. Sound the horn once to request a pass. On narrow roads, stay behind.</p>
+      <p>In wartime, slow down at checkpoints and stop at the white line. Wait for the arm to rise and the light to turn green. Cruise control handles the stop and restart.</p>
       <p>Try the CD eject button, fan, door switches and lighter. Turn on the fan or A/C to clear condensation. In portrait mode, rotate your phone to see both side windows.</p>
+      <h3>Gamepad</h3>
+      <p>Use the left stick to steer, RT to accelerate and LT to brake. Tap LB or RB to shift, A to cruise, B to sound the horn, X for radio, Y for a photo and Start to pause or resume. Use the D-pad for forks and stations.</p>
       <h3>Car stereo</h3>
-      <p>Night Tape plays locally. Choosing a live station connects your browser to its broadcaster. A lost signal brings back the tape.</p>
+      <p>Night Tape shares the homepage playlist. Press I to choose a recording or K to skip. Choosing a live station connects your browser to its broadcaster. A lost signal brings back the tape.</p>
       <div id="stations"></div>
     </div>
     <div class="body" id="pause" hidden>
       <p id="pauseSummary"></p>
-      <button data-do="world">Change scenery</button>
-      <button data-do="help">Controls</button>
+      <div class="panel-actions">
+        <button data-do="resumeCruise" id="pause-cruise">Start cruise</button>
+        <button data-do="resumePhoto">Take photo</button>
+        <button data-do="music">Car stereo</button>
+        <button data-do="world">Change scenery</button>
+        <button data-do="journal">Journal</button>
+        <button data-do="album">Album</button>
+        <button data-do="settings">Settings</button>
+        <button data-do="help">Controls</button>
+      </div>
     </div>
     <footer><button id="resume" data-do="close">Back to the car</button></footer>
   </dialog>
 </main>
+<script src="{{ '/assets/js/radio/catalog.js' | relative_url }}" data-audio-base="{{ '/assets/music/radio/' | relative_url }}"></script>
 <script type="module" src="{{ '/assets/js/drive/main.js' | relative_url }}"></script>
 </body>
 </html>

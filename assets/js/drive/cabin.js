@@ -10,6 +10,11 @@ export const lens={x:642,y:130,f:552};
 export const carCenter=-.425;
 export const wheel={x:lens.x,y:386,r:153};
 export const project=([x,y,z])=>[lens.x+x*lens.f/z,lens.y+y*lens.f/z];
+export function pillarPoint(side,top,t) {
+  const x=carCenter+side*((top ? .744 : .781)+t*.043);
+  return project([x,(top ? -.23 : .218)+.012*t,(top ? .796 : 1.273)-t*.044]);
+}
+
 const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
 const dot=([a,b,c],[x,y,z])=>a*x+b*y+c*z;
 
@@ -231,9 +236,15 @@ function shell(){
   return {plate,shade};
 }
 let parts;
+// Daylight leaks into the ends of the tunnel. Apply the same exposure
+// curve to the door, steering column, console, mirror case and fascia.
+export function cabinShade(s) {
+  const tunnel=s.shadeTunnel??Number(s.inside);
+  return .70*s.night*(1-tunnel)+tunnel;
+}
 export function drawBody(c,s){
   parts??=shell();
   c.drawImage(parts.plate,-viewport.inset,0);
-  c.globalAlpha=s.inside?.53:s.night*.36;
+  c.globalAlpha=cabinShade(s)*.53;
   c.drawImage(parts.shade,-viewport.inset,0);c.globalAlpha=1;
 }
