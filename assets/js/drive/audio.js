@@ -4,11 +4,10 @@ import { NightTape } from "./tape.js";
 // Public players: stream.gensokyoradio.net, github.com/LISTEN-moe/documentation,
 // and the HD playlist at www.animeradio.de/streams/hd.m3u.
 const stations = [
-  { name: "Night Tape", url: "", site: "" },
   { name: "Gensokyo Radio", url: "https://stream.gensokyoradio.net/1", site: "https://gensokyoradio.net/" },
   { name: "LISTEN.moe", url: "https://listen.moe/fallback", site: "https://listen.moe/" },
   { name: "AnimeRadio.de", url: "https://stream.animeradio.de/animeradio.mp3", site: "https://www.animeradio.de/en/" },
-];
+].map((station, i, list) => ({ ...station, frequency: (76 + 32 * (i + .5) / list.length).toFixed(1) }));
 
 const unit = n => Math.max(0, Math.min(1, n));
 
@@ -50,6 +49,53 @@ function filter(bus, type, frequency) {
   return node;
 }
 
+// Fixed propagation times keep pitch steady while the glass moves. Vary
+// the energy entering each path, so the last echo can outlast a tunnel exit.
+function bounce(source, destination, seconds, side, cutoff, level) {
+  const delay = source.context.createDelay(0.4);
+  delay.delayTime.value = seconds;
+  const output = gain(pan(destination, side), level);
+  source.connect(delay).connect(filter(output, "lowpass", cutoff));
+}
+
+function cabinSpace(master, effects, music) {
+  const ctx = master.context;
+  const exterior = filter(effects, "lowpass", 2400);
+  exterior.Q.value = -4;
+  // The close right window is beside the driver's ear. The dashboard and
+  // opposite door still reflect sound when that window is completely down.
+  const glass = gain(master, 1);
+  const cabin = ctx.createBiquadFilter();
+  cabin.type = "highpass";
+  cabin.frequency.value = 180;
+  effects.connect(cabin);
+  music.connect(cabin);
+  bounce(cabin, glass, .0037, .81, 7200, .115);
+  bounce(cabin, glass, .0121, .36, 4200, .052);
+  bounce(cabin, master, .0086, -.69, 5100, .081);
+
+  // The exterior return runs through the effects fader. Local speakers
+  // leak into the tunnel through the window, with a separate, quieter
+  // return after the music fader. Native live streams stay off this graph.
+  const reflection = ctx.createGain();
+  reflection.gain.value = 0;
+  const wall = pan(effects, .04);
+  const tone = filter(wall, "lowpass", 1650);
+  tone.Q.value = -4;
+  bounce(reflection, tone, .043, -.65, 4200, .35);
+  bounce(reflection, tone, .087, .71, 3300, .29);
+  bounce(reflection, tone, .154, -.19, 1900, .16);
+  bounce(reflection, tone, .264, .47, 1100, .077);
+  const leak = ctx.createGain();
+  leak.gain.value = 0;
+  music.connect(leak);
+  const returnPath = gain(master, 1);
+  bounce(leak, returnPath, .056, .66, 3900, .127);
+  bounce(leak, returnPath, .113, -.52, 2600, .077);
+  bounce(leak, returnPath, .207, .43, 1550, .041);
+  return { exterior, glass, reflection, tone, wall, leak, returnPath };
+}
+
 function oscillator(bus, type, frequency) {
   const node = bus.context.createOscillator();
   if (typeof type === "string") node.type = type;
@@ -65,6 +111,47 @@ function noise(bus, buffer, type, frequency) {
   node.loop = true;
   node.connect(filter(bus, type, frequency));
   return node;
+}
+
+// Air moving through trees, surf and distant street noise share two bands
+// of filtered white noise. Different loop rates keep the stereo field alive
+// on long stops, without generating samples or new nodes on each update.
+function landscape(bus, buffer) {
+  const scene = gain(bus, 0.74);
+  function layer(side, hz, offset, rate) {
+    const level = gain(pan(scene, side));
+    const color = filter(level, "lowpass", hz);
+    color.Q.value = -3;
+    const source = bus.context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.playbackRate.value = rate;
+    source.connect(color);
+    source.start(0, offset);
+    return { level: level.gain, cutoff: color.frequency };
+  }
+  return { scene, low: layer(-0.55, 640, 0.94, 0.83), air: layer(0.43, 2100, 2.12, 1.07) };
+}
+
+function updateLandscape(bed, s, now, speed, open, tunnel, cabin) {
+  const kind = s.area?.kind;
+  const city = kind === "city";
+  const coast = kind === "water" || kind === "tropical" || kind === "bridge";
+  const forest = kind === "forest" || kind === "fields";
+  const fog = unit(s.fog || 0), snow = unit(s.snow || 0), dust = unit(s.dust || 0);
+  const wet = unit(s.rain || 0), storm = unit(s.storm || 0);
+  const swell = Math.sin(now * 0.89) * 0.22 + Math.cos(now * 0.36) * 0.16;
+  const rustle = Math.sin(now * 1.51) * 0.14 + Math.sin(now * 0.68) * 0.22;
+  const hush = 1 - 0.24 * unit(s.night || 0) - 0.21 * fog - 0.19 * snow;
+  const low = city ? 0.113 : coast ? 0.091 * (1 + swell) : 0.064;
+  const air = forest ? 0.054 * (1 + rustle) : coast ? 0.045 * (1 + swell) : 0.032;
+  smooth(bed.scene.gain, cabin * (1 + 0.91 * open) * (1 - 0.42 * speed) *
+    (1 - 0.955 * tunnel), now, 0.15);
+  smooth(bed.low.cutoff, (city ? 335 : coast ? 620 : 490) * (1 - 0.28 * fog), now, 0.68);
+  smooth(bed.air.cutoff, (forest ? 2550 : city ? 1290 : 1950) + wet * 1240 +
+    dust * 490 - snow * 560 - fog * 420, now, 0.52);
+  smooth(bed.low.level, low * hush + 0.056 * storm + 0.034 * fog, now, 0.53);
+  smooth(bed.air.level, air * hush + 0.038 * wet + 0.026 * snow + 0.048 * dust, now, 0.43);
 }
 
 // Short percussive envelope shared by instruments, switches and road effects.
@@ -120,7 +207,9 @@ export class DriveAudio {
     this.stations = stations;
     this.on = this.paused = this.destroyed = this.fallback = false;
     this.levels = { master: 0.8, effects: 0.8, music: 0.5, muted: false };
-    this.index = 0;
+    this.band = "tape";
+    this.preset = -1;
+    this.monitoring = false;
     this.tape = new NightTape(this.levels, message => {
       this.on = false;
       this.notice(message);
@@ -143,7 +232,7 @@ export class DriveAudio {
       const now = this.ctx.currentTime;
       const fade = this.paused ? 0 : 0.012;
       smooth(this.master.gain, this.levels.muted ? 0 : this.levels.master, now, fade);
-      smooth(this.effects.gain, this.levels.effects, now, fade);
+      smooth(this.effects.gain, this.monitoring ? 0 : this.levels.effects, now, fade);
       smooth(this.music.gain, this.levels.music, now, fade);
     }
     this.tape.setLevel();
@@ -151,7 +240,20 @@ export class DriveAudio {
   }
 
   get station() {
-    return stations[this.fallback ? 0 : this.index].name;
+    return this.band === "fm" ? stations[this.preset].name : "Night Tape";
+  }
+
+  // A virtual dial, using the same 76–108 scale as the homepage.
+  get frequency() {
+    return stations[Math.max(0, this.preset)].frequency;
+  }
+
+  // Driving is paused while the tuner is open. Keep the transport and
+  // cabin acoustics live, without leaving a frozen engine or horn droning.
+  monitor(enabled) {
+    this.monitoring = enabled;
+    if (enabled && this.horn) smooth(this.horn.gain, 0, this.ctx.currentTime, 0.005);
+    this.setMix();
   }
 
   unlock() {
@@ -163,13 +265,18 @@ export class DriveAudio {
       catch { return; }
       const c = this.ctx;
       this.master = gain(c.destination, this.levels.muted ? 0 : this.levels.master);
-      this.effects = gain(this.master, this.levels.effects);
-      this.music = gain(this.master, this.levels.music);
+      this.effects = gain(this.master, this.monitoring ? 0 : this.levels.effects);
+      this.speaker = filter(this.master, "highshelf", 3100);
+      this.music = gain(this.speaker, this.levels.music);
+      this.room = cabinSpace(this.master, this.effects, this.music);
+      this.reflection = this.room.reflection;
+      const exterior = this.room.exterior;
       this.buffer = c.createBuffer(1, c.sampleRate * 3, c.sampleRate);
       const samples = this.buffer.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      this.ambient = landscape(exterior, this.buffer);
 
-      this.engine = gain(this.effects);
+      this.engine = gain(exterior);
       this.intake = filter(filter(this.engine, "highpass", 33), "lowpass", 310);
       // Crankshaft fundamental, with the strongest harmonic at twice crank speed.
       const wave = c.createPeriodicWave(new Float32Array(11),
@@ -177,11 +284,11 @@ export class DriveAudio {
       this.crank = oscillator(this.intake, wave, 14);
       this.crank.start();
       noise(gain(this.intake, 0.42), this.buffer, "lowpass", 540).start();
-      this.reverse = gain(this.effects);
+      this.reverse = gain(exterior);
       this.gearWhine = oscillator(this.reverse, "triangle", 100);
       this.gearWhine.start();
-      this.wind = gain(this.effects);
-      this.rain = gain(this.effects);
+      this.wind = gain(exterior);
+      this.rain = gain(exterior);
       this.roof = [pan(this.rain, -0.65), pan(this.rain, 0.65)];
       this.nextDrop = 0;
       // The driver's open window adds a second, right-biased path for the
@@ -200,28 +307,19 @@ export class DriveAudio {
       noise(this.blower, this.buffer, "lowpass", 980).start(0, 0.67);
       this.fanMotor = oscillator(gain(this.blower, 0.12), "sine", 83);
       this.fanMotor.start();
-      this.gravel = gain(this.effects);
+      this.gravel = gain(exterior);
       noise(this.wind, this.buffer, "lowpass", 820).start(0, 1);
       noise(this.rain, this.buffer, "bandpass", 2600).start(0, 2);
       noise(this.gravel, this.buffer, "bandpass", 180).start();
-      this.spray = gain(this.effects);
+      this.spray = gain(exterior);
       noise(this.spray, this.buffer, "bandpass", 1200).start(0, 0.4);
-      this.horn = gain(this.effects);
+      this.horn = gain(exterior);
       for (const hz of [410, 510]) oscillator(this.horn, "triangle", hz).start();
-      this.traffic = gain(this.effects, 1);
+      this.traffic = gain(exterior, 1);
       this.oncoming = trafficVoice(this.traffic, this.buffer, 1.5);
       this.overtake = trafficVoice(this.traffic, this.buffer, 0.3);
-      // Staggered reflections from both tunnel walls. The radio and controls
-      // stay dry, and the later reflections lose more high frequencies.
-      this.reflection = gain(this.effects);
-      const send = c.createGain();
-      for (const bus of [this.engine, this.wind, this.horn, this.traffic]) bus.connect(send);
-      for (const [time, side, cutoff, level] of [[.047, -.65, 2400, .41], [.093, .64, 1500, .32], [.161, 0, 790, .2]]) {
-        const delay = c.createDelay(.2);
-        delay.delayTime.value = time;
-        send.connect(delay).connect(filter(gain(pan(this.reflection, side), level), "lowpass", cutoff));
-      }
-      this.distant = gain(this.effects);
+      for (const bus of [this.engine, this.wind, this.horn, this.traffic, this.spray]) bus.connect(this.reflection);
+      this.distant = gain(exterior);
       noise(this.distant, this.buffer, "lowpass", 143).start(0, 2.3);
       this.lastUpdate = -1;
     }
@@ -250,6 +348,15 @@ export class DriveAudio {
 
     const open = unit(s.windowOpen || 0);
     const tunnel = unit(s.shadeTunnel ?? Number(!!s.inside));
+    updateLandscape(this.ambient, s, now, speed, open, tunnel, cabin);
+    const { exterior, glass, tone: wallTone, wall, leak } = this.room;
+    smooth(exterior.frequency, 2400 * 4 ** open, now, 0.064);
+    smooth(glass.gain, 1 - .94 * open, now, 0.055);
+    smooth(this.speaker.gain, .45 - 1.85 * open, now, 0.082);
+    smooth(this.reflection.gain, tunnel * (.62 + .46 * open), now, 0.076);
+    smooth(wallTone.frequency, 1650 + 4200 * open, now, 0.082);
+    if (wall.pan) smooth(wall.pan, .04 + .32 * open, now, 0.078);
+    smooth(leak.gain, tunnel * (.025 + .975 * open * open), now, 0.083);
     const rain = (1 - tunnel) * unit(s.rain);
     const dust = (1 - tunnel) * unit(s.dust || 0);
     const snow = (1 - tunnel) * unit(s.snow || 0);
@@ -257,8 +364,9 @@ export class DriveAudio {
     const weather = speed * (1 - snow * 0.32) + dust * 0.48 + snow * 0.21;
     smooth(this.wind.gain, 0.22 * weather * cabin * (0.8 + 0.2 * gust), now, 0.24);
     smooth(this.draft.gain, open * (0.19 * weather * gust + 0.076 * rain) * cabin, now, 0.1);
-    smooth(this.rain.gain, 0.093 * rain * cabin, now, 0.28);
-    smooth(this.spray.gain, 0.18 * rain * speed * cabin, now, 0.48);
+    smooth(this.rain.gain, (0.105 + 0.034 * unit(s.storm || 0)) * rain * cabin, now, 0.28);
+    const runoff = unit((s.wet || 0) - 0.75 * (s.frost || 0) - rain) * (1 - tunnel);
+    smooth(this.spray.gain, (0.18 * rain + 0.082 * runoff) * speed * cabin, now, 0.48);
     // Sparse drops tapping the roof stand out most clearly while parked.
     if (rain > 0.12 && now >= this.nextDrop && !this.levels.muted && this.levels.effects) {
       const side = this.roof[Math.random() < 0.5 ? 0 : 1];
@@ -279,7 +387,6 @@ export class DriveAudio {
     smooth(this.fanMotor.frequency, 83 + 79 * fan + (s.ac ? 9 : 0), now, 0.24);
     smooth(this.gravel.gain, s.offroad ? 0.88 * speed * gust : 0, now, 0.05);
     smooth(this.horn.gain, s.horn ? 0.112 : 0, now, 0.012);
-    smooth(this.reflection.gain, tunnel, now, 0.096);
 
     let approaching, passing, ahead = 42, beside = 32;
     for (const car of s.traffic || []) {
@@ -316,15 +423,15 @@ export class DriveAudio {
     const flash = Math.floor(s.time / 13);
     if (s.storm > 0.3 && !s.inside && s.time % 13 < 0.47 && flash !== this.flash) {
       this.flash = flash;
-      hiss(this.effects, this.buffer, now + 0.72, 125, 2.8, 0.65 * s.storm * cabin);
-      hiss(this.effects, this.buffer, now + 1.02, 81, 3.2, 0.42 * s.storm * cabin);
+      hiss(exterior, this.buffer, now + 0.72, 125, 2.8, 0.65 * s.storm * cabin);
+      hiss(exterior, this.buffer, now + 1.02, 81, 3.2, 0.42 * s.storm * cabin);
     }
 
     // Keep the distant rumble behind the music. A single muted rising/falling
     // siren marks entry, with hysteresis so it won't repeat at the boundary.
     const war = unit(s.war || 0);
     const swell = 0.29 + 0.11 * Math.sin(now * 1.08) + 0.09 * Math.cos(now * 0.71);
-    smooth(this.distant.gain, war * war * swell * cabin, now, 0.29);
+    smooth(this.distant.gain, war * war * swell * cabin * (1 - .76 * tunnel) * (1 + .28 * open), now, 0.29);
     if (war < 0.35) this.warned = false;
     if (war > 0.76 && !this.warned) {
       this.warned = true;
@@ -338,6 +445,42 @@ export class DriveAudio {
       voice.frequency.linearRampToValueAtTime(261, now + 4.6);
       voice.start(now);
       voice.stop(now + 4.6);
+    }
+  }
+
+  // Roadside events are heard through the window, independently of the
+  // dashboard chimes. Their entire envelopes use the audio clock.
+  cue(name) {
+    if (!this.ctx || this.paused || this.destroyed || this.levels.muted ||
+        !this.levels.effects || !this.levels.master) return;
+    const at = this.ctx.currentTime;
+    if (name === "chime") {
+      const bell = pan(this.ambient.scene, -0.38);
+      for (const [t, hz, level] of [[0, 987.8, .11], [.16, 1318.5, .083], [.44, 1174.7, .067]]) {
+        tone(bell, at+t, "sine", hz, 1.7, level);
+        tone(bell, at+t, "sine", hz * 2.71, .56, level * .19);
+      }
+    } else if (name === "train") {
+      const track = pan(this.ambient.scene, .2);
+      if (track.pan) {
+        track.pan.setValueAtTime(.2, at);
+        track.pan.linearRampToValueAtTime(.86, at + 1.78);
+      }
+      const whistle = gain(track);
+      for (const [t, level] of [[0,0],[.13,.077],[.55,.063],[.74,.012],[.81,.058],[1.2,.04],[1.64,0]])
+        whistle.gain.linearRampToValueAtTime(level, at+t);
+      for (const hz of [247, 370]) {
+        const voice = oscillator(whistle, "triangle", hz);
+        voice.frequency.setValueAtTime(hz, at);
+        voice.frequency.linearRampToValueAtTime(hz*.93, at+1.6);
+        voice.start(at);
+        voice.stop(at+1.65);
+      }
+      for (let i=0; i<4; i++) {
+        const t = at + .32 + i*.36;
+        hiss(track, this.buffer, t, 280, .32, .19);
+        hiss(track, this.buffer, t+.094, 630, .2, .11);
+      }
     }
   }
 
@@ -408,13 +551,16 @@ export class DriveAudio {
   }
 
   tune(delta) {
-    if (this.destroyed || !Number.isFinite(delta)) return;
-    return this.selectStation((this.index + Math.sign(delta) + stations.length) % stations.length);
+    if (this.destroyed || !Number.isFinite(delta) || !delta) return this.station;
+    const from = this.preset < 0 && delta < 0 ? 0 : this.preset;
+    return this.selectStation((from + Math.sign(delta) + stations.length) % stations.length);
   }
 
-  selectStation(index) {
+  selectStation(index = Math.max(0, this.preset)) {
     if (this.destroyed || !Number.isInteger(index) || !stations[index]) return this.station;
-    this.index = index;
+    if (this.band === "fm" && this.on && index === this.preset) return this.station;
+    this.preset = index;
+    this.band = "fm";
     this.on = true;
     this.fx("tune");
     this.playStation();
@@ -423,12 +569,20 @@ export class DriveAudio {
 
   restoreTrack(index, time) {
     if (this.destroyed || !this.tape.restore(index, time)) return;
-    if (!this.index || this.fallback) this.on = false;
+    if (this.band === "tape") this.on = false;
+  }
+
+  selectTape() {
+    if (this.destroyed || (this.band === "tape" && this.on)) return this.track;
+    this.band = "tape";
+    this.on = true;
+    this.playStation();
+    return this.track;
   }
 
   selectTrack(index) {
     if (this.destroyed || !this.tape.restore(index)) return this.track;
-    this.index = 0;
+    this.band = "tape";
     this.on = true;
     this.playStation();
     return this.track;
@@ -436,8 +590,12 @@ export class DriveAudio {
 
   nextTrack(delta = 1) {
     const count = this.tape.tracks.length;
-    if (!count || !Number.isFinite(delta)) return this.track;
+    if (this.band !== "tape" || !count || !Number.isFinite(delta) || !delta) return this.track;
     return this.selectTrack((this.trackIndex + count + Math.sign(delta)) % count);
+  }
+
+  seek(seconds) {
+    if (!this.destroyed && this.band === "tape") this.tape.seek(seconds);
   }
 
   changeVolume(delta) {
@@ -474,8 +632,8 @@ export class DriveAudio {
     this.fallback = false;
     if (!this.on || this.paused || this.destroyed) return;
     this.unlock();
-    const { name, url } = stations[this.index];
-    if (!url) return this.playTape();
+    if (this.band === "tape") return this.playTape();
+    const { name, url } = stations[this.preset];
 
     // A new element identifies this tuning attempt. A superseded play promise,
     // error or stall cannot restart audio after a channel change or pause.
@@ -483,6 +641,7 @@ export class DriveAudio {
     const fail = () => {
       if (this.live !== player) return;
       this.stopStation();
+      this.band = "tape";
       this.fallback = true;
       this.playTape();
       this.notice(name + " offline · Night Tape");
@@ -521,7 +680,7 @@ export class DriveAudio {
     this.paused = false;
     this.unlock();
     if (restart && this.on) {
-      if (this.fallback || !this.index) this.playTape();
+      if (this.band === "tape") this.playTape();
       else this.playStation();
     }
   }

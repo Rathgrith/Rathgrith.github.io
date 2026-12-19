@@ -82,6 +82,7 @@ export function loadJourney(s,audio) {
   s.scenicIndex=cfg.scenicIndex===index?index:null;
   s.fuel=number(cfg.fuel,.02,1,s.fuel);
   audio.setMix(cfg.mix);
+  if(Number.isInteger(cfg.preset)&&audio.stations?.[cfg.preset])audio.preset=cfg.preset;
   const trackIndex=globalThis.RadioTracks?.findIndex(t=>t.id===cfg.song);
   if(trackIndex>=0)audio.restoreTrack(trackIndex,number(cfg.songTime,0,globalThis.RadioTracks[trackIndex].duration));
   const book={};
@@ -99,7 +100,7 @@ function readHasAlbum(){
 }
 
 export function saveJourney(s,audio,book,tripStart){
-  const cfg={version:2,book,tripStart,mix:audio.mix,song:audio.trackInfo?.id,songTime:audio.trackTime};
+  const cfg={version:2,book,tripStart,mix:audio.mix,preset:audio.preset,song:audio.trackInfo?.id,songTime:audio.trackTime};
   // Resume parked in the correct lane. Never persist an active throttle,
   // running motor, live radio session or pointer capture.
   for(const k of ["travelled","distance","time","fuel","forks","scenicIndex",

@@ -20,11 +20,15 @@ The atlas contains 17 locations and six suggested starts. **B** opens the travel
 
 Buildings use perspective-correct sampling of separate street and end walls. The shore, signs, actors, railings, tunnel walls and cars share a projection. The rear views use the same road profile and traffic positions. The small textures and animation frames are generated in the browser.
 
-**R** toggles the stereo. Night Tape reuses the eight homepage recordings from `radio/catalog.js`. **I** opens the library, **,** and **.** change songs and **[** and **]** tune stations. Selecting a live station opens a direct audio connection to that broadcaster. Edit the station list in `audio.js`. If the connection fails, playback returns to the tape. Pausing releases the stream. **O** opens driving, sound and gamepad settings.
+Along Sakura Bay a local train runs beside the road. In clear weather at Cedar Heights, press **Space** to greet a school outing. Look for lanterns after dark. These events are tied to the route and pause with the simulation. City blocks reserve at most one corner for a vending machine across both pavements.
 
-The browser stores a parked position, trip meter, journal, settings and tape position under `afterglow-journey-v2`. The last eight photos use `afterglow-album-v2`. The loader also reads the original `afterglow-drive-v1` save.
+**I** or a tap on the dashboard display opens the stereo and pauses driving while the music continues. **R** plays or pauses. **Y** switches between Night Tape and FM. Tape shares the eight recordings in `radio/catalog.js`, the homepage lyric reader and the LCD styles. Use **,** and **.** to change songs, or drag the seek bar. **[** and **]** cycle only the three live stations. The dial shows virtual frequencies. Selecting a station connects directly to its broadcaster. A failed connection resumes the saved tape position. The pause menu releases the stream.
 
-Run `node tests/drive.cjs`, `node tests/drive-traffic.cjs` and `node tests/drive-weather.cjs` for simulation checks. The `drive-render`, `drive-cabin` and `drive-audio` scripts in `tests/` use Playwright and Chrome with local fixtures. Run `drive-browser.cjs`, `drive-tour.cjs` and `drive-music.cjs` with `PREVIEW_URL` set to the built site's root, including the trailing slash. Live station availability requires a separate listening check.
+Wind, surf, traffic and rainfall respond to the weather, road and window position even while parked. Opening the window weakens the reflection from the glass and lets in more tunnel echo. Local music shares the cabin acoustics. Live streams keep their native audio path for cross-origin playback. **O** opens sound, driving and gamepad settings.
+
+The browser stores a parked position, trip meter, journal, settings, last FM preset and tape position under `afterglow-journey-v2`. The last eight photos use `afterglow-album-v2`. The loader also reads the original `afterglow-drive-v1` save.
+
+Run `node tests/drive.cjs`, `node tests/drive-traffic.cjs`, `node tests/drive-encounters.cjs` and `node tests/drive-weather.cjs` for simulation checks. The `drive-render`, `drive-cabin` and `drive-audio` scripts in `tests/` use Playwright and Chrome with local fixtures. Run `drive-browser.cjs`, `drive-tour.cjs` and `drive-music.cjs` with `PREVIEW_URL` set to the built site's root, including the trailing slash. Live station availability requires a separate listening check.
 
 ## FM radio
 

@@ -22,6 +22,11 @@ const url=new URL("drive/",process.env.PREVIEW_URL||"http://127.0.0.1:4100/");
     });
     await p.goto(url.href);
     const key=name=>p.keyboard.press(name);
+    const deck=key=>p.locator('#receiver [data-do="'+key+'"]');
+    const tap=async(x,y)=>{
+      const box=await p.locator("#road").boundingBox();
+      await p.mouse.click(box.x+(x+35)*box.width/1050,box.y+y*box.height/450);
+    };
     await p.locator("#trip").filter({hasText:"D1"}).waitFor();
     const tracks=await p.evaluate(()=>RadioTracks.map(({src,title})=>({src,title})));
     assert.equal(tracks.length,8);
@@ -32,6 +37,23 @@ const url=new URL("drive/",process.env.PREVIEW_URL||"http://127.0.0.1:4100/");
     const songs=p.locator("#tracklist [data-song]");
     assert.deepEqual(await songs.locator("strong").allTextContents(),tracks.map(t=>t.title));
     assert.deepEqual(mp3,[]);
+    assert.equal(await p.locator("#streams button").count(),3);
+    await deck("radio").click();
+    await playing(0);
+    await p.locator('#lyric[data-lyrics-state="ready"]').waitFor();
+    await p.waitForFunction(()=>{
+      const c=document.getElementById("meter").getContext("2d");
+      return c.getImageData(0,0,360,24).data.some((n,i)=>i%4===1&&n>180);
+    });
+    await deck("radio").click();
+    await p.locator("#seek").fill("35");
+    await deck("radio").click();
+    await playing(0,35.05);
+    await key("i");
+    await tap(429,307);await playing(1);
+    await tap(401,307);await playing(0);
+    await tap(430,289);await p.locator("#music").waitFor();
+    await playing(0,.25);
     await songs.nth(0).click();
     for(let i=0;i<tracks.length;i++) {
       if(i)await key("Period");
@@ -57,7 +79,45 @@ const url=new URL("drive/",process.env.PREVIEW_URL||"http://127.0.0.1:4100/");
     assert.equal(await p.evaluate(()=>loaded.length),0);
     await key("r");await playing(7,13.1);
     assert.equal(new Set(mp3).size,tracks.length);
+    // Simulated native network stations avoid any third-party requests.
+    // They must wrap without entering the tape or resetting its playhead.
+    await p.evaluate(()=>{
+      window.broadcasts=[];
+      window.Audio=class {
+        constructor(){broadcasts.push(this);}
+        play(){this.paused=false;this.onplaying?.();return Promise.resolve();}
+        pause(){this.paused=true;}
+        removeAttribute(name){this[name]="";}
+        load(){}
+      };
+    });
+    await key("i");
+    await deck("fm").click();
+    await p.locator("#now-playing").filter({hasText:"Gensokyo Radio"}).waitFor();
+    assert(await deck("skip").isDisabled());
+    assert(await p.locator("#seek").isDisabled());
+    await key("Period");await key("Comma");await key("k");
+    assert.deepEqual(await p.evaluate(()=>[broadcasts.length,broadcasts[0].paused,loaded[0].paused]),[1,false,true]);
+    await deck("prev").click();
+    await p.locator("#now-playing").filter({hasText:"AnimeRadio.de"}).waitFor();
+    await deck("next").click();await key("BracketRight");
+    await p.locator("#now-playing").filter({hasText:"LISTEN.moe"}).waitFor();
+    assert.equal(await p.evaluate(()=>broadcasts.filter(a=>!a.paused).length),1);
+    await deck("tape").click();await playing(7,13.1);
+    await key("y");
+    await p.locator("#now-playing").filter({hasText:"LISTEN.moe"}).waitFor();
+    await key("i");
+    await tap(476,307);
+    await p.locator("#status").filter({hasText:"AnimeRadio.de"}).waitFor();
+    await tap(455,307);
+    await p.locator("#status").filter({hasText:"LISTEN.moe"}).waitFor();
+    await key("y");await playing(7,13.1);
+    assert(await p.evaluate(()=>broadcasts.every(a=>a.paused&&!a.src)));
+    await key("i");await deck("mute").click();
+    assert(await p.evaluate(()=>loaded[0].muted));
+    await deck("mute").click();await key("i");
+    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("afterglow-journey-v2")).preset),1);
     assert.deepEqual(errors,[]);
-    console.log("Drive music passed: all eight homepage recordings, loop, selection, pause, stream failure and parked restore.");
+    console.log("Drive music passed: all eight homepage recordings, lyrics, seek, deck controls, independent presets, fallback and parked restore.");
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

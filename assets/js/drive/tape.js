@@ -23,6 +23,30 @@ export class NightTape {
     return true;
   }
 
+  seek(seconds) {
+    if (!this.track || !Number.isFinite(seconds)) return;
+    this.position = Math.max(0, Math.min(this.track.duration - .05, seconds));
+    if ((this.active || this.retained) && this.player.readyState)
+      this.player.currentTime = this.position;
+  }
+
+  // Read the same decoded music for the dashboard and the full tuner.
+  // Group frequencies on a logarithmic scale instead of sampling the engine.
+  spectrum(full = false) {
+    if (!this.active || !this.analyser || this.player.paused || this.player.muted) return null;
+    this.analyser.getByteFrequencyData(this.bins);
+    let from = 1;
+    for (let i = 0; i < this.edges.length; i++) {
+      const end = this.edges[i];
+      let peak = 0;
+      for (let j = from; j < end; j++) peak = Math.max(peak, this.bins[j]);
+      this.detail[i] = peak / 255;
+      if (i % 3 === 2) this.bars[(i-2)/3] = Math.max(this.detail[i-2], this.detail[i-1], this.detail[i]);
+      from = end;
+    }
+    return full ? this.detail : this.bars;
+  }
+
   setLevel() {
     if (!this.player) return;
     const { master, music, muted } = this.levels;
@@ -42,6 +66,15 @@ export class NightTape {
         const trim = bus.context.createGain();
         trim.gain.value = 0.72;
         this.source.connect(trim).connect(bus);
+        const analyser = this.analyser = bus.context.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = .76;
+        this.bins = new Uint8Array(analyser.frequencyBinCount);
+        this.bars = new Float32Array(12);
+        this.detail = new Float32Array(36);
+        this.edges = Array.from(this.detail, (_, i) =>
+          Math.min(this.bins.length, Math.max(i+2, Math.ceil(50 * 1.18 ** i * analyser.fftSize / bus.context.sampleRate))));
+        trim.connect(analyser);
       }
     }
     this.setLevel();

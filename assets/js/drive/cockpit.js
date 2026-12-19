@@ -123,21 +123,26 @@ function centerStack() {
   box(80,245,120,5,ink);box(80,250,120,1,"#665365");
   for(let k=0;k<32;k++)box(83+hash(23*k)*91,251+hash(91*k)*2,1+hash(k)*25,1,k%2?"#a577842e":"#10111f34");
   box(84,244,36,1,"#866e72");box(193,245,6,1,"#ae8f80");
-  poly(silver,203,247,206,244,209,247);box(203,248,6,1,silver);
+  key(202,241,34,11,"#383244","#776373");
   box(87,246,101,1,"#2b2538");
-  box(62,255,176,31,ink);
+  box(62,253,176,34,ink);
   knob(80,270,13);
   for(let k=0;k<20;k++) {
     const a=k*.24-3.8;
     box(80+12*Math.cos(a),270+12*Math.sin(a),1,1,"#5b5364");
   }
-  box(98,257,136,27,"#405457");box(99,258,134,25,"#102829");
-  box(100,259,131,1,"#263738");box(100,282,132,1,"#355656");
-  for(let k=0;k<27;k+=4)box(100,258+k,132,1,"#050e1e31");
-  key(67,289,20,14);key(89,289,20,14);
-  box(115,292,66,1,"#55475a");
-  key(187,289,23,14);key(212,289,23,14);
-  for(const x of [60,238])for(const y of [241,305]){
+  // The dark green filter runs to the edge of the raised transport keys.
+  box(97,253,139,34,"#566072");box(98,254,137,32,"#06161f");
+  box(99,255,135,30,"#10282e");box(100,256,133,10,"#16373c");
+  box(100,256,133,1,"#305054");box(100,284,133,1,"#355656");
+  for(let k=0;k<26;k+=3)box(100,257+k,133,1,"#050e1e31");
+  // Each pair sits in a separate well, with a tactile gap between groups.
+  for(const [x,w,face,rim] of [[65,22,navy,edge],[115,32,"#293541","#68888a"],[185,25,"#39303c","#987171"]]){
+    box(x-2,287,w*2+5,15,ink);
+    key(x,288,w,13,face,rim);key(x+w+1,288,w,13,face,rim);
+  }
+  box(64,302,172,6,"#1b1a29");
+  for(const x of [60,238])for(const y of [241,304]){
     disc(x,y,2,ink);disc(x,y,1,"#786777");box(x-1,y,3,1,"#261f32");
   }
   for(let i=0;i<8;i++)box(61+i*21,309,14,1,i%3?"#574453":"#7d6269");
@@ -169,18 +174,6 @@ function accessories(s) {
     box(x-2,339,5,2,on?mint:edge);
   }
   box(153,326,8,3,s.auto?mint:ink);box(167,326,8,3,s.auto?ink:gold);
-  if(s.eject>0) {
-    const h=Math.max(1,Math.round(13*s.eject));
-    ctx.save();ctx.beginPath();ctx.rect(82,246,117,h+2);ctx.clip();
-    const y=236+h;
-    oval(140,y+1,56,12,ink);oval(140,y,56,12,"#a3a6c8");
-    oval(140,y,54,10,"#7578a2");
-    poly("#e1eed7",140,y,179,y+7,164,y+9);
-    poly("#f7bbee",140,y,164,y+9,150,y+10);
-    poly("#adc9fd",140,y,114,y+9,126,y+10);
-    oval(140,y,15,3,"#333457");oval(140,y,8,2,ink);
-    ctx.restore();
-  }
 }
 
 function ignition(s) {
@@ -482,10 +475,80 @@ function display(text,c) {
     const glyph=vfd[ch];
     if(glyph) {
       for(let j=0;j<5;j++)for(let i=0;i<4;i++)if(parseInt(glyph[j],16)&(8>>i))
-        box(x+cols[i],289+rows[j],cols[i+1]-cols[i],rows[j+1]-rows[j],c);
-    } else label(ch,x+1,290,c);
+        box(x+cols[i],285+rows[j],cols[i+1]-cols[i],rows[j+1]-rows[j],c);
+    } else label(ch,x+1,286,c);
     x+=7;
   }
+}
+
+// The homepage tuner uses a 76–108 MHz scale and a red needle. On the
+// built-in deck the same scale doubles as a tape position indicator.
+function receiver(s) {
+  const tape=s.band?s.band==="tape":!!s.track;
+  const on=s.radioOn,paused=s.paused,active=on&&!paused&&s.volume>0;
+  const dim="#386564",lit=on?mint:"#65958e",titleInk=paused?"#86cdbc":"#a0ffe2";
+  const elapsed=Math.max(0,s.trackTime||0);
+  const frequency=Number(s.frequency)||76;
+  const progress=tape?elapsed/(s.track?.duration||Infinity):(frequency-76)/32;
+  const two=n=>String(Math.floor(n)).padStart(2,"0");
+  if(on){
+    const band=tape?"T"+two(s.trackNo||1):"FM";
+    const value=tape?two(elapsed/60)+":"+two(elapsed%60):frequency.toFixed(1);
+    box(379,276,13,7,"#66e9c3");
+    label(band,385,277,"#123132",1,true);
+    label(paused?"PAUSE":value,395,277,paused?gold:lit);
+    // Small speaker icon and a ten-segment volume bar.
+    box(417,279,2,2,lit);box(419,278,1,4,lit);box(420,277,1,6,lit);
+    for(let i=0;i<10;i++)box(423+i*2,281-Math.floor(i*.5),1,1+Math.floor(i*.5),i<s.volume*10?lit:dim);
+  }else {
+    label("STBY",380,278,lit);
+    label("MUSIC",419,278,lit);
+    label(">",440,278,lit);
+  }
+  // Only measured bins animate. Streams without analyser access leave the
+  // fixed meter graduations visible, as do pause, mute and reduced motion.
+  if(on&&s.tuning) {
+    label("SCAN",463,278,s.reducedMotion||s.time%1<.6?gold:dim,1,true);
+  }else{
+    const meter=active&&!s.reducedMotion?s.spectrum:null;
+    for(let i=0;i<12;i++){
+      const peak=Math.round((meter?.[i]||0)*4);
+      for(let j=0;j<4;j++){
+        const mark=on&&(j===0||(j===1&&i%3===0))?dim:"#244641";
+        box(446+i*3,282-2*j,2,1,j>=peak?mark:j===3?gold:mint);
+      }
+    }
+  }
+  box(380,296,100,1,on?"#4c9b87":dim);
+  for(let i=0;i<=32;i++)box(380+i*3.1,296,1,i%8===0?4:i%2===0?3:2,i%8===0?lit:dim);
+  if(on){
+    const needle=380+Math.round(Math.min(1,Math.max(0,progress))*99);
+    box(needle-2,296,5,4,"#ff705836");box(needle,296,2,4,"#ff7264");
+    box(needle-1,296,4,1,"#ffb680");
+  }
+  if(!on)return display("POWER OFF","#78afa4");
+  if(!tape||!s.track)return display(s.radio||"FM",titleInk);
+  ctx.save();ctx.beginPath();ctx.rect(379,284,101,12);ctx.clip();
+  ctx.font="12px Fusion, monospace";ctx.textBaseline="top";ctx.fillStyle=titleInk;
+  const title=s.track.title,width=Math.ceil(ctx.measureText(title).width);
+  const offset=width>101&&!s.reducedMotion?Math.floor(Math.max(0,elapsed*13%(width+49)-24)):0;
+  ctx.fillText(title,379-offset,284);
+  if(offset)ctx.fillText(title,379+width+25-offset,284);
+  ctx.restore();
+}
+
+// Once ejected, the disc stands proud of the display. A small visible
+// shadow falls on the bezel, never on the now separately clickable title.
+function ejectDisc(amount) {
+  const y=259+Math.round(9*amount);
+  ctx.save();ctx.beginPath();ctx.rect(364,269,92,10);ctx.clip();
+  oval(409,y+1,45,9,"#050918bc");oval(409,y,45,9,"#c1bfd4");
+  oval(409,y,43,8,"#77789c");
+  poly("#e1eed7",409,y,441,y+6,428,y+7);
+  poly("#f7bbee",409,y,428,y+7,417,y+8);
+  poly("#adc9fd",409,y,388,y+7,398,y+8);
+  oval(409,y,12,2,"#383755");oval(409,y,6,1,ink);
+  ctx.restore();
 }
 // Lettering is stamped after the perspective pass, at native resolution.
 // Otherwise a one-pixel stroke often vanishes when sampling the slanted face.
@@ -493,31 +556,27 @@ function stereo(s) {
   const tone=s.lights?"#fed0a0":"#d2c4b8";
   const legend=(text,x,y,color=tone)=>label(text,x,y-2,color,1,true);
   legend("CD",353,270);legend("EJECT",473,270);
+  poly(tone,457,270,460,267,463,270);box(457,271,6,1,tone);
   legend("PWR",362,289,s.radioOn?mint:"#82ab9e");
-  legend("-",359,309);legend("+",376,309);
-  legend("VOL",392,309);legend("DSP",410,309);legend("SEEK",431,309);
-  legend("<<",455,309,mint);legend(">>",475,309,mint);
+  if(s.radioOn)box(360,295,4,1,mint);
+  legend("VOL",367,316);legend("TRACK",415,316,mint);legend("TUNE",465,316,gold);
+  box(355,307,7,1,tone);box(374,307,7,1,tone);box(377,304,1,7,tone);
+  for(const side of [-1,1]){
+    // A stop bar distinguishes track skip from two open tuning chevrons.
+    const track=side<0?401:429,tune=side<0?455:476;
+    box(track+side*5,304,1,7,mint);
+    for(let i=-3;i<=3;i++){
+      const width=7-Math.abs(i)*2;
+      box(side<0?track+4-width:track-3,307+i,width,1,mint);
+      for(const offset of [-2,2])box(tune+offset+side*(1-Math.abs(i)),307+i,2,1,gold);
+    }
+  }
   legend("A/C",362,338,s.ac?mint:tone);legend("FAN",393,338,s.fan?mint:tone);
   legend("AT MT",427,339);
   const hot=s.spark>0||s.lighter>=.99;
   legend("12V",462,hot?337:s.lighter?343:342,s.lighter?"#ffd288":tone);
-  const mode=s.track?"T"+String(s.trackNo).padStart(2,"0"):"FM";
-  label(s.radioOn?mode:"STBY",380,281,s.radioOn?mint:"#528883");
-  if(!s.radioOn)return display("POWER OFF","#6fb4a8");
-  label("VOL",396,281,mint);
-  for(let i=0;i<12;i++)box(409+i*3,281,2,5,s.volume*12>i?mint:"#36504e");
-  for(let i=0;i<10;i++) {
-    const h=1+Math.floor(4*Math.abs(Math.sin(i*4.9+s.time*(6+i%3))));
-    box(451+i*3,286-h,2,h,mint);
-  }
-  if(!s.track)return display(s.radio,mint);
-  ctx.save();ctx.beginPath();ctx.rect(379,287,101,12);ctx.clip();
-  ctx.font="12px Fusion, monospace";ctx.textBaseline="top";ctx.fillStyle=mint;
-  const title=s.track.title,width=Math.ceil(ctx.measureText(title).width);
-  const offset=width>101&&!s.reducedMotion?Math.floor(Math.max(0,s.trackTime*13%(width+49)-24)):0;
-  ctx.fillText(title,379-offset,287);
-  if(offset)ctx.fillText(title,379+width+25-offset,287);
-  ctx.restore();
+  receiver(s);
+  if(s.eject>0)ejectDisc(s.eject);
 }
 function lighter(heat,hot) {
   const x=208,y=335;
@@ -986,8 +1045,9 @@ export function drawCockpit(context,s,shapes) {
 const switches=[
   [132,208,166,237,"hazard"],[63,238,239,253,"eject"],
   [55,313,97,358,"ac"],[97,313,139,358,"fan"],
-  [58,253,239,286,"radio"],
+  [58,253,97,286,"radio"],[97,253,239,286,"music"],
   [62,286,88,309,"volDown"],[88,286,113,309,"volUp"],
+  [113,286,148,309,"rewind"],[148,286,183,309,"skip"],
   [183,286,211,309,"prev"],[211,286,240,309,"next"],
   [139,313,183,358,"auto"],[183,312,238,359,"lighter"]
 ];
@@ -1022,6 +1082,7 @@ export function hitTest(x,y,s) {
 
   const door=doorControl(x,y);
   if(door)return door;
+  if(s.eject>0&&y>=269&&((x-409)/45)**2+((y-259-Math.round(9*s.eject))/9)**2<=1)return "eject";
   const p=consolePoint(x,y);
   for(const [l,t,right,b,action] of switches)if(p.x>=l&&p.x<right&&p.y>=t&&p.y<b)return action;
   return inGlovebox(x,y) ? "world" : null;

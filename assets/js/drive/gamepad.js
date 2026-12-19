@@ -1,6 +1,6 @@
 import {clamp} from "./road.js";
 
-const actions={0:"cruise",2:"radio",3:"photo",4:"gearDown",5:"gearUp",12:"next",13:"prev",14:"coast",15:"pass"};
+const actions={0:"cruise",2:"radio",3:"photo",4:"gearDown",5:"gearUp",8:"source",10:"rewind",11:"skip",12:"next",13:"prev",14:"coast",15:"pass"};
 const pressure=n=>n>.06?clamp((n-.06)/.94):0;
 const steer=x=>Math.sign(x||0)*clamp((Math.abs(x||0)-.12)/.88)**1.5;
 

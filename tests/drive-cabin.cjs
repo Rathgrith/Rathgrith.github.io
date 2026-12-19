@@ -91,7 +91,16 @@ for(const d of [236.7,512.8,543.9,897.6,2334.5,2666.9,53912.1,12800123.4]){
       hits(622,328,"trip");hits(603,299,null);hits(679,299,null);
       for(const [u,v,key] of [[80,335,"ac"],[120,335,"fan"],[162,335,"auto"],[208,335,"lighter"],
         [80,270,"radio"],[150,224,"hazard"],[224,294,"next"],[198,294,"prev"],[224,245,"eject"],
+        [130,294,"rewind"],[165,294,"skip"],[164,270,"music"],
         [76,294,"volDown"],[101,294,"volUp"]])hits(...consoleFace.point((u-42)/210,(v-204)/156),key);
+      // The monitor opens the music panel. Track transport and FM tuning
+      // must remain separate on the actual projected button faces.
+      for(const [x,y,key] of [[362,288,"radio"],[430,289,"music"],[476,269,"eject"],
+        [358,307,"volDown"],[378,307,"volUp"],[401,307,"rewind"],[429,307,"skip"],
+        [455,307,"prev"],[476,307,"next"]]){
+        for(const dx of [-6,0,6])for(const dy of [-3,0,3])hits(x+dx,y+dy,key);
+      }
+      s.eject=1;hits(409,276,"eject");s.eject=0;hits(409,276,"music");
       for(const gear of [-1,0,1,2,3,4,5]) {
         s.gear=gear;
         const {x,y}=position(gear);
@@ -129,6 +138,20 @@ for(const d of [236.7,512.8,543.9,897.6,2334.5,2666.9,53912.1,12800123.4]){
       render(54,{weatherMode:"storm",windowOpen:1});const air=pixels(919,25,84,110);
       render(54,{weatherMode:"storm",windowOpen:.64});
       if(change(air,pixels(919,25,84,110)))errors.push("Drops floating over open window");
+
+      // The deck cannot infer frequency bins from a clock. Check the LCD
+      // itself with and without PCM data, including pause after a peak.
+      const meter=()=>pixels(446,276,35,7);
+      for(const band of ["fm","tape"]){
+        render(57,{band,radioOn:true,volume:.7,tuning:false,spectrum:null,time:1,paused:false});
+        const idle=meter();
+        render(57,{time:1.2});
+        if(change(idle,meter()))errors.push("Meter moving without samples: "+band);
+        render(57,{spectrum:new Float32Array(12).fill(1)});
+        if(!change(idle,meter()))errors.push("Meter ignored samples: "+band);
+        render(57,{paused:true});
+        if(change(idle,meter()))errors.push("Meter stayed lit while paused: "+band);
+      }
 
       const {rearScene,reflect}=await import("./reflection.js");
       const {makeObjects}=await import("./objects.js");

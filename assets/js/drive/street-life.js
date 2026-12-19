@@ -463,6 +463,22 @@ export function createStreetLife() {
 
 // Routes stay within a fixed 64 m block. A walker or rider changes direction
 // at its ends, so no one teleports across the view or walks into a tunnel.
+// Set aside one shop corner on just one side of a 216 m block. Anchor
+// it to the road so looking back, parking or reversing never repopulates it.
+export function cityCorner(i,side,season,frosty,add) {
+  const lot=Math.floor(i/3), block=Math.floor(lot/9), d=i*8;
+  const corner=2+Math.floor(hash(779*block+5)*5);
+  if(wrap(lot,9)===corner&&side===(hash(433*block+10)<.5?-1:1)){
+    add("vending",d,5.28*side,.91);
+    return;
+  }
+  const n=hash(lot*347+side*81);
+  if(n<.1)add("post",d,5.12*side);
+  else if(n<.28)add(frosty?"snowpine":season==="autumn"?"maple":season==="spring"?"sakura":"tree",d,6.4*side,.65);
+  else if(n<.48&&!frosty)add(season==="summer"?"hydrangea":"grass",d,5.5*side);
+  // Leave some clear pavement for passers-by and shop entrances.
+}
+
 export function streetLife(s,add) {
   const near=s.distance+1.95, far=s.distance+225;
   const time=s.reducedMotion?0:s.time||0;

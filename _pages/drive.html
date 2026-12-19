@@ -11,6 +11,7 @@ permalink: /drive/
   <meta name="theme-color" content="#12121e">
   <title>Afterglow Drive · 夕凪ドライブ</title>
   <link rel="icon" href="{{ '/assets/games/afterglow.svg' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/css/radio.css' | relative_url }}">
   <link rel="stylesheet" href="{{ '/assets/css/drive.css' | relative_url }}">
 </head>
 <body>
@@ -58,7 +59,7 @@ permalink: /drive/
     <button data-do="shifter" id="shift"><kbd>Z</kbd><kbd>X</kbd> Shift</button>
     <button data-do="cruise"><kbd>C</kbd> Cruise</button>
     <button data-do="radio"><kbd>R</kbd> Radio</button>
-    <button data-do="music" title="Tape and radio (I)" aria-label="Tape and live stations"><svg viewBox="0 0 20 14" class="icon" aria-hidden="true"><path fill="#e5b38e" d="M0 0h20v14H0z"/><path fill="#4b354e" d="M2 2h16v7H2zM4 11h12v3H4z"/><path fill="#ffdbb9" d="M4 4h3v3H4zm9 0h3v3h-3z"/><path fill="#e7887b" d="M8 5h4v2H8z"/></svg><span>Tape</span></button>
+    <button data-do="music" title="Tape and radio (I)" aria-label="Tape and live stations"><svg viewBox="0 0 20 14" class="icon" aria-hidden="true"><path fill="#e5b38e" d="M0 0h20v14H0z"/><path fill="#4b354e" d="M2 2h16v7H2zM4 11h12v3H4z"/><path fill="#ffdbb9" d="M4 4h3v3H4zm9 0h3v3h-3z"/><path fill="#e7887b" d="M8 5h4v2H8z"/></svg><span>Stereo</span></button>
     <button data-do="photo"><kbd>P</kbd> Photo</button>
     <button data-do="help" id="controls">Controls</button>
   </nav>
@@ -89,12 +90,51 @@ permalink: /drive/
       <div class="panel-actions"><button data-do="album">Photo album</button><button data-do="world">Road atlas</button></div>
     </div>
     <div class="body" id="music" hidden>
+      <div class="radio-tuner" id="receiver">
+        <div class="radio-tuner__lcd">
+          <div class="radio-tuner__station" aria-live="polite">
+            <span class="radio-tuner__freq" id="channel"></span>
+            <span class="radio-tuner__title-wrap"><span class="radio-tuner__title" id="now-playing"></span></span>
+            <span class="radio-tuner__type" id="signal"></span>
+          </div>
+          <div class="radio-tuner__lyric"><span id="artist"></span><span data-bgm-lyric id="lyric"></span></div>
+          <div class="radio-tuner__meter" aria-hidden="true">
+            <canvas width="360" height="24" data-radio-spectrum id="meter"></canvas>
+            <span class="radio-tuner__band" id="meter-band">FM</span>
+            <div class="radio-tuner__dial">
+              <span>76</span><span>84</span><span>92</span><span>100</span><span>108</span>
+              <i class="radio-tuner__needle" id="needle"></i>
+            </div>
+          </div>
+        </div>
+        <div class="radio-tuner__seek">
+          <time id="elapsed"></time>
+          <input type="range" data-bgm-seek id="seek" aria-label="Seek in song" min="0" step=".1" value="0">
+          <time id="duration"></time>
+        </div>
+        <div class="radio-tuner__keys">
+          <button class="radio-tuner__key radio-tuner__key--play" data-do="radio" title="Play (R)" aria-label="Play (R)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2v12l10-6z"/></svg></button>
+          <button class="radio-tuner__key" data-do="mute" title="Mute (U)" aria-label="Mute (U)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 6h3l4-4v12l-4-4H1zM10 5h2v6h-2zM13 3h2v10h-2z"/></svg></button>
+          <label for="stereo-volume">VOL</label><input type="range" data-bgm-seek data-level="music" id="stereo-volume" min="0" max="100"><output for="stereo-volume"></output>
+          <button class="radio-tuner__key" data-do="settings" title="Sound settings" aria-label="Sound settings"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 3h14v1H1zm0 5h14v1H1zm0 5h14v1H1zM4 2h3v3H4zm5 5h3v3H9zm-6 5h3v3H3z"/></svg></button>
+        </div>
+        <div class="source-keys">
+          <div role="group" aria-label="Tape tracks">
+            <button data-do="tape" title="Resume Night Tape">Tape</button>
+            <button class="radio-tuner__key" data-do="rewind" title="Previous song (,)" aria-label="Previous song (,)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h2v12H2zM14 2v12L5 8z"/></svg></button>
+            <button class="radio-tuner__key" data-do="skip" title="Next song (.)" aria-label="Next song (.)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M12 2h2v12h-2zM2 2v12l9-6z"/></svg></button>
+          </div>
+          <div role="group" aria-label="FM stations">
+            <button data-do="fm" title="Tune to last station">FM</button>
+            <button class="radio-tuner__key" data-do="prev" title="Previous station ([)" aria-label="Previous station ([)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 8l6-6v12zM8 8l6-6v12z"/></svg></button>
+            <button class="radio-tuner__key" data-do="next" title="Next station (])" aria-label="Next station (])"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M15 8L9 2v12zM8 8L2 2v12z"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="panel-heading"><h3>Live stations</h3><span id="tuner-state">Internet radio</span></div>
+      <div id="streams" class="panel-actions"></div>
       <div class="panel-heading"><h3>Night Tape</h3><span id="tape-total"></span></div>
       <div id="tracklist" aria-label="Homepage playlist"></div>
-      <div class="panel-heading"><h3>Live stations</h3><span>Internet required</span></div>
-      <div id="streams" class="panel-actions"></div>
-      <p>Choose a song or station to play in the car. A lost stream switches back to your tape.</p>
-      <button data-do="settings">Sound settings</button>
     </div>
     <div class="body" id="settings" hidden>
       <div class="panel-heading"><h3>Sound</h3><button id="mute" data-do="mute" aria-pressed="false">Mute</button></div>
@@ -122,18 +162,19 @@ permalink: /drive/
         <dt>Q E · C</dt><dd>Signal left/right · Cruise at current speed or 65 km/h</dd>
         <dt>Space · T</dt><dd>Honk · Swap the hanging charm</dd>
         <dt>L · V · J</dt><dd>Headlights · Wipers · 12V lighter</dd>
-        <dt>R · [ ] · − +</dt><dd>Radio · Seek stations · Volume</dd>
+        <dt>R · [ ] · − +</dt><dd>Play or pause · Change FM station · Volume</dd>
         <dt>B · G · O</dt><dd>Journal · Road atlas · Settings</dd>
-        <dt>I · , . · U</dt><dd>Music library · Previous or next song · Mute</dd>
+        <dt>I · , . · U</dt><dd>Open stereo · Previous or next tape track · Mute</dd>
+        <dt>Y</dt><dd>Switch between Night Tape and FM</dd>
         <dt>P · F · Esc</dt><dd>Take a photo · Full screen · Pause</dd>
       </dl>
       <p>Tap the shifter to pick a gear, or drag it through the H pattern. Move through neutral to change columns. The clutch works automatically. Brake to cancel cruise. A slower driver may signal left and pull into a marked bay. Sound the horn once to request a pass. On narrow roads, stay behind.</p>
       <p>In wartime, slow down at checkpoints and stop at the white line. Wait for the arm to rise and the light to turn green. Cruise control handles the stop and restart.</p>
       <p>Try the CD eject button, fan, door switches and lighter. Turn on the fan or A/C to clear condensation. In portrait mode, rotate your phone to see both side windows.</p>
       <h3>Gamepad</h3>
-      <p>Use the left stick to steer, RT to accelerate and LT to brake. Tap LB or RB to shift, A to cruise, B to sound the horn, X for radio, Y for a photo and Start to pause or resume. Use the D-pad for forks and stations.</p>
+      <p>Use the left stick to steer, RT to accelerate and LT to brake. Tap LB or RB to shift, A to cruise, B to sound the horn, X for radio, Y for a photo and Start to pause or resume. Use the D-pad for forks and stations. Select switches sources. Click the sticks for the previous or next song.</p>
       <h3>Car stereo</h3>
-      <p>Night Tape shares the homepage playlist. Press I to choose a recording or K to skip. Choosing a live station connects your browser to its broadcaster. A lost signal brings back the tape.</p>
+      <p>Night Tape shares the homepage playlist. Press I or tap the stereo display to open the tuner. Use K to skip a song. Choosing a live station connects your browser to its broadcaster. A lost signal resumes the tape. The FM dial shows virtual presets.</p>
       <div id="stations"></div>
     </div>
     <div class="body" id="pause" hidden>
@@ -153,6 +194,7 @@ permalink: /drive/
   </dialog>
 </main>
 <script src="{{ '/assets/js/radio/catalog.js' | relative_url }}" data-audio-base="{{ '/assets/music/radio/' | relative_url }}"></script>
+<script src="{{ '/assets/js/radio/lyrics.js' | relative_url }}"></script>
 <script type="module" src="{{ '/assets/js/drive/main.js' | relative_url }}"></script>
 </body>
 </html>

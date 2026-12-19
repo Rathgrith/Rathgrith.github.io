@@ -11,6 +11,7 @@ import { onWindshield, wipeAge } from "./wipers.js";
 import { lanterns } from "./shopfront.js";
 import { isBuilding, building } from "./architecture.js";
 import { portalFacade, hillside } from "./portal.js";
+import { encounters, drawEncounter, railwaySetback } from "./encounters.js";
 import { drawCheckpoint } from "./checkpoint.js";
 import { cladding } from "./tunnel-wall.js";
 import { refineTraffic } from "./coachwork.js";
@@ -20,7 +21,7 @@ import { passingSide } from "./passing.js";
 import { surface, roadLighting } from "./surface.js";
 import { light } from "./light.js";
 import { seaPass, isCoast } from "./sea.js";
-import { createStreetLife, lifeHeights, streetLife } from "./street-life.js";
+import { createStreetLife, lifeHeights, streetLife, cityCorner } from "./street-life.js";
 import { subjects } from "./landmarks.js";
 
 const { sin, cos, round, floor, abs, min, max } = Math;
@@ -202,6 +203,7 @@ function roadside(s,gate) {
   const items=[], poles=[];
   const landmarks=subjects(s);
   const add=(key,d,offset,scale=1)=>{
+    offset=railwaySetback(s,d,offset);
     if(gate&&offset<0&&d>gate.d-22&&d<gate.d+17)return;
     // Keep the fork mouth and its shoulders clear on either route.
     const branch=branchAt(s,d);
@@ -265,7 +267,7 @@ function roadside(s,gate) {
       if(urban){
         add('tower',d,(16.2+q*7)*side,.73+q*.90);
         if(wrap(i,3)===1)add(q<.53?'shop':'house',d,7.6*side);
-        if(wrap(i,3)===2)add(q<.55?'post':'vending',d,4.92*side);
+        if(!war&&!sign&&wrap(i,3)===2)cityCorner(i,side,season,frosty,add);
         if(wrap(i,3)===0)add('lamp',d,5.7*side);
       } else if(kind==='fields'||kind==='desert'){
         if(wrap(i,5)===0)add('wind',d,(23+j*55)*side,.76+q*.66);
@@ -307,6 +309,7 @@ function roadside(s,gate) {
   verges(s,add);
   streetLife(s,add);
   if(gate)items.push({key:"checkpoint",z:gate.d-s.distance,offset:-3.82,checkpoint:gate});
+  encounters(s,items);
   addRails(items,s,gate);
   addWires(items,poles);
   // Tunnel strips share the same painter order as vehicles. Keep the ends
@@ -383,10 +386,11 @@ function drawObjects(c,s,cam,floorClip,items,portal) {
       wireSpan(c,cam,item,projectedScale);
       continue;
     }
-    if(key==="checkpoint"){
+    if(key==="checkpoint"||key==="encounter"){
       c.save();c.globalAlpha=fade;
       c.beginPath();c.rect(leftEdge,0,frame.width,floorClip[floor(z)]);c.clip();
-      drawCheckpoint(c,s,cam,item,mist,night);c.restore();
+      const draw=key==="checkpoint"?drawCheckpoint:drawEncounter;
+      draw(c,s,cam,item,mist,night);c.restore();
       continue;
     }
     if(isBuilding(key)){

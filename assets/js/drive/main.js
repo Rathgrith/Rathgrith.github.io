@@ -1,6 +1,8 @@
 import { frame as viewport } from "./frame.js";
 import { createDrive, shift, step, conditions, area, nextFork, LENGTH, clamp } from "./road.js";
 import { dragStick, gearLabel, position } from "./gearbox.js";
+import { mountStereo } from "./stereo.js";
+import { encounterCue } from "./encounters.js";
 import { DriveAudio } from "./audio.js";
 import { drawView } from "./view.js";
 import { wheel } from "./cabin.js";
@@ -25,6 +27,16 @@ const pad=controller();
 s.reducedMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const {frames,book,tripStart:initial}=loadJourney(s,audio);
 let tripStart=initial, lastSaved=s.time, stored=true, albumOK=true, lastSight=null;
+const stereo=mountStereo(audio,s,save);
+let lastCue="",cueArea=s.index,priorityUntil=0;
+function checkEncounters(){
+  if(s.index!==cueArea){lastCue="";cueArea=s.index;}
+  const cue=encounterCue(s);
+  if(!cue||cue.id===lastCue||s.checkpoint||s.time<priorityUntil)return;
+  lastCue=cue.id;
+  if(cue.audio)audio.cue(cue.audio);
+  notice(cue.message,3);
+}
 function save(){
   lastSaved=s.time;
   stored=saveJourney(s,audio,book,tripStart);
@@ -32,6 +44,7 @@ function save(){
 }
 function notice(text,duration=2.8) { message=text;expiry=s.time+duration; }
 function emit(event) {
+  if(["checkpoint","checking","release","stop","overrev","edge","hit","fork"].includes(event))priorityUntil=s.time+3;
   switch(event){
     case "shift": audio.fx(s.auto?"autoShift":"shift");break;
     case "area": notice(s.area.en+"  ·  "+s.area.ja); save(); break;
@@ -98,6 +111,24 @@ function showGear(n){
   gate.hidden=false;
   for(const button of gate.children)button.setAttribute("aria-pressed",Number(button.dataset.gear)===n);
 }
+const stereoKeys=["skip","rewind","prev","next","radio","source","tape","fm","volDown","volUp"];
+function stereoAction(key){
+  const fm=audio.band==="fm";
+  if(key==="source")key=fm?"tape":"fm";
+  switch(key){
+    case "radio":audio.toggleRadio();break;
+    case "fm":audio.selectStation();break;
+    case "tape":audio.selectTape();break;
+    case "skip":case "rewind":
+      if(fm)return notice("Live broadcast · Press Y for Night Tape");
+      audio.nextTrack(key==="skip"?1:-1);break;
+    case "prev":case "next":audio.tune(key==="prev"?-1:1);break;
+    case "volDown":case "volUp":
+      audio.changeVolume(key==="volUp"?.1:-.1);audio.fx("click");
+      notice("Volume · "+Math.round(audio.volume*100)+"%");syncSettings();return;
+  }
+  notice(audio.on?tuning():"Radio off");
+}
 function action(key) {
   hint.hidden=true;
   if(key==="screen"){
@@ -116,10 +147,8 @@ function action(key) {
     cycle(s);syncFields();paint();save();return;
   }
   if(key==="mute"){audio.setMix({muted:!audio.mix.muted});syncSettings();save();notice(audio.mix.muted?"Sound off":"Sound on");return;}
-  if(key==="skip"||key==="rewind"){
-    s.discOut=false;
-    notice("Night Tape · "+audio.nextTrack(key==="skip"?1:-1));
-    syncSettings();paint();return;
+  if(stereoKeys.includes(key)){
+    audio.unlock();stereoAction(key);sync();return;
   }
   if(["world","album","pause","help","settings","journal","music"].includes(key))return showPanel(key);
   if(panel.open)return;
@@ -142,19 +171,13 @@ function action(key) {
     case "gearUp":case "gearDown":selectGear(clamp(s.gear+(key==="gearUp"?1:-1),-1,5));break;
     case "neutral":selectGear(0);break;
     case "reverse":selectGear(-1);break;
-    case "radio":case "prev":case "next":
-      if(key==="radio")audio.toggleRadio();else audio.tune(key==="prev"?-1:1);
-      if(audio.on)s.discOut=false;
-      notice(audio.on?tuning():"Radio off");break;
-    case "volDown":case "volUp":
-      audio.changeVolume(key==="volUp"?.1:-.1);audio.fx("click");notice("Volume · "+Math.round(audio.volume*100)+"%");break;
     case "lighter":
       if(!s.heat){s.heat=7.2;audio.fx("lighter");notice("12V · Heating coil",1.5);}
       break;
     case "eject":
       s.discOut=!s.discOut;
-      if(s.discOut&&audio.on)audio.toggleRadio();
-      if(!s.discOut){audio.index=0;audio.toggleRadio();}
+      if(s.discOut&&audio.band==="tape"&&audio.on)audio.toggleRadio();
+      if(!s.discOut)audio.selectTape();
       audio.fx("eject");notice(s.discOut?"CD ejected":"CD · Night Tape");break;
     case "charm":
       s.charm=(s.charm+1)%3;s.swingSpeed=2.4;audio.fx("chime");
@@ -210,7 +233,7 @@ for(const location of roads)el("destination").add(new Option(location.en+"  "+lo
 function travel(name,drive){
   if(drive!==undefined)scenicDrive(s,Number(drive));
   else {s.scenicIndex=null;relocate(s,name);}
-  lastSight=null;syncFields();paint();save();notice(s.area.en+" · "+s.area.ja);
+  lastSight=null;lastCue="";priorityUntil=0;s.honkAt=-Infinity;syncFields();paint();save();notice(s.area.en+" · "+s.area.ja);
 }
 el("destination").onchange=()=>travel(el("destination").value);
 function syncSettings(){
@@ -236,37 +259,8 @@ for(const {name,site} of audio.stations.filter(st=>st.site)){
   const a=document.createElement("a"); a.textContent=name+" ↗";a.href=site;a.target="_blank";a.rel="noreferrer";
   el("stations").append(a);
 }
-const library=window.RadioTracks||[];
-const minutes=n=>Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0");
 function tuning(){
-  return audio.index&&!audio.fallback ? audio.station : "Night Tape · "+audio.track;
-}
-function musicPanel(){
-  const list=el("tracklist");
-  el("tape-total").textContent=library.length+" tracks · "+minutes(library.reduce((n,t)=>n+t.duration,0));
-  list.replaceChildren();
-  for(const [i,t] of library.entries()){
-    const b=document.createElement("button");
-    b.dataset.song=i;
-    const current=audio.trackIndex===i;
-    b.setAttribute("aria-pressed",current&&audio.on&&(!audio.index||audio.fallback));
-    const words=[String(i+1).padStart(2,"0"),t.title,t.artist,
-      (current&&audio.trackTime>=1?minutes(audio.trackTime)+" / ":"")+minutes(t.duration)];
-    for(const [j,label] of words.entries()){
-      const line=document.createElement(j===1?"strong":"span");
-      line.textContent=label;b.append(line);
-    }
-    list.append(b);
-  }
-  const streams=el("streams");
-  streams.replaceChildren();
-  for(const [i,station] of audio.stations.entries()){
-    if(!i)continue;
-    const b=document.createElement("button");
-    b.textContent=station.name;b.dataset.station=i;
-    b.setAttribute("aria-pressed",audio.on&&!audio.fallback&&audio.index===i);
-    streams.append(b);
-  }
+  return audio.band==="fm" ? "FM "+audio.frequency+" · "+audio.station : "Night Tape · "+audio.track;
 }
 function cancelStick(){
   if(drag?.key==="shifter"){
@@ -286,7 +280,13 @@ function releaseAll(){
 }
 function showPanel(id){
   if(!panel.open){
-    audio.pause(); releaseAll();save();panel.showModal();
+    releaseAll();save();panel.showModal();
+  }
+  if(id==="music"&&!document.hidden){
+    audio.monitor(true);
+    if(audio.paused)audio.resume();
+  }else{
+    audio.pause();audio.monitor(false);
   }
   panel.dataset.view=id;
   el("panelTitle").textContent={pause:"Paused",help:"Owner’s manual",world:"Road atlas",album:"Photo album",settings:"Settings",journal:"Travel journal",music:"Car stereo"}[id];
@@ -296,22 +296,21 @@ function showPanel(id){
   if(id==="album")renderAlbum();
   if(id==="world"){renderDrives();syncFields();}
   if(id==="journal")renderJournal(s,book);
-  if(id==="music")musicPanel();
+  if(id==="music")stereo.update(true);
   if(id==="settings")syncSettings();
   el("resume").textContent=s.running?"Resume drive":"Back to the car";
   panel.scrollTop=0;el("resume").focus({preventScroll:true});
 }
 function closePanel(){
   if(!panel.open)return;
-  panel.close();last=performance.now();audio.resume();save();sync();canvas.focus({preventScroll:true});
+  panel.close();last=performance.now();audio.monitor(false);audio.resume();save();sync();canvas.focus({preventScroll:true});
 }
 panel.oncancel=e=>{e.preventDefault();closePanel();};
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");
   if(!b)return;
   if(b.hasAttribute("data-song")||b.hasAttribute("data-station")){
-    s.discOut=false;
-    if(b.dataset.song!==undefined)audio.selectTrack(Number(b.dataset.song));
+    if(b.dataset.song!==undefined){s.discOut=false;audio.selectTrack(Number(b.dataset.song));}
     else audio.selectStation(Number(b.dataset.station));
     notice(tuning());closePanel();return;
   }
@@ -326,9 +325,13 @@ document.addEventListener("click",e=>{
 const bindings={ArrowUp:"gas",KeyW:"gas",ArrowDown:"brake",KeyS:"brake",ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",Space:"horn",
   KeyZ:"gearDown",KeyX:"gearUp",KeyM:"auto",KeyN:"neutral",Digit0:"reverse",KeyQ:"coast",KeyE:"pass",KeyR:"radio",
   BracketLeft:"prev",BracketRight:"next",Minus:"volDown",Equal:"volUp",KeyL:"lights",KeyV:"wiper",KeyT:"charm",KeyP:"photo",
-  KeyB:"journal",KeyO:"settings",KeyI:"music",Comma:"rewind",Period:"skip",KeyK:"skip",KeyU:"mute",KeyF:"screen",KeyJ:"lighter",KeyC:"cruise",Enter:"ignition",Escape:"pause",Slash:"help",KeyG:"world",KeyH:"hazard"};
+  KeyB:"journal",KeyO:"settings",KeyI:"music",KeyY:"source",Comma:"rewind",Period:"skip",KeyK:"skip",KeyU:"mute",KeyF:"screen",KeyJ:"lighter",KeyC:"cruise",Enter:"ignition",Escape:"pause",Slash:"help",KeyG:"world",KeyH:"hazard"};
 const held=["left","right","gas","brake","horn"];
 const pressed=Object.fromEntries(held.map(k=>[k,new Set()]));
+function honk(){
+  s.honkAt=s.time;
+  if(!s.birds)s.birds=4;
+}
 function hold(key,value,source) {
   const sources=pressed[key];
   if(value)sources.add(source);else sources.delete(source);
@@ -336,13 +339,21 @@ function hold(key,value,source) {
   if(value){
     audio.unlock();
     if(key==="gas")start();
-    if(key==="horn"&&!s.horn&&!s.birds)s.birds=4;
+    if(key==="horn"&&!s.horn)honk();
   }
   if(key==="horn")s.horn=value||!!keys.padHorn;
   keys[key]=value;
 }
 window.addEventListener("keydown",e=>{
-  if(e.altKey||e.metaKey||e.ctrlKey||panel.open)return;
+  if(e.altKey||e.metaKey||e.ctrlKey)return;
+  if(panel.open){
+    const key=bindings[e.code];
+    if(panel.dataset.view==="music"&&(stereoKeys.includes(key)||key==="music"||key==="mute")){
+      e.preventDefault();
+      if(!e.repeat)action(key==="music"?"close":key);
+    }
+    return;
+  }
   if(e.target.closest("button, a")&&(e.key==="Enter"||e.code==="Space"))return;
   if(e.key==="Escape"&&el("sim").classList.contains("expanded"))return action("screen");
   if(e.key==="Escape"&&!gate.hidden){cancelStick();return;}
@@ -370,7 +381,7 @@ function pointer(e) {
 function control({x,y}){
   return hitTest(x,y,s);
 }
-const descriptions={mirror:"Flip the anti-glare tab",charm:"Swap charm · T",wheel:"Drag to steer",horn:"Horn · Space",lights:"Headlamps · L",wiper:"Wipers · V",radio:"Radio · R",next:"Seek next · ]",prev:"Seek back · [",volDown:"Volume −",volUp:"Volume +",ignition:"Turn key · Enter",auto:"Auto / Manual · M",lighter:"12V lighter · J",ac:"A/C",fan:"Fan speed",shifter:"Drag in an H or tap to select",eject:"Eject / insert CD",window:"Window switch",lock:"Door lock",door:"Take a break",world:"Road atlas",hazard:"Hazards · H",trip:"Reset trip"};
+const descriptions={mirror:"Flip the anti-glare tab",charm:"Swap charm · T",wheel:"Drag to steer",horn:"Horn · Space",lights:"Headlamps · L",wiper:"Wipers · V",radio:"Radio · R",music:"Open stereo · I",next:"Next station · ]",prev:"Previous station · [",skip:"Next song · .",rewind:"Previous song · ,",volDown:"Volume −",volUp:"Volume +",ignition:"Turn key · Enter",auto:"Auto / Manual · M",lighter:"12V lighter · J",ac:"A/C",fan:"Fan speed",shifter:"Drag in an H or tap to select",eject:"Eject / insert CD",window:"Window switch",lock:"Door lock",door:"Take a break",world:"Road atlas",hazard:"Hazards · H",trip:"Reset trip"};
 canvas.addEventListener("pointerdown",e=>{
   if(e.button||drag||panel.open)return;
   const p=pointer(e),key=control(p);
@@ -446,8 +457,12 @@ function sync(){
   el("fork").hidden=!fork;
 }
 function paint(){
-  s.radio=audio.station;s.radioOn=audio.on;s.volume=audio.mix.muted?0:audio.volume;
-  s.track=audio.on&&(!audio.index||audio.fallback)?audio.trackInfo:null;
+  if(audio.on&&audio.band==="tape")s.discOut=false;
+  const mix=audio.mix;
+  s.radio=audio.station;s.radioOn=audio.on;s.volume=mix.muted||!mix.master?0:mix.music;
+  s.band=audio.band;s.frequency=audio.frequency;s.paused=audio.paused;s.tuning=!!audio.timeout;
+  s.track=audio.band==="tape"?audio.trackInfo:null;
+  s.spectrum=audio.tape.spectrum();
   s.trackNo=audio.trackIndex+1;s.trackTime=audio.trackTime||0;
   s.trip=s.travelled-tripStart;
   const ambient=({spring:18,summer:30,autumn:15,winter:2})[s.season];
@@ -479,6 +494,7 @@ function readController(){
   keys.throttle=state?.throttle||0;
   keys.padHorn=state?.horn||false;
   if(keys.throttle&&!s.running){audio.unlock();start();}
+  if(keys.padHorn&&!s.horn)honk();
   s.horn=!!(keys.horn||keys.padHorn);
 }
 function frame(now){
@@ -490,13 +506,18 @@ function frame(now){
       const dt=Math.min(delta,1/90);
       step(s,keys,dt,emit);delta-=dt;
     }
-    audio.update(s);paint();
+    audio.update(s);checkEncounters();paint();
     if(s.time-lastSaved>12&&s.running)save();
     if(++tick%5===0)sync();
-  }
+  }else if(panel.dataset.view==="music")stereo.update();
   requestAnimationFrame(frame);
 }
-window.addEventListener("blur",()=>{releaseAll();if((s.running||audio.on)&&!panel.open)showPanel("pause");});
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&!panel.open)showPanel("pause");});
+function loseFocus(){
+  releaseAll();
+  const listening=panel.open&&panel.dataset.view==="music";
+  if(listening||(!panel.open&&(document.hidden||s.running||audio.on)))showPanel("pause");
+}
+window.addEventListener("blur",loseFocus);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)loseFocus();});
 window.addEventListener("pagehide",e=>{save();if(e.persisted)audio.pause();else audio.destroy();});
 paint();sync();requestAnimationFrame(frame);

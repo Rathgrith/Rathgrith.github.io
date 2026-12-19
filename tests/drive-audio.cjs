@@ -53,15 +53,43 @@ const fs = require("node:fs");
     await page.click("button");
     await page.waitForFunction(() => audio.ctx?.currentTime > 0.03);
     await page.evaluate(() => {
-      const meter = audio.ctx.createAnalyser();
-      meter.fftSize = 4096;
-      audio.master.connect(meter);
-      const frames = new Float32Array(meter.fftSize);
-      window.rms = () => {
-        meter.getFloatTimeDomainData(frames);
-        return Math.sqrt(frames.reduce((sum, x) => sum + x*x, 0) / frames.length);
+      const monitor = bus => {
+        const meter = audio.ctx.createAnalyser();
+        meter.fftSize = 4096;
+        bus.connect(meter);
+        const frames = new Float32Array(meter.fftSize);
+        return () => {
+          meter.getFloatTimeDomainData(frames);
+          return Math.sqrt(frames.reduce((sum, x) => sum + x*x, 0) / frames.length);
+        };
       };
-      Object.assign(car, { running: true, speed: 74, v: 20, rpm: 3450, throttle: 0.4 });
+      window.rms = monitor(audio.master);
+      window.glassRms = monitor(audio.room.glass);
+      window.echoRms = monitor(audio.room.returnPath);
+      window.ambientRms = monitor(audio.ambient.scene);
+      audio.update(car);
+    });
+    // Even with the ignition off there is a quiet stereo bed. The city
+    // emphasises low frequencies and the tunnel attenuates the open air.
+    await page.waitForFunction(() => {
+      audio.update(car);
+      return rms() > 0.002 && rms() < 0.022 && audio.ambient.low.cutoff.value > 550;
+    });
+    await page.evaluate(() => { audio.cue("chime"); car.area.kind = "city"; });
+    await page.waitForFunction(() => ambientRms() > 0.018);
+    await page.waitForFunction(() => {
+      audio.update(car);
+      return audio.ambient.low.cutoff.value < 405 && ambientRms() < 0.015;
+    });
+    await page.evaluate(() => audio.cue("train"));
+    await page.waitForFunction(() => ambientRms() > 0.02);
+    await page.waitForFunction(() => {
+      car.shadeTunnel = 1;
+      audio.update(car);
+      return audio.ambient.scene.gain.value < 0.055 && ambientRms() < 0.002;
+    });
+    await page.evaluate(() => {
+      Object.assign(car, { running: true, speed: 74, v: 20, rpm: 3450, throttle: 0.4, shadeTunnel: 0 });
       audio.update(car);
     });
     const sound = () => page.waitForFunction(() => rms() > 0.001 && rms() < 0.45, null, { timeout: 3000 });
@@ -96,6 +124,36 @@ const fs = require("node:fs");
     await page.waitForFunction(() => audio.trackTime > 14.1);
     await sound();
     assert.equal(requests[0], "/assets/music/radio/moriya-sealed-gods.mp3");
+    // With the effects fader off, only the local recording can excite the
+    // near glass and the more distant tunnel returns. Test a parked car too.
+    await page.waitForFunction(() => {
+      Object.assign(car, { running: false, speed: 0, windowOpen: 0, windowTarget: 0 });
+      audio.update(car);
+      return audio.room.exterior.frequency.value < 2600 && audio.room.glass.gain.value > 0.97 &&
+        glassRms() > 0.0003 && echoRms() < 0.00001;
+    });
+    await page.waitForFunction(() => {
+      Object.assign(car, { shadeTunnel: 0.5, windowOpen: 0.5, windowTarget: 0.5 });
+      audio.update(car);
+      return Math.abs(audio.room.exterior.frequency.value - 4800) < 120 &&
+        Math.abs(audio.room.glass.gain.value - 0.53) < 0.035 &&
+        Math.abs(audio.room.leak.gain.value - 0.134) < 0.02;
+    });
+    await page.waitForFunction(() => {
+      Object.assign(car, { shadeTunnel: 1, windowOpen: 1, windowTarget: 1 });
+      audio.update(car);
+      return audio.room.exterior.frequency.value > 9300 && audio.room.glass.gain.value < 0.09 &&
+        audio.room.wall.pan.value > 0.34 && audio.room.leak.gain.value > 0.95 && echoRms() > 0.0005;
+    });
+    await page.evaluate(() => audio.setMix({ music: 0 }));
+    await page.waitForFunction(() => audio.music.gain.value < 0.002 && echoRms() > 0.0001);
+    await silence();
+    await page.evaluate(() => audio.setMix({ music: 0.6 }));
+    await page.waitForFunction(() => {
+      Object.assign(car, { shadeTunnel: 0, windowOpen: 0, windowTarget: 0 });
+      audio.update(car);
+      return glassRms() > 0.0003 && echoRms() < 0.00001;
+    });
     await page.evaluate(() => { audio.setMix({ muted: true }); audio.pause(); });
     await page.waitForFunction(() => audio.ctx.state === "suspended" && !audio.tape.timer);
     const saved = await page.evaluate(() => audio.trackTime);
@@ -115,7 +173,7 @@ const fs = require("node:fs");
     }), ["斑にマーガレット", 0, true, true, "斑にマーガレット", false]);
     await page.evaluate(() => {
       audio.restoreTrack(RadioTracks.length - 1, 16);
-      audio.selectStation(0);
+      audio.selectTape();
       audio.resume();
       window.Audio = Stream;
     });
