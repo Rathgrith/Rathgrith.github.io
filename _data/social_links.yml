@@ -1,0 +1,21 @@
+# Profile links rendered in order by _includes/author-profile.html.
+# key: field under `author` in _config.yml. url: prefix + value + suffix.
+# img: 16px pixel icon (preferred); fa: Font Awesome classes as a fallback.
+- { key: employer, fa: "fa fa-map-marker", text_only: true }
+- { key: uri, label: Blog, fa: "fas fa-link" }
+- { key: email, label: Email, prefix: "mailto:", img: contact-email.svg }
+- { key: keybase, label: Keybase, prefix: "https://keybase.io/", fa: "fas fa-key" }
+- { key: researchgate, label: ResearchGate, fa: "fab fa-researchgate" }
+- { key: twitter, label: Twitter, prefix: "https://twitter.com/", img: contact-twitter.svg }
+- { key: facebook, label: Facebook, prefix: "https://www.facebook.com/", fa: "fab fa-facebook-square" }
+- { key: linkedin, label: LinkedIn, prefix: "https://www.linkedin.com/in/", fa: "fab fa-linkedin" }
+- { key: dblp, label: DBLP, img: contact-dblp.svg }
+- { key: instagram, label: Instagram, prefix: "https://instagram.com/", fa: "fab fa-instagram" }
+- { key: bitbucket, label: Bitbucket, prefix: "https://bitbucket.org/", fa: "fab fa-bitbucket" }
+- { key: github, label: Github, prefix: "https://github.com/", fa: "fab fa-github" }
+- { key: stackoverflow, label: Stackoverflow, prefix: "https://www.stackoverflow.com/users/", fa: "fab fa-stack-overflow" }
+- { key: youtube, label: YouTube, prefix: "https://www.youtube.com/user/", fa: "fab fa-youtube" }
+- { key: weibo, label: Weibo, prefix: "https://www.weibo.com/", fa: "fab fa-weibo" }
+- { key: googlescholar, label: Google Scholar, img: contact-scholar.svg }
+- { key: orcid, label: ORCID, fa: "fab fa-orcid" }
+- { key: wikipedia, label: Wikipedia, prefix: "https://en.wikipedia.org/wiki/User:", fa: "fab fa-wikipedia-w" }

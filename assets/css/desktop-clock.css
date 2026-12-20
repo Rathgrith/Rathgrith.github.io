@@ -1,0 +1,113 @@
+/* Keep the original tray type and divider. Expand the clock's hit area inside
+   the existing tray, including on phones. */
+.desk-clock-toggle {
+  position: relative;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  white-space: nowrap;
+}
+.desk-clock-toggle::after { content: ""; position: absolute; inset: -8px; }
+.desk-clock-toggle[aria-expanded="true"] { color: var(--classic-accent); }
+.classic-taskbar .desk-clock-toggle:focus-visible { outline-offset: 3px; }
+
+.desk-clock {
+  position: absolute;
+  right: 4px;
+  bottom: calc(100% + 1px);
+  z-index: var(--layer-menu);
+  width: min(392px, 100% - 8px);
+  max-height: calc(100dvh - 80px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised), 0 10px 30px -8px #000c;
+  font: 14px/1.2 var(--classic-font);
+  user-select: none;
+}
+.desk-clock header, .desk-clock__foot, .desk-clock__month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.desk-clock header {
+  padding: 2px 3px 2px 6px;
+  color: white;
+  text-shadow: 1px 1px 0 #0006;
+  background: linear-gradient(90deg, var(--w98-title-a), var(--w98-title-b));
+}
+.desk-clock header strong { display: flex; gap: 6px; align-items: center; }
+.desk-clock header strong::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: url("../images/icons/32/calendar-2.png") center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.desk-clock__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36%;
+  gap: 10px;
+  padding: 10px;
+}
+.desk-clock fieldset {
+  border: 1px solid var(--w98-dark);
+  box-shadow: inset 1px 1px var(--w98-light), 1px 1px var(--w98-light);
+  padding: 8px;
+  min-width: 0;
+  margin: 0;
+}
+.desk-clock legend { color: var(--classic-accent); padding: 0 5px; }
+.desk-clock [data-step] {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  height: 26px;
+  min-width: 26px;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+}
+.desk-clock [data-step]:active { box-shadow: var(--w98-sunken); padding: 2px 0 0 2px; }
+.desk-clock__month button::before {
+  content: "";
+  border-block: 5px solid transparent;
+  border-left: 5px solid currentColor;
+}
+.desk-clock [data-step="-1"]::before { transform: rotate(180deg); }
+.desk-clock table, .desk-clock time {
+  width: 100%;
+  margin-top: 7px;
+  background: var(--classic-document);
+  box-shadow: var(--w98-sunken);
+}
+.desk-clock table { table-layout: fixed; border-collapse: separate; border-spacing: 0; padding: 3px; }
+.desk-clock th, .desk-clock td { height: 19px; padding: 0; text-align: center; border: 0; }
+.desk-clock th { color: var(--text-muted); background: var(--classic-soft); font-weight: normal; }
+.desk-clock td[aria-current] { color: var(--classic-desktop); background: var(--classic-accent); font-weight: 700; }
+.desk-clock__dial {
+  display: block;
+  margin: 6px auto 10px;
+  width: 112px;
+  border: 1px solid var(--w98-dark);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--classic-accent) 22%, #f4f4ec);
+  fill: var(--classic-desktop);
+  box-shadow: var(--w98-sunken), 1px 1px var(--w98-light);
+}
+.desk-clock time { display: block; padding: 6px 0; text-align: center; font-size: 16px; }
+.desk-clock__foot { padding: 0 10px 8px; gap: 10px; }
+.desk-clock__foot span { color: var(--text-muted); }
+.desk-clock__foot button { width: 76px; }
+@media (max-width: 430px) {
+  .desk-clock { font-size: 13px; }
+  .desk-clock__body { padding: 6px; gap: 6px; grid-template-columns: minmax(0, 1fr) 33%; }
+  .desk-clock fieldset { padding: 5px 3px; }
+  .desk-clock th, .desk-clock td { height: 18px; }
+  .desk-clock__dial { margin: 16px auto; }
+}
+@media print { .desk-clock { display: none; } }
+/* On short screens the taskbar is in the document. Its calendar still needs
+   to clear the sticky section tabs while open. */
+.classic-site .classic-taskbar:has(.desk-clock:not([hidden])) { z-index: calc(var(--layer-companion) + 1); }

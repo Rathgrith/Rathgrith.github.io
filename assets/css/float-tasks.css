@@ -1,0 +1,15 @@
+/* A task stays on the desk until its window closes. The clock doesn't give
+   up its space as more tasks open. On smaller screens only Close is needed. */
+@media (min-width: 1000px) and (min-height: 500px) {
+  .classic-taskbar:has([data-float-task]) .classic-taskbar__tray {
+    flex-shrink: 0;
+  }
+  .classic-taskbar [data-float-task] span {
+    font-family: var(--classic-font);
+    font-size: 13px;
+  }
+}
+@media (max-width: 999px), (max-height: 499px) {
+  .classic-taskbar [data-float-task],
+  .classic-float [data-float-minimize] { display: none; }
+}

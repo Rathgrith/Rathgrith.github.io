@@ -1,0 +1,81 @@
+.desk-run {
+  position: fixed;
+  inset: auto auto 56px 14px;
+  margin: 0;
+  width: 390px;
+  padding: 3px;
+  border: 0;
+  overflow: visible;
+  color: var(--text);
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised), 0 15px 30px -10px #000c;
+  font: 14px/1.35 var(--classic-font);
+}
+.desk-run::backdrop { background: transparent; }
+.desk-run header, .desk-run strong, .desk-run p, .desk-run__entry, .desk-run__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.desk-run header {
+  justify-content: space-between;
+  padding: 2px 3px 2px 6px;
+  background: linear-gradient(90deg, var(--w98-title-a), var(--w98-title-b));
+  color: white;
+  text-shadow: 1px 1px 0 #0006;
+}
+.desk-run img { image-rendering: pixelated; }
+.desk-run form { padding: 16px; }
+.desk-run p { gap: 14px; }
+.desk-run p img { width: 32px; height: 32px; }
+.desk-run__entry label { width: 38px; }
+.desk-run__combo {
+  position: relative;
+  flex: 1;
+  display: flex;
+  padding: 3px;
+  background: var(--classic-document);
+  box-shadow: var(--w98-sunken);
+}
+.desk-run input {
+  flex: 1;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+}
+.desk-run input:focus { outline: 1px dotted var(--classic-accent); outline-offset: -1px; }
+.desk-run form button {
+  padding: 0;
+  border: 0;
+  box-shadow: var(--w98-raised);
+  background: var(--w98-face);
+}
+.desk-run form button:active { box-shadow: var(--w98-sunken); }
+.desk-run form button:focus-visible { outline: 1px dotted var(--text); outline-offset: -4px; }
+.desk-run [data-run-list] { display: grid; place-items: center; width: 22px; height: 22px; }
+.desk-run [data-run-list]::before {
+  content: "";
+  border-inline: 5px solid transparent;
+  border-top: 5px solid currentColor;
+}
+.desk-run [role="listbox"] {
+  position: absolute;
+  bottom: 100%;
+  inset-inline: 0;
+  max-height: calc(100dvh - 176px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--w98-light);
+  background: var(--classic-document);
+  box-shadow: 1px 2px 0 #0008;
+}
+.desk-run [role="option"] { display: flex; align-items: center; padding: 3px 6px; gap: 8px; cursor: pointer; }
+.desk-run [role="option"] img, #desk-run-clock::before { width: 16px; height: 16px; }
+#desk-run-clock::before { content: ""; background: url("../images/icons/32/calendar-2.png") center / contain; }
+.desk-run [aria-selected="true"] { background: var(--w98-title-a); color: #fff; }
+.desk-run [role="option"]:hover { background: var(--w98-title-b); color: #fff; }
+.desk-run [role="alert"]:not(:empty) { margin: 8px 0 0 46px; color: var(--classic-accent); }
+.desk-run__actions { margin-top: 16px; justify-content: end; }
+.desk-run__actions button { width: 80px; min-height: 26px; }
+.desk-run__actions [type="submit"] { outline: 1px solid #000; }

@@ -1,0 +1,58 @@
+<section class="classic-archive-year" aria-labelledby="games">
+  <h2 id="games">Games <span class="classic-tag">{{ site.data.games.size }}</span></h2>
+  <p>I also vibe-code games in my spare time. Since I do not have much of it and testing AI-generated games makes me feel very dizzy, most of my games just explore concepts and gameplay mechanics I find interesting.</p>
+  <div class="fanbooks">
+    <div class="fanbooks-toolbar">
+      <span class="fanbooks-address">Address</span>
+      <span class="fanbooks-path"><a href="#gallery">Gallery</a> &#92; Games</span>
+    </div>
+    <div class="fanbooks-pane games-pane">
+      {% for game in site.data.games %}
+        {% assign cover = '/assets/games/' | append: game.cover | relative_url %}
+        <article class="game-file">
+          {% if game.demo %}
+            {% assign demo = game.demo | relative_url %}
+            <figure class="game-demo">
+              <video controls playsinline preload="none" width="960" height="540"
+                     poster="{{ cover | escape }}"
+                     src="{{ demo | escape }}" aria-label="{{ game.name | escape }} expert demo, {{ game.duration }} seconds, scripted inputs"></video>
+              <figcaption>
+                <span>Expert demo {{ game.demo_version | escape }} · {{ game.duration }} s · scripted inputs</span>
+                <a href="{{ demo | escape }}" download>Download MP4</a>
+              </figcaption>
+            </figure>
+          {% else %}
+            <img class="game-screenshot{% if game.page %} game-wide{% endif %}" src="{{ cover | escape }}" alt="{{ game.cover_alt | escape }}"
+                 width="{{ game.width | default: 992 }}" height="{{ game.height | default: 824 }}" loading="lazy" decoding="async">
+          {% endif %}
+          <div class="game-info">
+            <h3>{{ game.name | escape }} <span lang="{{ game.lang | escape }}">{{ game.local_title | escape }}</span></h3>
+            <p>{{ game.description | escape }}</p>
+            {% if game.app or game.page %}
+              <a class="fanbook-save game-play" {% if game.page %}href="{{ game.page | relative_url }}" data-full-navigation{% else %}href="{{ '/' | relative_url }}?open={{ game.app | url_encode }}" data-float-open="{{ game.app | escape }}" aria-haspopup="dialog"{% endif %}>
+                <img src="{{ '/assets/images/icons/16/arcade.svg' | relative_url }}" width="16" height="16" alt="">
+                Play in browser
+              </a>
+              <p class="game-controls">{{ game.controls | escape }}</p>
+            {% endif %}
+            {% if game.downloads %}
+              {% assign release = game.repo | append: '/releases/download/' | append: game.version | append: '/' %}
+              <div class="game-downloads" role="group" aria-label="Download {{ game.name | escape }} {{ game.version | escape }}">
+                {% for build in game.downloads %}
+                  <a class="fanbook-save" href="{{ release | append: build.file | escape }}" title="{{ build.file | escape }}" aria-label="Download {{ game.name | escape }} for {{ build.platform | escape }} {{ build.cpu | escape }}">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M6 1h2v5h3v1h-1v1H9v1H8v1H6V9H5V8H4V7H3V6h3zM1 10h2v2h8v-2h2v4H1z"/></svg>
+                    {{ build.platform | escape }} {{ build.cpu | escape }}
+                  </a>
+                {% endfor %}
+              </div>
+              <div class="game-links">
+                <a href="{{ game.repo | escape }}">GitHub repo ↗</a>
+                <a href="{{ game.repo | escape }}/releases/tag/{{ game.version | escape }}">Release {{ game.version | escape }}</a>
+              </div>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>

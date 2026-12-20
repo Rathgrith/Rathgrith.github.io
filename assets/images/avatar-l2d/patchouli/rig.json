@@ -1,0 +1,737 @@
+{
+  "character": "patchouli",
+  "version": 30,
+  "canvas": 800,
+  "exportSize": 640,
+  "hairRightInHead": false,
+  "ornamentPivot": [
+    485,
+    65
+  ],
+  "ornamentTilt": 0.0008,
+  "eyeGlintColor": "rgba(226,204,255,0)",
+  "pivot": {
+    "head": [
+      415,
+      590
+    ],
+    "neck": [
+      375,
+      755
+    ]
+  },
+  "mouth": [
+    438,
+    514
+  ],
+  "physics": {
+    "backWave": 4.2,
+    "backSwayScale": 0.48,
+    "backSwayY": 0.35,
+    "backPower": 2.0,
+    "leftWave": 5.4,
+    "leftSwayScale": 0.65,
+    "leftPower": 2.05,
+    "rightWave": 5.4,
+    "rightSwayScale": 0.65,
+    "rightPower": 2.05,
+    "frontWave": 2.8,
+    "frontSwayScale": 0.55,
+    "frontPower": 2.0,
+    "ornamentParallaxX": 0.75,
+    "ornamentParallaxY": 0.5
+  },
+  "eyes": {
+    "left": {
+      "center": [
+        278,
+        378
+      ],
+      "rangeLeft": 12.5,
+      "rangeRight": 14.0,
+      "rangeUp": 4.5,
+      "rangeDown": 5.5,
+      "angle": -0.06,
+      "pivot": [
+        274,
+        396
+      ],
+      "happyPivot": [
+        278,
+        384
+      ],
+      "lashDrop": 34
+    },
+    "right": {
+      "center": [
+        528,
+        344
+      ],
+      "rangeLeft": 11.5,
+      "rangeRight": 12.5,
+      "rangeUp": 4.5,
+      "rangeDown": 5.5,
+      "angle": -0.24,
+      "pivot": [
+        552,
+        353
+      ],
+      "happyPivot": [
+        546,
+        342
+      ],
+      "lashDrop": 40
+    }
+  },
+  "surpriseEyes": {
+    "opening": 1.12,
+    "left": {
+      "rangeLeft": 19,
+      "rangeRight": 22,
+      "rangeUp": 6,
+      "rangeDown": 6,
+      "iris": [232, 335],
+      "highlight": [258, 363],
+      "glint": 0.88,
+      "sclera": ["#f1bfad", "#ffdfd2"],
+      "fills": [
+        {
+          "color": "#514277",
+          "feather": 2.4,
+          "path": "M229 337 H324 V360 Q277 355 232 379 Z"
+        },
+        {
+          "color": "rgba(68,50,124,0.12)",
+          "feather": 0.5,
+          "path": "M205 285 H600 V445 H205 Z"
+        }
+      ],
+      "clip": {
+        "feather": 0.9,
+        "path": "M278 348 A35 32 0 1 0 278 412 A35 32 0 1 0 278 348 Z"
+      }
+    },
+    "right": {
+      "rangeLeft": 16.5,
+      "rangeRight": 19.5,
+      "rangeUp": 5,
+      "rangeDown": 6,
+      "iris": [495, 303],
+      "highlight": [499, 319],
+      "glint": 0.8,
+      "sclera": ["#dfb49d", "#ffdfd3"],
+      "fills": [
+        {
+          "color": "#514277",
+          "feather": 2.5,
+          "path": "M485 299 H578 V314 Q531 321 488 372 Z"
+        },
+        {
+          "color": "rgba(68,50,124,0.12)",
+          "feather": 0.5,
+          "path": "M205 285 H600 V445 H205 Z"
+        }
+      ],
+      "clip": {
+        "feather": 0.9,
+        "path": "M529 315 A30 29 0 1 0 529 373 A30 29 0 1 0 529 315 Z"
+      }
+    }
+  },
+  "splits": {
+    "eyeSplitX": 420,
+    "blinkClipL": [
+      185,
+      315,
+      235,
+      145
+    ],
+    "blinkClipR": [
+      420,
+      265,
+      220,
+      155
+    ],
+    "shy": [
+      406,
+      368
+    ],
+    "wink": [
+      412,
+      376
+    ],
+    "happy": [
+      412,
+      376
+    ],
+    "happyMidY": 394
+  },
+  "mouthRig": {
+    "pivot": [
+      438,
+      514
+    ],
+    "happyPivot": [
+      438,
+      509
+    ],
+    "surprisedPivot": [
+      442,
+      510
+    ],
+    "angle": -0.08,
+    "happyStartOffY": 6.5,
+    "surprisedStartOffY": 9.5
+  },
+  "zones": {
+    "brushLeft": "M48 227 L187 233 L209 411 L248 565 L373 773 H12 Z",
+    "brushRight": "M618 187 L694 200 L775 758 H546 L584 482 L621 385 Z",
+    "moon": {
+      "x": 340,
+      "y": 0,
+      "w": 290,
+      "h": 155
+    },
+    "headpat": {
+      "x": 100,
+      "y": 20,
+      "w": 600,
+      "h": 225
+    },
+    "cheek_left": {
+      "x": 235,
+      "y": 405,
+      "w": 155,
+      "h": 115
+    },
+    "cheek_right": {
+      "x": 495,
+      "y": 370,
+      "w": 115,
+      "h": 110
+    },
+    "eyes": {
+      "x": 205,
+      "y": 285,
+      "w": 415,
+      "h": 145
+    },
+    "mouth": {
+      "x": 385,
+      "y": 480,
+      "w": 115,
+      "h": 75
+    }
+  },
+  "layers": {
+    "bg": {
+      "file": "bg.webp",
+      "x": 0,
+      "y": 0,
+      "w": 800,
+      "h": 800,
+      "bytes": 5014
+    },
+    "hair_back": {
+      "file": "hair-back.webp",
+      "x": 0,
+      "y": 0,
+      "w": 800,
+      "h": 800,
+      "bytes": 63856
+    },
+    "neck_body": {
+      "file": "neck-body.webp",
+      "x": 60,
+      "y": 470,
+      "w": 580,
+      "h": 330,
+      "bytes": 20582
+    },
+    "hair_left": {
+      "file": "hair-left.webp",
+      "x": 30,
+      "y": 200,
+      "w": 525,
+      "h": 600,
+      "bytes": 42888
+    },
+    "hair_right": {
+      "file": "hair-right.webp",
+      "x": 460,
+      "y": 105,
+      "w": 340,
+      "h": 695,
+      "bytes": 42696
+    },
+    "head_base": {
+      "file": "head-base.webp",
+      "x": 100,
+      "y": 95,
+      "w": 545,
+      "h": 515,
+      "bytes": 27850
+    },
+    "eye_sclera_left": {
+      "file": "eye-sclera-left.webp",
+      "x": 215,
+      "y": 350,
+      "w": 145,
+      "h": 75,
+      "bytes": 2802
+    },
+    "eye_sclera_right": {
+      "file": "eye-sclera-right.webp",
+      "x": 470,
+      "y": 295,
+      "w": 125,
+      "h": 90,
+      "bytes": 2784
+    },
+    "eye_mask_left": {
+      "file": "eye-mask-left.webp",
+      "x": 220,
+      "y": 355,
+      "w": 135,
+      "h": 70,
+      "bytes": 998
+    },
+    "eye_mask_right": {
+      "file": "eye-mask-right.webp",
+      "x": 475,
+      "y": 300,
+      "w": 115,
+      "h": 85,
+      "bytes": 1026
+    },
+    "iris_left": {
+      "file": "iris-left.webp",
+      "x": 230,
+      "y": 330,
+      "w": 95,
+      "h": 95,
+      "bytes": 3170
+    },
+    "iris_right": {
+      "file": "iris-right.webp",
+      "x": 485,
+      "y": 300,
+      "w": 90,
+      "h": 90,
+      "bytes": 2946
+    },
+    "eye_upper_lash_left": {
+      "file": "eye-upper-lash-left.webp",
+      "x": 185,
+      "y": 310,
+      "w": 190,
+      "h": 95,
+      "bytes": 6436
+    },
+    "eye_upper_lash_right": {
+      "file": "eye-upper-lash-right.webp",
+      "x": 460,
+      "y": 250,
+      "w": 180,
+      "h": 120,
+      "bytes": 8200
+    },
+    "eye_lower_lash_left": {
+      "file": "eye-lower-lash-left.webp",
+      "x": 195,
+      "y": 375,
+      "w": 135,
+      "h": 70,
+      "bytes": 3650
+    },
+    "eye_lower_lash_right": {
+      "file": "eye-lower-lash-right.webp",
+      "x": 475,
+      "y": 310,
+      "w": 150,
+      "h": 85,
+      "bytes": 4254
+    },
+    "mouth_closed": {
+      "file": "mouth-closed.webp",
+      "x": 390,
+      "y": 495,
+      "w": 95,
+      "h": 40,
+      "bytes": 1304
+    },
+    "mouth_happy": {
+      "file": "mouth-happy.webp",
+      "x": 380,
+      "y": 480,
+      "w": 115,
+      "h": 70,
+      "bytes": 2546
+    },
+    "mouth_surprised": {
+      "file": "mouth-surprised.webp",
+      "x": 410,
+      "y": 490,
+      "w": 70,
+      "h": 70,
+      "bytes": 1694
+    },
+    "mouth_shy": {
+      "file": "mouth-shy.webp",
+      "x": 385,
+      "y": 495,
+      "w": 105,
+      "h": 50,
+      "bytes": 1960
+    },
+    "mouth_wink": {
+      "file": "mouth-wink.webp",
+      "x": 380,
+      "y": 485,
+      "w": 115,
+      "h": 50,
+      "bytes": 1778
+    },
+    "hair_front": {
+      "file": "hair-front.webp",
+      "x": 190,
+      "y": 105,
+      "w": 440,
+      "h": 260,
+      "bytes": 46582
+    },
+    "headband": {
+      "file": "headband.webp",
+      "x": -60,
+      "y": -60,
+      "w": 870,
+      "h": 385
+    },
+    "iris_highlight_left": {
+      "file": "iris-highlight-left.webp",
+      "x": 265,
+      "y": 355,
+      "w": 60,
+      "h": 50,
+      "bytes": 820
+    },
+    "iris_highlight_right": {
+      "file": "iris-highlight-right.webp",
+      "x": 505,
+      "y": 315,
+      "w": 65,
+      "h": 55,
+      "bytes": 808
+    }
+  },
+  "expressions": {
+    "blink": {
+      "file": "expr-blink.webp",
+      "x": 195,
+      "y": 240,
+      "w": 440,
+      "h": 220,
+      "bytes": 16814
+    },
+    "happy": {
+      "file": "expr-happy.webp",
+      "x": 195,
+      "y": 205,
+      "w": 440,
+      "h": 355,
+      "bytes": 28332
+    },
+    "shy": {
+      "file": "expr-shy.webp",
+      "x": 200,
+      "y": 200,
+      "w": 430,
+      "h": 355,
+      "bytes": 33968
+    },
+    "surprised": {
+      "file": "expr-surprised.webp",
+      "x": 195,
+      "y": 200,
+      "w": 440,
+      "h": 370,
+      "bytes": 24500
+    },
+    "wink": {
+      "file": "expr-wink.webp",
+      "x": 195,
+      "y": 295,
+      "w": 420,
+      "h": 260,
+      "bytes": 13108
+    }
+  },
+  "gazeAngle": -0.14,
+  "eyeCausticColor": "rgba(246,198,255,",
+  "hairShadow": {
+    "x": 5,
+    "y": 7,
+    "color": "rgba(103, 60, 93, 0.20)",
+    "blur": 4,
+    "path": "M222 186 L519 111 L594 259 L564 332 L442 346 L354 361 L244 353 Z",
+    "accent": "M204 163 L309 148 L285 255 Q276 302 251 352 H205 Z"
+  },
+  "lockSideHairRoots": true,
+  "motion": {
+    "headTxScale": 0.68,
+    "headTyScale": 0.68,
+    "headRotScale": 0.64,
+    "patScale": 0.65,
+    "breathScale": 0.78,
+    "frontParallaxX": 0.65,
+    "frontParallaxY": 0.45,
+    "ornamentBounceScale": 0.22
+  },
+  "faceMasks": {
+    "patEyes": {
+      "expression": "blink",
+      "feather": 5,
+      "path": "M195 240 H635 V364 Q564 396 461 382 L392 400 Q302 434 195 411 Z"
+    },
+    "fills": {
+      "head_base": [
+        {
+          "from": [315, 395, 73, 55],
+          "to": [198, 300, 215, 146],
+          "feather": 7,
+          "path": "M222 347 Q275 324 368 326 L365 392 Q278 424 225 417 Z"
+        },
+        {
+          "from": [381, 233, 61, 45],
+          "to": [330, 292, 158, 95],
+          "feather": 6,
+          "path": "M355 325 Q415 307 473 314 L462 353 L354 360 Z"
+        },
+        {
+          "from": [299, 202, 99, 64],
+          "to": [444, 242, 185, 144],
+          "feather": 6,
+          "path": "M475 304 Q527 272 606 266 L604 346 Q511 361 470 369 Z"
+        },
+        {
+          "openEyesOnly": true,
+          "color": "rgba(109,50,79,0.33)",
+          "path": "M478 324 Q503 290 559 268 Q580 263 602 276 L608 340 L583 354 L563 304 Q513 307 480 337 Z",
+          "feather": 3
+        },
+        {
+          "color": "rgba(50,64,104,0.43)",
+          "feather": 3,
+          "path": "M216 208 L275 196 L261 297 L246 332 L225 356 L209 361 Z"
+        },
+        {
+          "portrait": true,
+          "feather": 1.2,
+          "path": "M554 146 L587 196 L600 270 L574 267 L568 196 Z"
+        },
+        {
+          "from": [570, 377, 17, 22],
+          "to": [587, 355, 22, 39],
+          "feather": 1.9,
+          "path": "M606 360 L609 371 L599 384 L591 383 L591 376 Z"
+        }
+      ],
+      "eye_upper_lash_right": [
+        {
+          "from": [527, 278, 29, 50],
+          "to": [543, 273, 29, 50],
+          "feather": 0.9,
+          "path": "M549 294 L562 290 L559 311 L549 314 Z"
+        }
+      ],
+      "hair_front": [
+        {
+          "expression": "blink",
+          "feather": 1,
+          "path": "M554 291 L571 288 Q564 307 547 311 Z"
+        },
+        {
+          "from": [550, 272, 22, 18],
+          "to": [549, 281, 22, 18],
+          "feather": 0.65,
+          "path": "M553 285 L569 285 L565 294 L554 294 Z"
+        },
+        {
+          "portrait": true,
+          "feather": 1.3,
+          "path": "M282 154 L319 153 L366 129 L365 166 L343 181 L282 187 Z"
+        },
+        {
+          "portrait": true,
+          "feather": 0.55,
+          "path": "M255 306 L260 305 L262 311 L257 320 L252 318 Z M261 307 L267 307 L272 315 L268 317 Z M287 297 L293 296 L291 313 L286 313 Z M331 289 L339 286 L334 302 L326 311 Z"
+        }
+      ],
+      "hair_back": [
+        {
+          "portrait": true,
+          "feather": 1,
+          "path": "M3 148 L42 150 L72 262 L64 341 L51 383 Q32 382 15 368 L3 351 Z"
+        },
+        {
+          "portrait": true,
+          "from": [571, 503, 15, 38],
+          "to": [535, 420, 70, 128],
+          "feather": 2,
+          "path": "M541 474 L592 430 L593 459 Q587 499 549 535 L541 526 Z"
+        }
+      ],
+      "neck_body": [
+        {
+          "portrait": true,
+          "from": [396, 602, 30, 38],
+          "to": [259, 473, 232, 271],
+          "feather": 3,
+          "path": "M279 485 H473 L459 600 Q449 629 440 642 L440 719 L357 677 L263 581 Z"
+        },
+        {
+          "portrait": true,
+          "from": [447, 662, 17, 33],
+          "to": [412, 551, 103, 208],
+          "feather": 1,
+          "path": "M463 575 L500 592 L490 744 L437 720 L439 650 Q457 615 467 579 Z"
+        },
+        {
+          "portrait": true,
+          "from": [478, 725, 9, 8],
+          "to": [404, 680, 93, 89],
+          "feather": 2,
+          "path": "M418 694 L445 692 L489 716 L485 760 L447 763 L411 727 Z"
+        },
+        {
+          "portrait": true,
+          "feather": 1.8,
+          "path": "M415 613 L452 604 L477 597 L492 610 Q513 659 530 703 L575 800 H495 L481 756 L453 727 L447 711 L431 699 L423 681 Z"
+        },
+        {
+          "portrait": true,
+          "from": [407, 635, 13, 28],
+          "to": [381, 675, 61, 65],
+          "feather": 1.4,
+          "path": "M395 674 L425 681 L439 694 L439 721 L402 711 Z"
+        }
+      ],
+      "headband": [
+        {
+          "portrait": true,
+          "feather": 0.95,
+          "path": "M72 233 Q160 229 243 175 L284 146 Q338 124 387 84 L431 68 L397 110 Q377 151 349 149 Q335 171 311 163 L296 164 L285 151 L267 181 L251 195 L238 214 L207 218 Q191 229 169 212 L158 209 Q156 235 141 234 Q136 265 103 260 L80 277 Z"
+        },
+        {
+          "portrait": true,
+          "feather": 1.1,
+          "path": "M365 129 Q415 103 460 107 L551 83 L558 123 L532 133 L506 136 L485 144 L455 138 L419 133 L394 143 L380 154 L368 149 Z"
+        }
+      ],
+      "hair_left": [
+        {
+          "portrait": true,
+          "feather": 1.4,
+          "path": "M40 284 Q84 263 137 220 L161 202 H221 L217 296 L221 359 L196 363 L172 306 L117 316 L79 336 L74 402 L51 403 Z"
+        },
+        {
+          "portrait": true,
+          "feather": 0.8,
+          "path": "M210 200 H236 L246 239 L219 272 H211 Z"
+        }
+      ],
+      "hair_right": [
+        {
+          "portrait": true,
+          "feather": 1.35,
+          "path": "M525 109 L642 105 L667 155 L656 207 L628 257 L600 258 Q578 176 525 109 Z"
+        },
+        {
+          "portrait": true,
+          "feather": 1,
+          "path": "M546 133 L611 178 L629 274 L610 321 L599 269 L589 213 Z"
+        },
+        {
+          "portrait": true,
+          "feather": 0.95,
+          "path": "M612 316 L629 316 L626 385 L608 391 L612 365 Q602 379 596 380 L595 376 Q611 357 611 350 Z"
+        },
+        {
+          "portrait": true,
+          "feather": 0.6,
+          "path": "M708 334 L714 331 L734 414 L728 416 L718 375 L723 419 L717 418 Z"
+        },
+        {
+          "portrait": true,
+          "feather": 1.1,
+          "path": "M532 560 L546 571 Q553 647 563 689 L547 691 Q538 658 532 560 Z"
+        },
+        {
+          "portrait": true,
+          "feather": 0.8,
+          "path": "M519 598 L530 610 L547 680 L532 685 Z"
+        }
+      ],
+      "eye_upper_lash_left": [
+        {
+          "from": [254, 339, 13, 20],
+          "to": [232, 343, 19, 20],
+          "path": "M236 346 L247 343 L246 352 L235 355 Z",
+          "feather": 1.15
+        }
+      ]
+    },
+    "clips": {
+      "blink": {
+        "feather": 3,
+        "path": "M214 362 Q305 347 373 360 V443 H221 Z M463 336 Q541 321 605 311 V388 H463 Z"
+      },
+      "happy": {
+        "feather": 3,
+        "path": "M217 368 Q300 341 362 353 L381 481 L230 483 Z M462 335 Q551 309 609 314 L597 447 H465 Z M361 480 H504 V567 H361 Z"
+      },
+      "wink": {
+        "feather": 3,
+        "path": "M217 368 Q300 341 362 353 L381 481 L230 483 Z M361 480 H504 V567 H361 Z"
+      },
+      "shy": {
+        "feather": 6,
+        "path": "M237 430 Q307 414 365 385 L485 363 Q545 399 598 367 L582 450 L460 462 L491 481 V562 H362 V487 L243 493 Z"
+      },
+      "surprised": {
+        "feather": 2.5,
+        "path": "M381 472 H504 V570 H381 Z"
+      },
+      "eye_upper_lash_left": {
+        "feather": 1.5,
+        "path": "M220 343 Q282 319 356 345 L364 388 L220 391 Z"
+      },
+      "eye_upper_lash_right": {
+        "feather": 1.25,
+        "path": "M472 332 Q530 280 599 286 L610 306 L580 337 L478 366 Z"
+      },
+      "eye_lower_lash_left": {
+        "feather": 1.25,
+        "path": "M229 399 L322 385 L315 429 H236 Z"
+      },
+      "hair_front": {
+        "feather": 0.75,
+        "path": "M174 84 H518 Q565 165 571 256 L570 318 L546 320 L546 255 L527 255 L518 312 L417 364 H316 Q309 342 302 343 Q321 325 329 292 L310 302 L319 294 L298 295 Q292 329 287 341 L281 341 Q269 328 261 313 Q256 339 236 354 L239 348 Q247 333 256 302 Q249 277 241 243 L234 206 L211 190 Z M266 303 L281 330 L289 276 Z M494 262 L492 275 L504 271 L503 257 Z"
+      },
+      "hair_left": {
+        "feather": 0.8,
+        "path": "M0 0 H800 V191 H232 L245 238 L218 271 L221 310 L235 440 L270 477 L275 515 Q322 555 366 606 Q402 643 417 688 Q481 744 500 784 L536 800 H0 Z"
+      },
+      "hair_right": {
+        "feather": 0.8,
+        "path": "M0 0 H800 V280 H704 L729 394 L736 419 H800 V800 H545 L531 742 Q504 652 462 604 H0 V399 L580 393 L596 368 L607 350 L613 320 L602 264 Q594 220 576 198 L529 109 H0 Z M719 391 L723 419 L730 420 L727 405 Z"
+      },
+      "head_base": {
+        "feather": 0.9,
+        "path": "M0 0 H800 V800 H513 L485 584 Q466 600 445 600 Q413 601 359 578 L318 560 L296 563 V800 H0 Z"
+      }
+    }
+  },
+  "expressionMode": "patch",
+  "hairSidesInHead": true
+}

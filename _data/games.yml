@@ -1,0 +1,35 @@
+- name: Sky Duet
+  local_title: 东方云隙战线
+  lang: zh-Hans
+  description: For this Touhou fan game, I wanted to blend the feel of Armored Core, Ace Combat, and a few early Macross games. You can switch between a fighter jet and Reimu or Marisa in midair.
+  cover: sky-duet-switch.jpg
+  repo: https://github.com/Rathgrith/sky-duet-godot
+  version: v1.0.37
+  demo: /assets/games/SkyDuet-Switch.mp4
+  demo_version: v1.0.41
+  duration: 45
+  downloads:
+    - { platform: macOS,   cpu: Universal, file: SkyDuet-macOS-universal.zip }
+    - { platform: Windows, cpu: x64,       file: SkyDuet-Windows-x64.zip }
+    - { platform: Linux,   cpu: x64,       file: SkyDuet-Linux-x64.tar.gz }
+    - { platform: Linux,   cpu: ARM64,     file: SkyDuet-Linux-arm64.tar.gz }
+
+- name: Danmaku
+  local_title: 弾幕遊戯
+  lang: ja
+  description: A bullet hell shooter with patterns set to music. Graze bullets for extra points or challenge the computer to a split-screen duel.
+  cover: danmaku-duel.jpg
+  cover_alt: Marisa and Patchouli dodging spells on separate halves of the screen
+  app: arcade
+  controls: Use the arrow keys or drag to move.
+
+- name: Afterglow Drive
+  local_title: 夕凪ドライブ
+  lang: ja
+  description: Take an old five-speed out for a drive. Tune the radio, pick a road at the fork and watch the seasons change. There’s no finish line.
+  cover: afterglow-drive.png
+  cover_alt: A view over the dashboard of a right-hand drive car on a cherry-lined coast road at dusk
+  width: 1050
+  height: 450
+  page: /drive/
+  controls: Use WASD, the arrow keys or the on-screen pedals.

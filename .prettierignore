@@ -1,0 +1,8 @@
+_site/
+_sass/vendor/
+_includes/
+_layouts/
+_pages/gallery.html
+*.sh
+Gemfile
+Gemfile.lock

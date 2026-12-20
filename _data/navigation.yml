@@ -1,0 +1,57 @@
+# Section index. Header tabs are configured separately below.
+main:
+  - title: "About"
+    url: "/#about-me"
+
+  - title: "Education"
+    url: "/#education"
+
+  - title: "Publications"
+    url: "/#publications"
+
+  - title: "Awards"
+    url: "/#awards"
+
+  - title: "Services"
+    url: "/#services"
+
+  - title: "Misc"
+    url: "/#miscellaneous"
+
+  - title: "Thoughts"
+    url: "/thoughts/"
+    required_collection: "thoughts"
+
+  - title: "CV"
+    url: "/assets/resume.pdf"
+
+  - title: "Gallery"
+    url: "/gallery/"
+
+# Header icons use the existing 16px asset grid. Local URLs respect baseurl.
+header:
+  - title: Home
+    url: /
+    page: home
+    icon: directory_closed-1.png
+  - title: Publications
+    url: /#publications
+    icon: notepad_file-1.png
+  - title: Gallery
+    url: /gallery/
+    page: gallery
+    icon: gallery.svg
+  - title: CV
+    url: /assets/resume.pdf
+    preview: pdf
+    icon: address_book_card_copy-1.png
+
+# Apps open as floating windows (site/float-window.js) from the desktop icons,
+# the Start menu and the radio dock.
+apps:
+  - title: 弾幕遊戯
+    open: arcade
+    icon: arcade.svg
+  - title: 天気観測
+    open: weather
+    icon: weather.svg

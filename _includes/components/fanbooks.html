@@ -1,0 +1,55 @@
+<section class="classic-archive-year classic-gallery-artwork" aria-labelledby="fanbooks">
+  <h2 id="fanbooks">Fanbooks <span class="classic-tag">{{ site.data.fanbooks.size }}</span></h2>
+  <p>I also do some AI-generated artwork just for fun, including Weather Rhapsody.</p>
+  <div class="fanbooks">
+    <div class="fanbooks-toolbar">
+      <span class="fanbooks-address">Address</span>
+      <span class="fanbooks-path"><a href="#gallery">Gallery</a> &#92; Fanbooks</span>
+      <div class="fanbooks-view" role="radiogroup" aria-label="Fanbooks view">
+        <input class="visually-hidden" type="radio" name="fanbooks-view" id="fanbooks-icons" aria-label="Icons" checked>
+        <label for="fanbooks-icons" title="Icons">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg>
+          <span>Icons</span>
+        </label>
+        <input class="visually-hidden" type="radio" name="fanbooks-view" id="fanbooks-details" aria-label="Details">
+        <label for="fanbooks-details" title="Details">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 2h3v3H1zM6 2h9v2H6zM1 7h3v3H1zM6 7h9v2H6zM1 12h3v3H1zM6 12h9v2H6z"/></svg>
+          <span>Details</span>
+        </label>
+      </div>
+    </div>
+    <div class="fanbooks-pane">
+      <div class="fanbooks-columns" aria-hidden="true"><span>Name</span><span>Pages</span><span>Size</span><span>Save</span></div>
+      <ul class="fanbooks-files">
+        {% assign total_bytes = 0 %}
+        {% for book in site.data.fanbooks %}
+          {% assign total_bytes = total_bytes | plus: book.bytes %}
+          {% assign path = '/assets/artwork/' | append: book.file %}
+          {% assign pdf = path | append: '.pdf' | relative_url %}
+          <li>
+            <a class="fanbook-open" href="{{ pdf }}" data-media-preview="pdf"
+               data-preview-title="{{ book.preview_title | default: book.name | escape }}" aria-haspopup="dialog" aria-controls="media-preview">
+              <span class="fanbook-cover{% if book.cover %} fanbook-cover--{{ book.cover.style | escape }}{% endif %}" aria-hidden="true">
+                <img loading="lazy" decoding="async" alt="" src="{{ path | append: '.jpg' | relative_url }}?v=2">
+                {% if book.cover %}
+                  <span class="fanbook-imprint" lang="ja"><span>{{ book.cover.heading | escape }}</span>{{ book.cover.title | escape }}</span>
+                {% endif %}
+              </span>
+              <span class="fanbook-name">{{ book.name | escape }}</span>
+              <span class="fanbook-title" lang="ja">{{ book.title_ja | escape }}</span>
+            </a>
+            <span class="fanbook-pages">{{ book.pages }} pages</span>
+            <span class="fanbook-size">{{ book.bytes | divided_by: 1000000.0 | round: 1 }} MB</span>
+            <a class="fanbook-save" href="{{ pdf }}" download aria-label="Download {{ book.name | escape }} PDF" title="Download PDF">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M6 1h2v5h3v1h-1v1H9v1H8v1H6V9H5V8H4V7H3V6h3zM1 10h2v2h8v-2h2v4H1z"/></svg>
+              <span>Download</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="fanbooks-status">
+      <span>{{ site.data.fanbooks.size }} PDF files</span><span>{{ total_bytes | divided_by: 1000000.0 | round: 1 }} MB</span>
+    </div>
+  </div>
+</section>

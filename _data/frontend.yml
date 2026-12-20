@@ -1,0 +1,98 @@
+# Ordered assets. Dependencies precede consumers; see docs/customization.md.
+site_styles:
+  - icons.css
+  - theme.css
+  - base.css
+  - site.css
+  - widgets.css
+  - pages.css
+  - gallery-viewer.css
+  - media-preview.css
+  - weather.css
+  - radio.css
+  - danmaku.css
+  - loading.css
+  - ornaments.css
+  - window-chrome.css
+  - float-tasks.css
+  - desktop-icons.css
+  - desktop-clock.css
+  - desktop-run.css
+  - desktop-shell.css
+  - rail.css
+  - motion.css
+shared_scripts:
+  - path: "/assets/js/site/assets.js"
+    attribute: "data-site-base"
+    base: "/"
+  - path: "/assets/js/site/link-policy.js"
+  - path: "/assets/js/site/atlas-zoom.js"
+  - path: "/assets/js/site/prayer-loader.js"
+  - path: "/assets/js/site/desktop-icons.js"
+  - path: "/assets/js/site/window-chrome.js"
+  - path: "/assets/js/site/character-theme.js"
+site_scripts:
+  - path: "/assets/js/site/panel-motion.js"
+  - path: "/assets/js/site/float-window.js"
+  - path: "/assets/js/site/desktop-clock.js"
+  - path: "/assets/js/site/desktop-run.js"
+  - path: "/assets/js/site/desktop-shell.js"
+  - path: "/assets/js/site/ascii-motion.js"
+  - path: "/assets/js/site/wallpaper-motion.js"
+  - path: "/assets/js/site/rail-fit.js"
+  - path: "/assets/js/site/home-loading.js"
+    feature: "home_loading"
+  - path: "/assets/js/site/visitor-map.js"
+    feature: "visitor_map"
+  - path: "/assets/js/site/options.js"
+  - path: "/assets/js/site/media-preview.js"
+  - path: "/assets/js/site/avatar-l2d.js"
+  - path: "/assets/js/site/page-transition.js"
+  - path: "/assets/js/site/runtime-timer.js"
+    feature: "runtime"
+  - path: "/assets/js/site/click-effect.js"
+  - path: "/assets/js/site/publication-filter.js"
+  - path: "/assets/js/site/motion.js"
+  - path: "/assets/js/site/photo-hover-preview.js"
+# The weather instrument: the 天気観測 window and the visitor map's atlas.
+weather_scripts:
+  - path: "/assets/js/weather/kyureki-years.js"
+  - path: "/assets/js/weather/calendar.js"
+  - path: "/assets/js/weather/widget.js"
+  - path: "/assets/js/weather/map-samples.js"
+  - path: "/assets/js/weather/window.js"
+# The radio dock in every page's rail (after the document on phones).
+radio_scripts:
+  - path: "/assets/js/radio/signal.js"
+  - path: "/assets/js/radio/audio.js"
+  - path: "/assets/js/radio/catalog.js"
+    attribute: "data-audio-base"
+    base: "/assets/music/radio/"
+  - path: "/assets/js/radio/lyrics.js"
+  - path: "/assets/js/radio/receiver.js"
+  - path: "/assets/js/radio/dock.js"
+# The 弾幕遊戯 window. danmaku/window.js loads with the page; the rest load
+# in order when the window first opens (the #arcade-scripts manifest).
+arcade_window: "/assets/js/danmaku/window.js"
+arcade_scripts:
+  - path: "/assets/js/danmaku/score.js"
+  - path: "/assets/js/danmaku/patterns-alice.js"
+  - path: "/assets/js/danmaku/patterns-marisa.js"
+  - path: "/assets/js/danmaku/patterns-patchouli.js"
+  - path: "/assets/js/danmaku/patterns.js"
+  - path: "/assets/js/danmaku/scroll.js"
+  - path: "/assets/js/danmaku/run.js"
+  - path: "/assets/js/danmaku/pilot.js"
+  - path: "/assets/js/danmaku/engine.js"
+  - path: "/assets/js/danmaku/boss-sprites.js"
+  - path: "/assets/js/danmaku/player-sprites.js"
+  - path: "/assets/js/danmaku/scenery.js"
+  - path: "/assets/js/danmaku/renderer.js"
+  - path: "/assets/js/danmaku/flower.js"
+  - path: "/assets/js/danmaku/flower-renderer.js"
+  - path: "/assets/js/danmaku/audio.js"
+    attribute: "data-sfx-base"
+    base: "/assets/audio/danmaku/"
+  - path: "/assets/js/danmaku/arcade.js"
+navigation_scripts:
+  - path: "/assets/js/site/navigation.js"

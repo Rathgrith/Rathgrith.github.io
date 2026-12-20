@@ -1,0 +1,118 @@
+// Exercise the actual document filters, navigation, archive dock and narrow tables.
+const assert = require("node:assert/strict");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const base = process.env.PREVIEW_URL || "http://127.0.0.1:4100/";
+const url = route => new URL(route, base).href;
+
+(async () => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route(/(?:mapmyvisitors|geojs)\./, route => route.abort());
+    await page.goto(base);
+    const tabs = page.locator(".classic-navigation");
+    await tabs.locator('a[href$="#publications"]').click();
+    await page.waitForFunction(() => document.querySelector('.classic-tab[aria-current="location"]')?.hash === "#publications");
+    const rows = page.locator(".publication-item:visible");
+    assert.equal(await rows.count(), 3);
+    await page.getByRole("button", { name: "All listed" }).click();
+    assert.equal(await rows.count(), 5);
+    await rows.locator("img").evaluateAll(images => Promise.all(images.map(image => image.decode())));
+    assert.equal(await page.locator(".publication-filter__scholar").getAttribute("target"), "_blank");
+    const preview = page.locator(".publication-item img").first();
+    await preview.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => document.querySelector(".publication-item img").currentSrc.endsWith("peca-still.png"));
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.waitForFunction(() => document.querySelector(".publication-item img").currentSrc.endsWith("peca_eccv2026.gif"));
+
+    const credits = page.locator(".classic-credits");
+    await credits.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    assert(await credits.locator(".classic-credits__body").isVisible());
+    await page.keyboard.press("Enter");
+    assert(!(await credits.locator(".classic-credits__body").isVisible()));
+
+    // A desktop window can be shorter than the usual tablet breakpoint.
+    await page.setViewportSize({ width: 1000, height: 480 });
+    for (const bottom of [false, true]) {
+      const bars = await page.evaluate(end => {
+        window.scrollTo({ top: end ? document.documentElement.scrollHeight : 0, behavior: "instant" });
+        const task = document.querySelector(".classic-taskbar").getBoundingClientRect();
+        const status = document.querySelector(".classic-statusbar").getBoundingClientRect();
+        return status.bottom <= task.top && Math.abs(task.bottom - innerHeight) < 1;
+      }, bottom);
+      assert(bars, "the desktop taskbar stays below the status bar throughout the page");
+    }
+    await page.setViewportSize({ width: 640, height: 320 });
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await page.locator(".classic-mobile-page-index .classic-page-index").waitFor();
+    assert(await page.locator(".classic-mobile-identity").isHidden(), "short windows keep just the section tabs");
+
+    const touch = await browser.newPage({
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce",
+    });
+    touch.on("pageerror", error => errors.push(error.message));
+    await touch.goto(url("thoughts/"));
+    const archiveOrder = await touch.evaluate(() => {
+      const article = document.querySelector("main > article"), profile = document.querySelector(".sidebar");
+      return Boolean(article.compareDocumentPosition(profile) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+        article.getBoundingClientRect().bottom <= profile.getBoundingClientRect().top + 1;
+    });
+    assert(archiveOrder, "readers reach the Thoughts archive before the mobile author profile");
+    for (const path of ["thoughts/", "gallery/", "assets/music/radio/"]) {
+      if (touch.url() !== url(path)) await touch.goto(url(path));
+      assert(await touch.locator("[data-mobile-page-index]").isHidden(), path + " has no homepage identity strip");
+      for (const width of [390, 600, 999]) {
+        await touch.setViewportSize({ width, height: 844 });
+        const portrait = await touch.locator(".profile_box .author__avatar").boundingBox();
+        const info = await touch.locator(".profile_box .author__content").boundingBox();
+        assert(portrait.width <= 112 && portrait.x + portrait.width <= info.x,
+          path + " keeps the portrait next to the profile at " + width);
+      }
+    }
+    await touch.close();
+    const plain = await browser.newPage({ viewport: { width: 320, height: 700 }, javaScriptEnabled: false });
+    await plain.goto(base);
+    assert.equal(await plain.locator(".classic-theme-button:visible").count(), 0,
+      "without the theme controller the masthead has no inert buttons");
+    const siteFooter = plain.getByRole("contentinfo");
+    assert.equal(await siteFooter.count(), 1);
+    assert(await siteFooter.locator(".classic-credits").isVisible());
+    await plain.locator(".classic-skip-link").focus();
+    await plain.keyboard.press("Enter");
+    assert(await plain.locator("main > article").evaluate(e => e === document.activeElement),
+      "skipping the masthead also skips the profile and section navigation");
+    assert(await plain.locator(".hover-photo--gallery img").getAttribute("src"),
+      "the gallery preview has a real thumbnail in the initial markup");
+    assert.equal(await plain.locator(".publication-item:visible").count(), 5);
+    assert.equal(await plain.locator(".publication-filter button:visible").count(), 0);
+    assert(await plain.locator(".publication-filter__scholar").isVisible());
+    assert.match(await plain.locator("[data-site-runtime-since]").innerText(), /\d{4}-\d{2}-\d{2}/);
+    assert.equal(await plain.locator("[data-site-runtime-elapsed]").isVisible(), false);
+    await plain.goto(url("assets/music/radio/"));
+    assert.equal(await plain.locator(".classic-page-index").count(), 0);
+    assert.equal(await plain.locator(".classic-navigation [aria-current]").count(), 0);
+    const table = plain.locator(".document-table").first();
+    await table.scrollIntoViewIfNeeded();
+    await table.focus();
+    await plain.keyboard.press("ArrowRight");
+    // Browser-side animation/timer polling can be suspended when scripting is off.
+    for (let i = 0; i < 40 && !(await table.evaluate(el => el.scrollLeft > 0)); i++) {
+      await plain.waitForTimeout(50);
+    }
+    assert(await table.evaluate(el => el === document.activeElement && el.scrollLeft > 0));
+    assert(await table.evaluate(el => el.scrollWidth > el.clientWidth && el.querySelector("tr").cells.length > 1));
+    assert(await plain.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await plain.goto(url("assets/music/danmaku/"));
+    const samples = plain.locator(".language-plaintext pre");
+    assert((await samples.count()) > 0);
+    assert(await samples.evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth + 1)),
+      "long checksums and shell commands stay readable at 320px");
+    assert.deepEqual(errors, []);
+    console.log("PASS: publication filter, static/animated art, secondary navigation, Notes dock and anchors, credits disclosure, narrow tables, script-free reading.");
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

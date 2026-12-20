@@ -1,0 +1,31 @@
+/* A desktop shortcut is moved within the site, never dragged as a URL. */
+@media (min-width: 1000px) {
+  .classic-desktop__icon {
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .classic-desktop__icon img { -webkit-user-drag: none; }
+  .classic-desktop__icon.is-moving-icon {
+    z-index: 2;
+    opacity: .65;
+    cursor: move;
+    pointer-events: none;
+  }
+  .classic-desktop__icon.is-drop-target span {
+    outline: 1px dotted white;
+  }
+  /* The bare desktop owns the whole work area. Keep the wallpaper available
+     for its own gestures and the taskbar clear of the last row. */
+  html.is-window-minimized .classic-site .classic-desktop.is-icon-desktop {
+    display: block;
+    width: auto;
+    right: var(--desk-gap);
+    pointer-events: none;
+  }
+  .classic-desktop.is-icon-desktop .classic-desktop__icon {
+    position: absolute;
+    left: var(--icon-x);
+    top: var(--icon-y);
+    pointer-events: auto;
+  }
+}

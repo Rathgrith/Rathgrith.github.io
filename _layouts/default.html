@@ -1,0 +1,91 @@
+{% include frontend-context.html %}
+<!doctype html>
+<html lang="en" class="no-js classic-root" data-theme="dark" data-live2d-character="{{ classic_character }}">
+  <head>
+    {% include head.html %}
+    {% include head/custom.html %}
+  </head>
+
+  {% assign body_classes = page.body_class | default: "" | append: " classic-site" %}
+  {% if classic_home_loading %}
+    {% assign body_classes = body_classes | append: " home-loading" %}
+  {% endif %}
+  <body{% if body_classes != "" %} class="{{ body_classes | strip }}"{% endif %}{% if page.disable_mouse_firework %} data-disable-mouse-firework="true"{% endif %}>
+
+    {% include browser-upgrade.html %}
+    {% if classic_home_loading %}
+      <div class="home-loading-screen" id="home-loading-screen" role="status" lang="ja" aria-label="少女祈祷中…">
+        {% include prayer-loader.html place="home" %}
+      </div>
+    {% endif %}
+    <a class="classic-skip-link" href="#page-content">Skip to content</a>
+    <div class="classic-frame">
+    {% include masthead.html %}
+
+    {% assign content_first = page.content_first | default: layout.content_first %}
+    <main id="main" class="classic-main{% if content_first %} classic-main--content-first{% endif %}{% if page.author_profile %} classic-home-grid{% elsif page.section_index %} classic-indexed-grid{% endif %}" tabindex="-1">
+      {% unless content_first %}{% include sidebar.html %}{% endunless %}
+      <div class="classic-mobile-page-index" data-mobile-page-index>
+        {%- if page.author_profile and page.url == '/' -%}
+        {%- comment -%} Phones keep who this is in the sticky strip above the section links. {%- endcomment -%}
+        <div class="classic-mobile-identity" aria-hidden="true">
+          {%- comment -%} The strip only shows once it sticks (site/navigation.js),
+               which also unpacks these thumbnails, so script-free reading
+               downloads none of them. {%- endcomment -%}
+          <template data-identity-portraits>
+          {%- for character in site.data.characters -%}
+          <img data-identity-character="{{ character.id }}" src="{{ character.portrait_preview | append: '-160.webp' | relative_url }}" alt="" width="36" height="36" loading="lazy" decoding="async">
+          {%- endfor -%}
+          </template>
+          <span><strong>{{ site.author.name | escape }}</strong>{% if site.author.role %}<small>{{ site.author.role | escape }}</small>{% endif %}</span>
+        </div>
+        {%- endif -%}
+      </div>
+
+      <article id="page-content" tabindex="-1" class="page{% if page.classic_unframed or layout.classic_unframed %} classic-page-unframed{% else %} classic-document{% endif %}" itemscope itemtype="http://schema.org/CreativeWork">
+        {% if page.title %}<meta itemprop="headline" content="{{ page.title | markdownify | strip_html | strip_newlines | escape_once }}">{% endif %}
+        <div class="page__inner-wrap">
+          <section class="page__content" itemprop="text">
+            {% assign tables = content | split: '<table>' %}
+            {{ tables.first }}
+            {% for body in tables offset: 1 %}
+              <div class="document-table" tabindex="0" role="region" aria-label="{{ page.title | default: 'Document' | escape }} table {{ forloop.index }}">
+                <table>{{ body | replace_first: '</table>', '</table></div>' }}
+            {% endfor %}
+          </section>
+        </div>
+      </article>
+      {% if content_first %}{% include sidebar.html %}{% endif %}
+      {% if page.section_index %}
+      <aside class="classic-index-rail classic-pinned-rail">
+        <div class="classic-rail-panel">
+          <nav class="classic-year-navigation" aria-label="On this page">
+            <h2 class="classic-rail-heading classic-rail-heading--desk">On this page</h2>
+            {% for section in page.section_index %}
+            <a class="classic-button" href="#{{ section.id | escape }}">{{ section.title | escape }}</a>
+            {% endfor %}
+          </nav>
+          <div class="classic-radio-slot" data-radio-dock></div>
+        </div>
+      </aside>
+      {% endif %}
+      <div class="classic-radio-slot classic-radio-slot--mobile classic-rail-panel" data-radio-dock-mobile></div>
+    </main>
+
+    <div class="classic-statusbar" aria-hidden="true"><span data-status-text>Done</span><span data-status-page></span></div>
+    </div>
+    {% include ascii-portraits.html %}
+    {% include desktop-icons.html %}
+    {% include taskbar.html %}
+    {% if site.classic.visitor_map_key and site.classic.visitor_map_key != empty %}{% include components/visitor-map.html %}{% endif %}
+    {%- comment -%} The weather instrument (weather/widget.js): the 天気観測 window
+         shows it, and the visitor map's atlas mirrors it. {%- endcomment -%}
+    <div hidden data-weather-source>{% include weather-widget.html %}</div>
+    {% include components/media-preview.html %}
+    {% include components/control-icons.html %}
+    {%- comment -%} The 少女祈祷中… bar for surfaces that load later (the arcade). {%- endcomment -%}
+    <template id="prayer-loader-template">{% include prayer-loader.html %}</template>
+    {% include scripts.html %}
+  </body>
+
+</html>

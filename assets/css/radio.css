@@ -1,0 +1,262 @@
+/* 幻想郷ラジオ (radio/receiver.js in a group box from radio/dock.js): an FM
+   tuner. One LCD carries the station, a scrolling title, the format, the
+   lyric line and an LED spectrum over the dial and its needle; a Win98
+   trackbar and raised keys sit below. The LCD and its LEDs take the theme
+   accent (theme.css), so the radio follows a palette change. */
+#site-radio {
+  --lcd: color-mix(in srgb, var(--classic-desktop) 78%, #000);
+  --lcd-ink: var(--classic-accent);
+  --lcd-dim: color-mix(in srgb, var(--classic-accent) 50%, var(--lcd));
+  --needle: #ff6a5c;
+  min-width: 0;
+}
+.radio-tuner {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text);
+  font: 12px/1.4 var(--classic-font);
+}
+
+/* The LCD. */
+.radio-tuner__lcd {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 7px 3px;
+  background:
+    repeating-linear-gradient(0deg, #ffffff05 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--lcd-ink) 10%, transparent), transparent 70%),
+    var(--lcd);
+  box-shadow: var(--w98-sunken), inset 0 0 14px #000b;
+  color: var(--lcd-ink);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--lcd-ink) 45%, transparent);
+}
+.radio-tuner__station {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+.radio-tuner__freq {
+  flex: none;
+  font: 700 12px/1.2 var(--classic-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.radio-tuner__title-wrap {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.radio-tuner__title {
+  display: inline-block;
+  color: color-mix(in srgb, var(--text) 85%, var(--lcd-ink));
+  font-size: 13px;
+  line-height: 1.25;
+}
+.radio-tuner__type {
+  flex: none;
+  padding: 0 3px;
+  border: 1px solid var(--lcd-dim);
+  color: var(--lcd-dim);
+  font: 9px/1.35 monospace;
+  text-shadow: none;
+}
+.radio-tuner__lyric {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  color: var(--lcd-dim);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.radio-tuner [data-bgm-lyric] {
+  min-width: 0;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--lcd-ink) 80%, var(--lcd));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* LED spectrum over the dial; the needle marks the station. */
+.radio-tuner__meter {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  margin-top: 3px;
+}
+.radio-tuner [data-radio-spectrum] {
+  display: block;
+  width: 100%;
+  height: 16px;
+  image-rendering: pixelated;
+}
+.radio-tuner__band {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  padding-left: 3px;
+  background: var(--lcd);
+  color: var(--lcd-dim);
+  font: 8px/1 monospace;
+  text-shadow: none;
+}
+.radio-tuner__dial {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  height: 10px;
+  padding-top: 3px;
+  border-top: 1px solid var(--lcd-dim);
+  background: repeating-linear-gradient(90deg, var(--lcd-dim) 0 1px, transparent 1px 6.25%) top left / 100% 3px no-repeat;
+  color: var(--lcd-dim);
+  font: 8px/1 monospace;
+  text-shadow: none;
+}
+.radio-tuner__needle {
+  position: absolute;
+  top: -20px;
+  bottom: -1px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--needle);
+  box-shadow: 0 0 5px var(--needle);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .radio-tuner__needle { transition: left 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .radio-tuner[data-bgm-tuning="true"] .radio-tuner__needle { animation: radio-needle 240ms steps(2) infinite; }
+  .radio-tuner__title-wrap[data-marquee] .radio-tuner__title {
+    animation: radio-marquee 10s ease-in-out infinite alternate;
+  }
+  .radio-tuner__title-wrap[data-marquee]:hover .radio-tuner__title { animation-play-state: paused; }
+}
+@keyframes radio-marquee {
+  0%, 18% { transform: translateX(0); }
+  82%, 100% { transform: translateX(var(--marquee-shift, 0)); }
+}
+@keyframes radio-needle {
+  50% { translate: 1px 0; }
+}
+/* Without motion a long title simply ends in an ellipsis. */
+@media (prefers-reduced-motion: reduce) {
+  .radio-tuner__title { display: block; overflow: hidden; text-overflow: ellipsis; }
+}
+/* A silent tuner dims its glow. */
+.radio-tuner:not([data-bgm-state="playing"], [data-bgm-tuning="true"]) .radio-tuner__lcd {
+  text-shadow: none;
+}
+
+/* Seek: a Win98 trackbar between elapsed and total time. */
+.radio-tuner__seek {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font: 10px/1 var(--classic-font);
+  font-variant-numeric: tabular-nums;
+}
+.radio-tuner [data-bgm-seek] {
+  --seek: 0%;
+  width: 100%;
+  height: 12px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+.radio-tuner [data-bgm-seek]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(90deg, var(--classic-accent) var(--seek), var(--classic-desktop) var(--seek));
+  box-shadow: var(--w98-sunken);
+}
+.radio-tuner [data-bgm-seek]::-moz-range-track {
+  height: 4px;
+  background: linear-gradient(90deg, var(--classic-accent) var(--seek), var(--classic-desktop) var(--seek));
+  box-shadow: var(--w98-sunken);
+}
+.radio-tuner [data-bgm-seek]::-webkit-slider-thumb {
+  width: 8px;
+  height: 12px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 0;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+  appearance: none;
+}
+.radio-tuner [data-bgm-seek]::-moz-range-thumb {
+  width: 8px;
+  height: 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+}
+.radio-tuner [data-bgm-seek]:disabled { cursor: default; opacity: 0.5; }
+.radio-tuner [data-bgm-seek]:focus-visible { outline: 1px dotted var(--classic-accent); outline-offset: 2px; }
+
+/* Keys: Win98 raised buttons; Play is the wide one. The app buttons
+   (radio/dock.js) close the row. */
+.radio-tuner__keys {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.radio-tuner__key,
+.classic-radio-dock__links button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--w98-face);
+  box-shadow: var(--w98-raised);
+  color: var(--text);
+  cursor: pointer;
+}
+.radio-tuner__key--play { width: 40px; color: var(--classic-accent); }
+.radio-tuner__key svg { width: 14px; height: 14px; }
+.radio-tuner__key:is(:hover, :focus-visible):not(:disabled),
+.classic-radio-dock__links button:is(:hover, :focus-visible) {
+  color: var(--classic-accent);
+  background: color-mix(in srgb, var(--w98-face) 85%, var(--classic-accent));
+}
+.radio-tuner__key:active:not(:disabled),
+.radio-tuner[data-bgm-state="playing"] .radio-tuner__key--play,
+.radio-tuner__key[aria-pressed="true"],
+.classic-radio-dock__links button:active {
+  box-shadow: var(--w98-sunken);
+}
+.radio-tuner__key:active:not(:disabled) svg,
+.classic-radio-dock__links button:active img { translate: 1px 1px; }
+.radio-tuner__key:disabled { opacity: 0.45; cursor: default; }
+.radio-tuner__key:focus-visible,
+.classic-radio-dock__links button:focus-visible { outline: 1px dotted currentColor; outline-offset: -4px; }
+.classic-radio-dock__links {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+.classic-radio-dock__links img { display: block; image-rendering: pixelated; }
+.radio-tuner[data-bgm-state="loading"] .radio-tuner__freq,
+.radio-tuner[data-bgm-tuning="true"] .radio-tuner__freq { animation: radio-scan 900ms steps(2) infinite; }
+.radio-tuner[data-bgm-state="error"] .radio-tuner__freq { color: var(--needle); }
+@keyframes radio-scan {
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .radio-tuner__freq { animation: none !important; }
+}
+@media (pointer: coarse) {
+  .radio-tuner__key,
+  .classic-radio-dock__links button { width: 40px; height: 36px; }
+  .radio-tuner__key--play { width: 52px; }
+  .radio-tuner [data-bgm-seek] { height: 28px; }
+}
